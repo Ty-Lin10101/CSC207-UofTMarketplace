@@ -32,6 +32,8 @@ Each team member owns one user story and leads its use cases (see [MVP](#minimal
 ### User Story 1 — Sign up and log in
 As a user, I want to sign up and log in using my email or social accounts with a secure password, so that I can securely manage my profile, listings, and saved items.
 
+> **MVP scope:** accounts use a UofT email and a password (stored as a salted PBKDF2 hash). Signing in with social accounts is out of scope for the MVP.
+
 ### User Story 2 — Public profile
 As a user, I want to create and edit a public profile (display name, profile picture, bio, UofT campus), so that other marketplace members know who they are interacting with.
 
@@ -164,7 +166,7 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Trigger:** The user types a keyword in the search bar and submits.
 - **Main Success Scenario:**
   1. User provides a keyword.
-  2. System finds Active listings whose title or description match the keyword.
+  2. System finds Active listings whose title, description or category contain every keyword (so "red chair" finds red chairs, not everything red).
   3. System presents the matching listings.
 - **Extensions:**
   - **1a.** Keyword is empty → system presents all Active listings.
@@ -306,7 +308,18 @@ TODO: add one PlantUML sequence diagram per MVP use case.
 ---
 
 ## How to Run
-Run `app.Main` with JDK 11 or newer. From the repository root in PowerShell:
+Requires JDK 11 or newer.
+
+**IntelliJ:** open the project folder and load it as a Maven project when prompted (`pom.xml`). Run `app.Main`, or right-click the `test` folder and choose **Run 'All Tests'**.
+
+**Command line (Maven):**
+
+```bash
+mvn test            # run the JUnit 5 tests
+mvn compile exec:java   # start the app
+```
+
+**Command line (no Maven), PowerShell:**
 
 ```powershell
 $sources = (Get-ChildItem src -Recurse -Filter '*.java' -File).FullName
@@ -314,7 +327,9 @@ javac -d out $sources
 java -cp out app.Main
 ```
 
-Choose **Create Listing** to try UC5 with a demo seller. Listings and locally copied photos are available for the current session.
+The app starts with sample students and listings. Log in with the demo account **demo@mail.utoronto.ca** / **Password1!** (the log-in screen has a one-click button for it), or create your own account. Data lasts until the app closes.
+
+**Project layout:** `entity` (business objects), `use_case` (one package per use case: interactor, boundaries, data objects), `interface_adapter` (controllers, presenters, view models), `data_access` (the in-memory store and photo storage), `view` (Swing screens; shared styled components are in `view.components`), `app` (wires everything together). Public profiles live in `profile`, organised the same way.
 
 ---
 

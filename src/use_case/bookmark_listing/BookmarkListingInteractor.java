@@ -1,20 +1,21 @@
 package use_case.bookmark_listing;
 
-import Entities.Listing;
-import Entities.User;
+import entity.Listing;
+import entity.User;
 
 public class BookmarkListingInteractor implements BookmarkListingInputBoundary {
     private final BookmarkListingDataAccessInterface dataAccess;
     private final BookmarkListingOutputBoundary presenter;
 
-    public BookmarkListingInteractor(BookmarkListingDataAccessInterface dataAccess, BookmarkListingOutputBoundary presenter) {
+    public BookmarkListingInteractor(BookmarkListingDataAccessInterface dataAccess,
+                                     BookmarkListingOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
     }
 
     @Override
     public void execute(BookmarkListingInputData inputData) {
-        String username = dataAccess.getCurrentUsername();
+        final String username = dataAccess.getCurrentUsername();
         User user = null;
         if (username != null) {
             user = dataAccess.getUser(username);
@@ -24,32 +25,22 @@ public class BookmarkListingInteractor implements BookmarkListingInputBoundary {
             return;
         }
 
-        int listingId = inputData.getListingId();
-        Listing listing = dataAccess.getListing(listingId);
+        final int listingId = inputData.getListingId();
+        final Listing listing = dataAccess.getListing(listingId);
         if (listing == null) {
-            presenter.prepareFailView("This listing is no longer available");
+            presenter.prepareFailView("This listing is no longer available.");
             return;
         }
 
-        Listing savedListing = findSavedListing(user, listingId);
-        boolean bookmarked = savedListing == null;
-
+        final boolean bookmarked = !user.hasBookmark(listing);
         if (bookmarked) {
             user.addBookmark(listing);
-        } else {
-            user.removeBookmark(savedListing);
+        }
+        else {
+            user.removeBookmark(listing);
         }
 
         dataAccess.saveUser(user);
         presenter.prepareSuccessView(new BookmarkListingOutputData(listingId, bookmarked));
-    }
-
-    private Listing findSavedListing(User user, int listingId) {
-        for (Listing savedListing : user.getBookmarks()) {
-            if (savedListing.getId() == listingId) {
-                return savedListing;
-            }
-        }
-        return null;
     }
 }

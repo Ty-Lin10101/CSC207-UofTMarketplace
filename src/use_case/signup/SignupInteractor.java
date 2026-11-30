@@ -1,11 +1,12 @@
 package use_case.signup;
 
-import Entities.User;
+import entity.User;
 
 public class SignupInteractor implements SignupInputBoundary {
+    private static final String PASSWORD_SYMBOLS = ".!@#$%^&*()-=";
+    private static final int MIN_PASSWORD_LENGTH = 8;
     private final SignupUserDataAccessInterface userDataAccess;
     private final SignupOutputBoundary signupPresenter;
-    private static final String PASSWORD_SYMBOLS = ".!@#$%^&*()-=";
 
     public SignupInteractor(SignupUserDataAccessInterface userDataAccess,
                             SignupOutputBoundary signupPresenter) {
@@ -15,16 +16,16 @@ public class SignupInteractor implements SignupInputBoundary {
 
     @Override
     public void execute(SignupInputData inputData) {
-        if (inputData.getFirstName().isBlank() || inputData.getLastName().isBlank()
-                || inputData.getUsername().isEmpty() || inputData.getEmail().isEmpty()
-                || inputData.getCampus().isBlank()) {
+        if (isBlank(inputData.getFirstName()) || isBlank(inputData.getLastName())
+                || isBlank(inputData.getUsername()) || isBlank(inputData.getEmail())
+                || isBlank(inputData.getCampus())) {
             signupPresenter.prepareFailView("All fields are required.");
             return;
         }
 
         String email = inputData.getEmail().trim().toLowerCase();
-        String username = inputData.getUsername().trim().toLowerCase(); // force usernames to lowercase to make it
-                                                                        // easier to store and check
+        // Usernames are stored in lowercase so "Tyler" and "tyler" can't both exist.
+        String username = inputData.getUsername().trim().toLowerCase();
         String password = inputData.getPassword();
 
         if (!isUofTEmail(email)) {
@@ -52,7 +53,7 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        if (password == null) {
+        if (isBlank(password)) {
             signupPresenter.prepareFailView("Please set a password.");
             return;
         }
@@ -63,25 +64,32 @@ public class SignupInteractor implements SignupInputBoundary {
         }
 
         if (!isStrongPassword(password)) {
-            signupPresenter.prepareFailView("Password must be at least 8 characters and include a combination of " +
-                                            "uppercase and lowercase letters, numbers, and accepted symbols (.!@#$%^&*()-=).");
-                                            // I couldn't figure out how to allow every possible symbol lol so we have this
+            signupPresenter.prepareFailView("Password must be at least 8 characters and include uppercase "
+                    + "and lowercase letters, a number, and a symbol (" + PASSWORD_SYMBOLS + ").");
             return;
         }
 
+        // The User entity hashes the password; the plain text is never stored.
         User newUser = new User(
                 inputData.getFirstName().trim(),
                 inputData.getLastName().trim(),
                 username,
                 email,
-                password, "", "",
+                password,
+                "",
+                "",
                 inputData.getCampus().trim()
         );
         userDataAccess.save(newUser);
         userDataAccess.setCurrentUsername(newUser.getUsername());
 
-        SignupOutputData outputData = new SignupOutputData(newUser.getUsername(), newUser.getEmail());
+        SignupOutputData outputData = new SignupOutputData(newUser.getUsername(), newUser.getEmail(),
+                newUser.getFirstName());
         signupPresenter.prepareSuccessView(outputData);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private boolean isUofTEmail(String email) {
@@ -93,7 +101,7 @@ public class SignupInteractor implements SignupInputBoundary {
     }
 
     private boolean isStrongPassword(String password) {
-        if (password == null || password.length() < 8) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             return false;
         }
         boolean hasUpperCaseLetter = false;
@@ -102,10 +110,18 @@ public class SignupInteractor implements SignupInputBoundary {
         boolean hasDigit = false;
 
         for (char c : password.toCharArray()) {
-            if (Character.isUpperCase(c)) hasUpperCaseLetter = true;
-            else if (Character.isLowerCase(c)) hasLowerCaseLetter = true;
-            else if (Character.isDigit(c)) hasDigit = true;
-            else if (PASSWORD_SYMBOLS.indexOf(c) != -1) hasSymbol = true;
+            if (Character.isUpperCase(c)) {
+                hasUpperCaseLetter = true;
+            }
+            else if (Character.isLowerCase(c)) {
+                hasLowerCaseLetter = true;
+            }
+            else if (Character.isDigit(c)) {
+                hasDigit = true;
+            }
+            else if (PASSWORD_SYMBOLS.indexOf(c) != -1) {
+                hasSymbol = true;
+            }
         }
         return hasUpperCaseLetter && hasLowerCaseLetter && hasSymbol && hasDigit;
     }

@@ -1,7 +1,7 @@
 package use_case.view_bookmarks;
 
-import Entities.Listing;
-import Entities.User;
+import entity.Listing;
+import entity.User;
 import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
 
 import java.util.ArrayList;
@@ -19,7 +19,7 @@ public class ViewBookmarksInteractor implements ViewBookmarksInputBoundary {
 
     @Override
     public void execute() {
-        String username = dataAccess.getCurrentUsername();
+        final String username = dataAccess.getCurrentUsername();
         User user = null;
         if (username != null) {
             user = dataAccess.getUser(username);
@@ -30,29 +30,34 @@ public class ViewBookmarksInteractor implements ViewBookmarksInputBoundary {
             return;
         }
 
-        List<BookmarkedListingData> rows = new ArrayList<>();
-        List<Listing> deletedBookmarks = new ArrayList<>();
-        List<Listing> bookmarks = user.getBookmarks();
-
-        for (int i = 0; i < bookmarks.size(); i++) {
-            Listing savedListing = bookmarks.get(i);
-            Listing listing = dataAccess.getListing(savedListing.getId());
-
+        final List<BookmarkedListingData> rows = new ArrayList<>();
+        final List<Listing> deletedBookmarks = new ArrayList<>();
+        for (Listing savedListing : user.getBookmarks()) {
+            final Listing listing = dataAccess.getListing(savedListing.getId());
             if (listing == null) {
                 deletedBookmarks.add(savedListing);
-            } else {
-                rows.add(new BookmarkedListingData(
-                        listing.getId(), listing.getName(), listing.getPrice()));
+            }
+            else {
+                rows.add(toRow(listing));
             }
         }
 
-        if (deletedBookmarks.size() > 0) {
-            for (int i = 0; i < deletedBookmarks.size(); i++) {
-                Listing deletedListing = deletedBookmarks.get(i);
+        // Quietly drop bookmarks for listings that were deleted since they were saved.
+        if (!deletedBookmarks.isEmpty()) {
+            for (Listing deletedListing : deletedBookmarks) {
                 user.removeBookmark(deletedListing);
             }
             dataAccess.saveUser(user);
         }
         presenter.prepareSuccessView(new ViewBookmarksOutputData(rows));
+    }
+
+    private static BookmarkedListingData toRow(Listing listing) {
+        String category = "";
+        if (!listing.getCategories().isEmpty()) {
+            category = listing.getCategories().get(0);
+        }
+        return new BookmarkedListingData(listing.getId(), listing.getName(), listing.getPrice(), category,
+                listing.getCondition(), listing.getCampus(), listing.getMainImage());
     }
 }

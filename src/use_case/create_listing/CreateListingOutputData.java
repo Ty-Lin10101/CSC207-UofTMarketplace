@@ -1,7 +1,7 @@
 package use_case.create_listing;
 
-import Entities.Listing;
-import Entities.User;
+import entity.Listing;
+import entity.User;
 
 import java.util.List;
 

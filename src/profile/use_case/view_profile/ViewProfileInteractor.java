@@ -1,6 +1,10 @@
 package profile.use_case.view_profile;
 
-import profile.use_case.*;
+import profile.use_case.CurrentUser;
+import profile.use_case.ProfileOutputBoundary;
+import profile.use_case.ProfileReader;
+import profile.use_case.ProfileResponse;
+import profile.use_case.ProfileStorageException;
 
 public final class ViewProfileInteractor implements ViewProfileInputBoundary {
     private final ProfileReader profiles;
@@ -32,7 +36,8 @@ public final class ViewProfileInteractor implements ViewProfileInputBoundary {
                     profile -> output.presentProfile(new ProfileResponse(profile,
                             userId.equals(session.userId())), false, ""),
                     () -> output.presentError("This user is no longer available"));
-        } catch (ProfileStorageException exception) {
+        }
+        catch (ProfileStorageException exception) {
             output.presentError("Unable to load profile. Please try again.");
         }
     }

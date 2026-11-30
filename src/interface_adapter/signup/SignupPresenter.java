@@ -1,32 +1,35 @@
 package interface_adapter.signup;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.ViewNames;
+import interface_adapter.session.SessionViewModel;
 import use_case.signup.SignupOutputBoundary;
-import interface_adapter.login.LoginViewModel;
 import use_case.signup.SignupOutputData;
 
+/** A successful sign-up also signs the new user in and opens the marketplace. */
 public class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel signupViewModel;
-    private final LoginViewModel loginViewModel;
+    private final SessionViewModel sessionViewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public SignupPresenter(SignupViewModel signupViewModel,
-            LoginViewModel loginViewModel) {
+    public SignupPresenter(SignupViewModel signupViewModel, SessionViewModel sessionViewModel,
+                           ViewManagerModel viewManagerModel) {
         this.signupViewModel = signupViewModel;
-        this.loginViewModel = loginViewModel;
+        this.sessionViewModel = sessionViewModel;
+        this.viewManagerModel = viewManagerModel;
     }
 
     @Override
     public void prepareSuccessView(SignupOutputData outputData) {
-        SignupState state = signupViewModel.getState();
-        state.setErrorMessage(null);
+        signupViewModel.setState(new SignupState());
         signupViewModel.firePropertyChanged();
-
-        loginViewModel.getState().setEmail(outputData.getEmail());
-        loginViewModel.firePropertyChanged();
+        sessionViewModel.signIn(outputData.getUsername(), outputData.getDisplayName());
+        viewManagerModel.setActiveView(ViewNames.BROWSE);
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        SignupState state = signupViewModel.getState();
+        final SignupState state = signupViewModel.getState();
         state.setErrorMessage(errorMessage);
         signupViewModel.firePropertyChanged();
     }

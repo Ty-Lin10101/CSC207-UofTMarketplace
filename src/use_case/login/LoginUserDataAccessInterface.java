@@ -1,6 +1,6 @@
 package use_case.login;
 
-import Entities.User;
+import entity.User;
 
 public interface LoginUserDataAccessInterface {
     User getByEmail(String email);

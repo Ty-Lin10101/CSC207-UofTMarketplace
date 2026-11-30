@@ -12,7 +12,7 @@ public final class CreateListingPresenter implements CreateListingOutputBoundary
 
     @Override
     public void prepareSuccessView(CreateListingOutputData outputData) {
-        viewModel.showPublishedListing(outputData);
+        viewModel.showPublishedListing(outputData.getListingId());
     }
 
     @Override

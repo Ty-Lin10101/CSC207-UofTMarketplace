@@ -2,24 +2,16 @@
 
 ## Run and test
 
-Requires JDK 11 or newer, with `java` and `javac` on PATH. No dependencies or credentials are needed.
-From the repository directory in PowerShell:
+Profiles are part of the main app: run `app.Main`, log in, and choose **Profile** in the top bar.
+Choose **Edit profile** to change the name, bio, campus or picture, then **Save** or **Cancel**.
+To see someone else's profile, open any listing and choose **View profile** under the seller.
+An account's profile ID is its username.
 
-```powershell
-./profile.ps1 test
-./profile.ps1 run
-```
-
-The Swing demo starts with Tony's profile. Choose **Edit profile**, change the name,
-bio, campus or picture, then **Save** or **Cancel**. Enter `seller` in the seller-ID
-box to view a different account, its rating and active listings. Enter an unknown ID
-to exercise the unavailable-account message. The ID field is a demo navigation
-control; the final item-page controller can call `viewProfile(sellerId)` directly.
+The tests are in `test/profile/ProfileTest.java` (JUnit 5); run them with `mvn test` or from IntelliJ.
 
 Pictures are local PNG/JPG/GIF files, selected through a file chooser (up to 5 MB).
-The preview preserves aspect ratio; missing files show a placeholder. Remove picture
-clears it on save. Images are not uploaded or shared between computers in this demo.
-Profile edits last for the current process only.
+Missing files show the person's initials instead. Remove picture clears it on save.
+Images are not uploaded or shared between computers. Profile edits last for the current session only.
 
 ## Architecture and SOLID
 
@@ -31,7 +23,7 @@ Swing ProfilePanel -> ProfileController -> input boundaries -> interactors
                                   output boundary <-+              -> entities
                                          ^                         -> storage/session interfaces
                                   ProfilePresenter                        ^
-                                         |                         in-memory adapter
+                                         |                         MarketplaceProfileRepository
                                   ProfileViewModel
                                          |
                                     Swing listener
@@ -53,38 +45,27 @@ Swing ProfilePanel -> ProfileController -> input boundaries -> interactors
   on ports rather than concrete storage or Swing. Open/closed: new persistence and
   session adapters can be wired without changing the use cases. Substitutability:
   adapters must follow the documented missing-account/update/error contracts.
-- `ProfileApp` is the composition root and the only place choosing concrete adapters.
+- `app.AppBuilder` is the composition root and the only place choosing concrete adapters.
 
 Validation: trimmed display name 1–80 characters, bio at most 1000 characters,
 picture reference at most 2048 characters, and one of St. George, Scarborough or
 Mississauga. Empty bio/picture are supported. These length limits are explicit
 implementation choices; the README specifies nonempty names but no numeric limits.
 
-## Team integration and current limitations
+## Team integration
 
-The current main branch contains empty login, application and data-access files.
-Its default-package `src/Entities/User.java` references missing `Review` and
-`PasswordHasher` classes. Accordingly, `profile.ps1` deliberately compiles the
-complete profile module and its tests, rather than claiming the whole repository
-builds. It does not change other teammates' unfinished authentication/entity code.
+Profiles are connected to the shared marketplace accounts:
 
-`PublicProfile` is a public projection, not a second authentication account. To
-connect the team backend:
-
-1. Implement `ProfileReader` and `ProfileWriter` over the canonical account and
-   listing store. Map the account ID, display name, picture, bio, campus, average
-   rating, and listing summaries to `PublicProfile`. Account creation should supply
-   initial profile details. Updates must change only editable fields, atomically,
-   and return empty for deleted accounts. Translate persistence failures into
-   `ProfileStorageException`; enforce the same ownership policy in the backend.
-2. Implement `CurrentUser` using the login session. Return null when logged out;
-   never use the form's target ID as authentication. The fixed `tony` session in
-   `ProfileApp` is demo data only.
-3. Wire these adapters into the existing interactors in the application's composition
-   root. Mount `ProfilePanel` in the team's navigation and use
-   `ProfileController.viewProfile(sellerId)` from item pages.
+1. `data_access.MarketplaceProfileRepository` implements `ProfileReader`, `ProfileWriter`
+   and `CurrentUser` over the shared in-memory store. It maps the account's username,
+   name, picture, bio, campus, average rating and listings to `PublicProfile`, and
+   updates only the editable fields. Deleted accounts return empty.
+2. `CurrentUser` comes from the login session and is null when nobody is signed in,
+   so the form's target ID is never trusted as authentication.
+3. `app.AppBuilder` wires the adapter into the interactors, mounts `ProfilePanel` under
+   the **Profile** tab, and item pages call `ProfileController.viewProfile(username)`.
 4. For remote storage, execute use cases off the Swing event thread and dispatch
-   presenter updates onto it. The current in-memory adapter is synchronous.
+   presenter updates onto it. The current MarketplaceProfileRepository is synchronous.
 5. For shared profile pictures, replace the local picker/reference renderer with
    the team's image storage/upload adapter. No Supabase/Imgur calls are claimed here.
 

@@ -1,6 +1,6 @@
 package use_case.login;
 
-import Entities.User;
+import entity.User;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccess;
@@ -14,12 +14,12 @@ public class LoginInteractor implements LoginInputBoundary {
 
     @Override
     public void execute(LoginInputData inputData) {
-        if ( inputData.getEmail().isEmpty() ) {
-            loginPresenter.prepareFailView("Please enter an email");
+        if (inputData.getEmail() == null || inputData.getEmail().isBlank()) {
+            loginPresenter.prepareFailView("Please enter your email.");
             return;
         }
 
-        if ( inputData.getPassword() == null || inputData.getPassword().isEmpty()) {
+        if (inputData.getPassword() == null || inputData.getPassword().isEmpty()) {
             loginPresenter.prepareFailView("Please enter a password.");
             return;
         }
@@ -29,13 +29,22 @@ public class LoginInteractor implements LoginInputBoundary {
 
         User user = userDataAccess.getByEmail(email);
 
-        if (user == null || !user.getPassword().equals(password)) { // !PasswordHasher.matches(password, user.getPassword())
-            loginPresenter.prepareFailView("Incorrect email or password");
+        // Same message either way, so the form doesn't reveal which emails have accounts.
+        if (user == null || !user.checkPassword(password)) {
+            loginPresenter.prepareFailView("Incorrect email or password.");
             return;
         }
 
         userDataAccess.setCurrentUsername(user.getUsername());
-        LoginOutputData outputData = new LoginOutputData(user.getUsername(), user.getEmail());
+        LoginOutputData outputData = new LoginOutputData(user.getUsername(), user.getEmail(),
+                displayName(user));
         loginPresenter.prepareSuccessView(outputData);
+    }
+
+    private static String displayName(User user) {
+        if (user.getFirstName() == null || user.getFirstName().isBlank()) {
+            return user.getUsername();
+        }
+        return user.getFirstName();
     }
 }

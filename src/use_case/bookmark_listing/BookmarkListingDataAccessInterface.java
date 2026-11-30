@@ -1,7 +1,7 @@
 package use_case.bookmark_listing;
 
-import Entities.Listing;
-import Entities.User;
+import entity.Listing;
+import entity.User;
 
 public interface BookmarkListingDataAccessInterface {
     String getCurrentUsername();

@@ -1,9 +1,9 @@
 package use_case.create_listing;
 
-import Entities.Listing;
-import Entities.ListingBuilder;
-import Entities.ListingImages;
-import Entities.User;
+import entity.Listing;
+import entity.ListingBuilder;
+import entity.ListingImages;
+import entity.User;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -33,7 +33,8 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
         double price;
         try {
             price = validate(inputData);
-        } catch (IllegalArgumentException exception) {
+        }
+        catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
         }
@@ -41,8 +42,10 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
         List<String> uploadedImages;
         try {
             uploadedImages = imageUploader.uploadImages(inputData.getImagePaths());
-        } catch (IOException exception) {
-            presenter.prepareFailView("Couldn't upload photos. Check that each photo is a readable JPG or PNG and try again.");
+        }
+        catch (IOException exception) {
+            presenter.prepareFailView("Couldn't upload photos. "
+                    + "Check that each photo is a readable JPG or PNG and try again.");
             return;
         }
 
@@ -60,7 +63,8 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
 
         try {
             dataAccess.saveListing(listing);
-        } catch (IOException exception) {
+        }
+        catch (IOException exception) {
             imageUploader.discardImages(uploadedImages);
             presenter.prepareFailView("Couldn't save the listing. Please try again.");
             return;

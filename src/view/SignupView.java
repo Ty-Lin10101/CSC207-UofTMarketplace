@@ -1,103 +1,137 @@
 package view;
 
+import java.awt.BorderLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.concurrent.ExecutionException;
+
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingWorker;
+
+import interface_adapter.ViewManagerModel;
+import interface_adapter.ViewNames;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupState;
 import interface_adapter.signup.SignupViewModel;
+import view.components.Dropdown;
+import view.components.PasswordInput;
+import view.components.Stack;
+import view.components.StyledButton;
+import view.components.TextInput;
+import view.components.Theme;
+import view.components.Ui;
 
-import javax.swing.*;
-import java.awt.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
+/** The sign-up screen (Use Case 1). */
+public class SignupView extends JPanel {
+    private static final long serialVersionUID = 1L;
+    private static final String[] CAMPUSES = {"", "St. George", "Mississauga", "Scarborough"};
 
-public class SignupView extends JPanel implements PropertyChangeListener {
-    private final SignupViewModel signupViewModel;
-    private final SignupController signupController;
+    private final transient SignupController controller;
+    private final TextInput firstName = new TextInput("First");
+    private final TextInput lastName = new TextInput("Last");
+    private final TextInput username = new TextInput("letters, numbers, _");
+    private final TextInput email = new TextInput("you@mail.utoronto.ca");
+    private final Dropdown<String> campus = new Dropdown<>(CAMPUSES, "Choose your campus");
+    private final PasswordInput password = new PasswordInput("At least 8 characters");
+    private final PasswordInput repeatPassword = new PasswordInput("Type it again");
+    private final JLabel error = Ui.errorLabel();
+    private final StyledButton create = new StyledButton("Create account", StyledButton.Variant.PRIMARY);
 
-    private final JTextField firstNameField = new JTextField(15);
-    private final JTextField lastNameField = new JTextField(15);
-    private final JTextField usernameField = new JTextField(15);
-    private final JTextField emailField = new JTextField(15);
-    private final JPasswordField passwordField = new JPasswordField(15);
-    private final JPasswordField repeatPasswordField = new JPasswordField(15);
-    private final JComboBox<String> campusBox = new JComboBox<>(new String[]{"Select a campus...", "St. George",
-                                                                            "Scarborough", "Mississauga"});
-    private final JLabel errorLabel = new JLabel(" ");
+    /**
+     * Creates the screen.
+     *
+     * @param viewModel the form state
+     * @param controller runs the sign-up use case
+     * @param viewManagerModel for the link back to log in
+     */
+    public SignupView(SignupViewModel viewModel, SignupController controller, ViewManagerModel viewManagerModel) {
+        super(new BorderLayout());
+        this.controller = controller;
 
-    public SignupView(SignupViewModel signupViewModel, SignupController signupController) {
-        this.signupViewModel = signupViewModel;
-        this.signupController = signupController;
-        this.signupViewModel.addPropertyChangeListener(this);
+        final StyledButton logIn = new StyledButton("Log in", StyledButton.Variant.LINK);
+        logIn.addActionListener(event -> viewManagerModel.setActiveView(ViewNames.LOGIN));
 
-        setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        final JPanel names = new JPanel(new GridLayout(1, 2, 12, 0));
+        names.setOpaque(false);
+        names.add(Ui.field("First name", firstName));
+        names.add(Ui.field("Last name", lastName));
 
-        JLabel title = new JLabel("UofT Marketplace — Register");
-        title.setFont(new Font("SansSerif", Font.BOLD, 18));
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        add(title, gbc);
+        final JLabel rules = Ui.muted("<html>Use 8+ characters with upper and lowercase letters, "
+                + "a number and a symbol.</html>");
+        rules.setFont(Theme.sans(Font.PLAIN, 12.5f));
 
-        gbc.gridwidth = 1;
-        addRow("First Name:", firstNameField, gbc, 1);
-        addRow("Last Name:", lastNameField, gbc, 2);
-        addRow("Username:", usernameField, gbc, 3);
-        addRow("UofT Email:", emailField, gbc, 4);
-        addRow("Password:", passwordField, gbc, 5);
-        addRow("Confirm Password:", repeatPasswordField, gbc, 6);
-        addRow("Campus:", campusBox, gbc, 7);
+        final Stack form = Stack.vertical()
+                .add(Ui.label("Create your account", Theme.serif(30), Theme.NAVY), 0)
+                .add(Ui.muted("It's free. You'll need a UofT email address."), 6)
+                .add(names, 24)
+                .add(Ui.field("Username", username), 14)
+                .add(Ui.field("UofT email", email), 14)
+                .add(Ui.field("Campus", campus), 14)
+                .add(Ui.field("Password", password), 14)
+                .add(Ui.field("Confirm password", repeatPassword), 14)
+                .add(rules, 8)
+                .add(error, 10)
+                .add(create, 8)
+                .add(Stack.horizontal().addCentered(Ui.muted("Already have an account?"), 0)
+                        .addCentered(logIn, 4).addSpring(), 16);
+        add(AuthLayout.wrap(form), BorderLayout.CENTER);
 
-        errorLabel.setForeground(Color.RED);
-        gbc.gridx = 0; gbc.gridy = 8; gbc.gridwidth = 2;
-        add(errorLabel, gbc);
+        create.addActionListener(event -> signUp());
+        repeatPassword.addActionListener(event -> signUp());
 
-        JPanel buttonPanel = new JPanel();
-        JButton signUpButton = new JButton("Sign Up");
-        JButton cancelButton = new JButton("Cancel");
-        buttonPanel.add(signUpButton);
-        buttonPanel.add(cancelButton);
-
-        gbc.gridy = 9;
-        add(buttonPanel, gbc);
-
-        signUpButton.addActionListener(e -> signupController.execute(
-                firstNameField.getText(),
-                lastNameField.getText(),
-                usernameField.getText(),
-                emailField.getText(),
-                new String(passwordField.getPassword()),
-                new String(repeatPasswordField.getPassword()),
-                (String) campusBox.getSelectedItem()
-        ));
-
-        cancelButton.addActionListener(e -> clearFields());
+        viewModel.addPropertyChangeListener(event -> Ui.onEdt(() -> {
+            final SignupState state = viewModel.getState();
+            if (state.getErrorMessage() == null) {
+                error.setText(" ");
+                clear();
+            }
+            else {
+                error.setText(state.getErrorMessage());
+            }
+        }));
     }
 
-    private void addRow(String labelText, JComponent field, GridBagConstraints gbc, int row) {
-        gbc.gridx = 0; gbc.gridy = row;
-        add(new JLabel(labelText), gbc);
-        gbc.gridx = 1;
-        add(field, gbc);
-    }
-
-    private void clearFields() {
-        firstNameField.setText("");
-        lastNameField.setText("");
-        usernameField.setText("");
-        emailField.setText("");
-        passwordField.setText("");
-        repeatPasswordField.setText("");
-        errorLabel.setText(" ");
-    }
-
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        SignupState state = (SignupState) evt.getNewValue();
-        if (state.getErrorMessage() != null) {
-            errorLabel.setText(state.getErrorMessage());
-        } else {
-            errorLabel.setText(" ");
-            JOptionPane.showMessageDialog(this, "Success! Welcome to UofT Marketplace.");
+    private void signUp() {
+        if (!create.isEnabled()) {
+            return;
         }
+        final String[] values = {firstName.getText(), lastName.getText(), username.getText(), email.getText(),
+            new String(password.getPassword()), new String(repeatPassword.getPassword()), campus.getSelectedText()};
+        create.setEnabled(false);
+        create.setText("Creating account\u2026");
+        error.setText(" ");
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                controller.execute(values[0], values[1], values[2], values[3], values[4], values[5], values[6]);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                }
+                catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+                catch (ExecutionException exception) {
+                    error.setText("Something went wrong. Please try again.");
+                }
+                create.setEnabled(true);
+                create.setText("Create account");
+            }
+        }.execute();
+    }
+
+    private void clear() {
+        firstName.setText("");
+        lastName.setText("");
+        username.setText("");
+        email.setText("");
+        campus.setSelectedIndex(0);
+        password.setText("");
+        repeatPassword.setText("");
     }
 }

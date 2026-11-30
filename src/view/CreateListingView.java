@@ -1,188 +1,292 @@
 package view;
 
-import Entities.ListingImages;
-import interface_adapter.create_listing.CreateListingController;
-import interface_adapter.create_listing.CreateListingViewModel;
-import use_case.create_listing.CreateListingOutputData;
-
-import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.io.File;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
-public final class CreateListingView extends JPanel {
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingWorker;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+import interface_adapter.create_listing.CreateListingController;
+import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.shared.DisplayFormat;
+import view.components.Card;
+import view.components.Columns;
+import view.components.Dropdown;
+import view.components.Icons;
+import view.components.PhotoTile;
+import view.components.ScrollPage;
+import view.components.Stack;
+import view.components.StyledButton;
+import view.components.TextAreaInput;
+import view.components.TextInput;
+import view.components.Theme;
+import view.components.Ui;
+
+/** The Sell form (User Story 3), with a live preview of how the listing will look. */
+public class CreateListingView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(CreateListingView.class.getName());
-    private static final int MAX_PHOTOS = ListingImages.MAX_PHOTOS;
+    private static final int MAX_WIDTH = 1120;
+    private static final int PREVIEW_WIDTH = 300;
+    private static final int MAX_PHOTOS = CreateListingViewModel.MAX_PHOTOS;
+    private static final int PHOTO_GAP = 10;
+    private static final String[] CATEGORIES = {"", "Books", "Electronics", "Furniture", "Clothing",
+        "Bikes & gear", "Home & kitchen", "Other"};
+    private static final String[] CONDITIONS = {"", "New", "Like new", "Good", "Fair", "Poor"};
+    private static final String[] CAMPUSES = {"", "St. George", "Mississauga", "Scarborough"};
 
-    private final CreateListingController controller;
-    private final JTextField title = new JTextField(30);
-    private final JTextArea description = new JTextArea(4, 30);
-    private final JTextField price = new JTextField(10);
-    private final JComboBox<String> category = new JComboBox<>(new String[]{
-            "", "Books", "Electronics", "Furniture", "Clothing", "Bikes & gear", "Home & kitchen", "Other"});
-    private final JComboBox<String> condition = new JComboBox<>(new String[]{
-            "", "New", "Like new", "Good", "Fair", "Poor"});
-    private final JComboBox<String> campus = new JComboBox<>(new String[]{
-            "", "St. George", "Mississauga", "Scarborough"});
-    private final DefaultListModel<File> selectedPhotos = new DefaultListModel<>();
-    private final JList<File> photos = new JList<>(selectedPhotos);
-    private final JLabel photoCount = new JLabel();
-    private final JLabel error = new JLabel(" ");
-    private final JButton addPhotos = new JButton("Add Photos");
-    private final JButton removePhoto = new JButton("Remove Selected");
-    private final JButton publish = new JButton("Publish");
-    private final JButton cancel = new JButton("Cancel");
+    private final transient CreateListingController controller;
+    private final TextInput title = new TextInput("e.g. CSC207 textbook, barely used");
+    private final TextAreaInput description = new TextAreaInput(5);
+    private final TextInput price = new TextInput("0.00");
+    private final Dropdown<String> category = new Dropdown<>(CATEGORIES, "Choose a category");
+    private final Dropdown<String> condition = new Dropdown<>(CONDITIONS, "Choose a condition");
+    private final Dropdown<String> campus = new Dropdown<>(CAMPUSES, "Choose a campus");
+    private final List<File> photos = new ArrayList<>();
+    private final JPanel photoRow = new JPanel();
+    private final JLabel photoCount = Ui.muted("");
+    private final JLabel error = Ui.errorLabel();
+    private final StyledButton publish = new StyledButton("Publish listing", StyledButton.Variant.PRIMARY);
+    private final StyledButton cancel = new StyledButton("Cancel", StyledButton.Variant.SECONDARY);
+    private final ListingCard preview = new ListingCard(null);
     private boolean submitting;
 
+    /**
+     * Creates the form.
+     *
+     * @param controller runs the create-listing use case
+     * @param viewModel the result of publishing
+     * @param onCancel leaves the form
+     * @param onPublished opens the new listing by ID
+     */
     public CreateListingView(CreateListingController controller, CreateListingViewModel viewModel,
-                             Runnable showHome, Consumer<CreateListingOutputData> showListing) {
-        super(new BorderLayout(0, 12));
+                             Runnable onCancel, IntConsumer onPublished) {
+        super(new BorderLayout());
         this.controller = controller;
-        setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        setBackground(Theme.PAPER);
 
-        description.setLineWrap(true);
-        description.setWrapStyleWord(true);
-        JPanel form = new JPanel(new GridBagLayout());
-        addField(form, 0, "Title", title, title);
-        addField(form, 1, "Description", new JScrollPane(description), description);
-        addField(form, 2, "Price (CAD)", price, price);
-        addField(form, 3, "Category", category, category);
-        addField(form, 4, "Condition", condition, condition);
-        addField(form, 5, "Campus", campus, campus);
-        addField(form, 6, "Photos", buildPhotoPicker(), photos);
-
-        JPanel footer = new JPanel(new BorderLayout(0, 8));
-        error.setForeground(new Color(166, 20, 30));
-        footer.add(error, BorderLayout.CENTER);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        actions.add(cancel);
-        actions.add(publish);
-        footer.add(actions, BorderLayout.SOUTH);
-        add(new JLabel("Create a Listing"), BorderLayout.NORTH);
-        add(new JScrollPane(form), BorderLayout.CENTER);
-        add(footer, BorderLayout.SOUTH);
+        final Stack heading = Stack.vertical()
+                .add(Ui.pageHeading("Sell an item"), 0)
+                .add(Ui.muted("Clear photos and a fair price help your listing sell faster."), 6);
+        final Columns columns = new Columns(buildForm(), buildPreview(), 0, PREVIEW_WIDTH, 28);
+        final Stack page = Stack.vertical().add(heading, 0).add(columns, 22);
+        page.setBorder(BorderFactory.createEmptyBorder(30, 0, 48, 0));
+        add(ScrollPage.of(page, MAX_WIDTH), BorderLayout.CENTER);
 
         cancel.addActionListener(event -> {
             reset();
-            showHome.run();
+            onCancel.run();
         });
         publish.addActionListener(event -> publishListing());
-        viewModel.addListener(event -> SwingUtilities.invokeLater(() -> {
+        viewModel.addListener(event -> Ui.onEdt(() -> {
             if (CreateListingViewModel.ERROR.equals(event.getPropertyName())) {
-                error.setText((String) event.getNewValue());
-            } else if (CreateListingViewModel.PUBLISHED_LISTING.equals(event.getPropertyName())) {
+                error.setText("<html>" + event.getNewValue() + "</html>");
+            }
+            else if (CreateListingViewModel.PUBLISHED_LISTING.equals(event.getPropertyName())) {
                 reset();
-                showListing.accept((CreateListingOutputData) event.getNewValue());
+                onPublished.accept((Integer) event.getNewValue());
             }
         }));
+        renderPhotos();
+        updatePreview();
     }
 
-    private JPanel buildPhotoPicker() {
-        photos.setVisibleRowCount(3);
-        photos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        DefaultListCellRenderer renderer = new DefaultListCellRenderer();
-        photos.setCellRenderer((list, value, index, selected, focused) ->
-                renderer.getListCellRendererComponent(list, value.getName(), index, selected, focused));
-        photos.addListSelectionListener(event -> updatePhotoControls());
-        addPhotos.addActionListener(event -> choosePhotos());
-        removePhoto.addActionListener(event -> {
-            int selected = photos.getSelectedIndex();
-            if (selected >= 0) {
-                selectedPhotos.remove(selected);
-                error.setText(" ");
-                updatePhotoControls();
-            }
-        });
+    private JComponent buildForm() {
+        final JPanel priceAndCategory = new JPanel(new GridLayout(1, 2, 14, 0));
+        priceAndCategory.setOpaque(false);
+        priceAndCategory.add(Ui.field("Price (CAD)", price));
+        priceAndCategory.add(Ui.field("Category", category));
+        final JPanel conditionAndCampus = new JPanel(new GridLayout(1, 2, 14, 0));
+        conditionAndCampus.setOpaque(false);
+        conditionAndCampus.add(Ui.field("Condition", condition));
+        conditionAndCampus.add(Ui.field("Campus", campus));
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        controls.add(addPhotos);
-        controls.add(removePhoto);
-        controls.add(photoCount);
-        JPanel picker = new JPanel(new BorderLayout(0, 6));
-        picker.add(new JScrollPane(photos), BorderLayout.CENTER);
-        picker.add(controls, BorderLayout.SOUTH);
-        updatePhotoControls();
-        return picker;
+        photoRow.setOpaque(false);
+        photoRow.setLayout(new BoxLayout(photoRow, BoxLayout.X_AXIS));
+        final JPanel photoHead = new JPanel(new BorderLayout());
+        photoHead.setOpaque(false);
+        photoHead.add(Ui.fieldLabel("Photos", photoRow), BorderLayout.WEST);
+        photoHead.add(photoCount, BorderLayout.EAST);
+
+        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        actions.add(cancel);
+        actions.add(publish);
+
+        final Stack form = Stack.vertical()
+                .add(Ui.field("Title", title), 0)
+                .add(Ui.field("Description", description), 16)
+                .add(priceAndCategory, 16)
+                .add(conditionAndCampus, 16)
+                .add(photoHead, 20)
+                .add(Ui.muted("JPG or PNG. The first photo is the cover."), 2)
+                .add(photoRow, 10)
+                .add(error, 18)
+                .add(actions, 8);
+        final Card card = new Card(new BorderLayout(), 28);
+        card.add(form, BorderLayout.CENTER);
+
+        final DocumentListener changes = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                updatePreview();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                updatePreview();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                updatePreview();
+            }
+        };
+        title.getDocument().addDocumentListener(changes);
+        price.getDocument().addDocumentListener(changes);
+        category.addActionListener(event -> updatePreview());
+        condition.addActionListener(event -> updatePreview());
+        campus.addActionListener(event -> updatePreview());
+        return card;
+    }
+
+    private JComponent buildPreview() {
+        final JLabel label = Ui.label("PREVIEW", Theme.sans(Font.BOLD, 11.5f), Theme.MUTED);
+        final JPanel previewHolder = new JPanel(new BorderLayout());
+        previewHolder.setOpaque(false);
+        previewHolder.add(preview, BorderLayout.CENTER);
+        previewHolder.setPreferredSize(new java.awt.Dimension(PREVIEW_WIDTH,
+                preview.heightForWidth(PREVIEW_WIDTH)));
+
+        final Stack tips = Stack.vertical()
+                .add(Ui.heading("Tips for a quick sale", 14.5f), 0)
+                .add(tip("Use natural light and show any wear."), 10)
+                .add(tip("Mention course codes for textbooks."), 8)
+                .add(tip("Meet in a public spot on campus."), 8);
+        final Card tipsCard = new Card(new BorderLayout(), 18);
+        tipsCard.setColors(Theme.HERO, Theme.HERO_LINE);
+        tipsCard.add(tips, BorderLayout.CENTER);
+        return Stack.vertical().add(label, 0).add(previewHolder, 10).add(tipsCard, 20);
+    }
+
+    private static JComponent tip(String text) {
+        final JLabel label = Ui.label(text, Theme.sans(Font.PLAIN, 13), Theme.BODY);
+        label.setIcon(Icons.of(Icons.Glyph.CHECK, 15, Theme.SUCCESS));
+        label.setIconTextGap(8);
+        return label;
+    }
+
+    private void updatePreview() {
+        String shownTitle = title.getText().trim();
+        if (shownTitle.isEmpty()) {
+            shownTitle = "Your item's title";
+        }
+        String shownPrice = "$0";
+        try {
+            final String typed = price.getText().trim().replace("$", "");
+            if (!typed.isEmpty()) {
+                shownPrice = DisplayFormat.price(Double.parseDouble(typed));
+            }
+        }
+        catch (NumberFormatException exception) {
+            shownPrice = "$\u2014";
+        }
+        String cover = null;
+        if (!photos.isEmpty()) {
+            cover = photos.get(0).getAbsolutePath();
+        }
+        preview.show(0, shownTitle, shownPrice,
+                DisplayFormat.joinDetails(campus.getSelectedText(), condition.getSelectedText()),
+                cover, category.getSelectedText());
+    }
+
+    private void renderPhotos() {
+        photoRow.removeAll();
+        for (File photo : photos) {
+            if (photoRow.getComponentCount() > 0) {
+                photoRow.add(Box.createHorizontalStrut(PHOTO_GAP));
+            }
+            photoRow.add(PhotoTile.photo(photo.getAbsolutePath(), () -> {
+                if (!submitting) {
+                    photos.remove(photo);
+                    error.setText(" ");
+                    renderPhotos();
+                }
+            }));
+        }
+        if (photos.size() < MAX_PHOTOS) {
+            if (photoRow.getComponentCount() > 0) {
+                photoRow.add(Box.createHorizontalStrut(PHOTO_GAP));
+            }
+            photoRow.add(PhotoTile.addButton(this::choosePhotos));
+        }
+        photoCount.setText(photos.size() + " / " + MAX_PHOTOS);
+        photoRow.revalidate();
+        photoRow.repaint();
+        updatePreview();
     }
 
     private void choosePhotos() {
-        JFileChooser photoChooser = new JFileChooser();
-        photoChooser.setMultiSelectionEnabled(true);
-        photoChooser.setAcceptAllFileFilterUsed(false);
-        photoChooser.setFileFilter(new FileNameExtensionFilter("JPG and PNG photos", "jpg", "jpeg", "png"));
-        if (photoChooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+        if (submitting) {
             return;
         }
-
-        Set<File> combined = new LinkedHashSet<>();
-        for (int i = 0; i < selectedPhotos.size(); i++) {
-            combined.add(selectedPhotos.get(i));
+        final JFileChooser chooser = new JFileChooser();
+        chooser.setMultiSelectionEnabled(true);
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setFileFilter(new FileNameExtensionFilter("JPG and PNG photos", "jpg", "jpeg", "png"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
         }
-        combined.addAll(Arrays.asList(photoChooser.getSelectedFiles()));
+        final Set<File> combined = new LinkedHashSet<>(photos);
+        for (File file : chooser.getSelectedFiles()) {
+            combined.add(file);
+        }
         if (combined.size() > MAX_PHOTOS) {
-            error.setText("Maximum " + MAX_PHOTOS + " photos.");
+            error.setText("You can add up to " + MAX_PHOTOS + " photos.");
             return;
         }
-
-        selectedPhotos.clear();
-        combined.forEach(selectedPhotos::addElement);
+        photos.clear();
+        photos.addAll(combined);
         error.setText(" ");
-        updatePhotoControls();
+        renderPhotos();
     }
 
     private void publishListing() {
         if (submitting) {
             return;
         }
-
-        List<String> paths = Collections.list(selectedPhotos.elements()).stream()
-                .map(File::getAbsolutePath)
-                .collect(Collectors.toList());
-        String enteredTitle = title.getText();
-        String enteredDescription = description.getText();
-        String enteredPrice = price.getText();
-        String enteredCategory = (String) category.getSelectedItem();
-        String enteredCondition = (String) condition.getSelectedItem();
-        String enteredCampus = (String) campus.getSelectedItem();
-
-        error.setText("Publishing...");
+        final List<String> paths = new ArrayList<>();
+        for (File photo : photos) {
+            paths.add(photo.getAbsolutePath());
+        }
+        final String[] values = {title.getText(), description.getText(), price.getText(),
+            category.getSelectedText(), condition.getSelectedText(), campus.getSelectedText()};
+        error.setText(" ");
         setSubmitting(true);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                controller.execute(enteredTitle, enteredDescription, enteredPrice,
-                        enteredCategory, enteredCondition, enteredCampus, paths);
+                controller.execute(values[0], values[1], values[2], values[3], values[4], values[5], paths);
                 return null;
             }
 
@@ -190,60 +294,46 @@ public final class CreateListingView extends JPanel {
             protected void done() {
                 try {
                     get();
-                } catch (InterruptedException exception) {
+                }
+                catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     error.setText("Publishing was interrupted. Please try again.");
-                } catch (ExecutionException exception) {
+                }
+                catch (ExecutionException exception) {
                     LOGGER.log(Level.SEVERE, "Unexpected error while publishing a listing.", exception.getCause());
-                    error.setText("Couldn't finish publishing the listing. Please try again.");
-                } finally {
+                    error.setText("Couldn't publish the listing. Please try again.");
+                }
+                finally {
                     setSubmitting(false);
                 }
             }
         }.execute();
     }
 
-    private void setSubmitting(boolean submitting) {
-        this.submitting = submitting;
-        for (JComponent control : List.of(title, description, price, category, condition, campus,
-                photos, addPhotos, publish, cancel)) {
-            control.setEnabled(!submitting);
+    private void setSubmitting(boolean value) {
+        this.submitting = value;
+        for (JComponent control : new JComponent[] {title, description.getTextArea(), price, category, condition,
+            campus, publish, cancel}) {
+            control.setEnabled(!value);
         }
-        updatePhotoControls();
+        if (value) {
+            publish.setText("Publishing\u2026");
+        }
+        else {
+            publish.setText("Publish listing");
+        }
     }
 
-    private void updatePhotoControls() {
-        photoCount.setText(selectedPhotos.size() + " / " + MAX_PHOTOS + " photos");
-        removePhoto.setEnabled(!submitting && photos.getSelectedIndex() >= 0);
-    }
-
-    private void reset() {
+    /** Clears the form. */
+    public void reset() {
         title.setText("");
         description.setText("");
         price.setText("");
         category.setSelectedIndex(0);
         condition.setSelectedIndex(0);
         campus.setSelectedIndex(0);
-        selectedPhotos.clear();
+        photos.clear();
         error.setText(" ");
-        updatePhotoControls();
-    }
-
-    private static void addField(JPanel form, int row, String name, JComponent wrapper, JComponent input) {
-        JLabel label = new JLabel(name);
-        label.setLabelFor(input);
-        GridBagConstraints labelPosition = new GridBagConstraints();
-        labelPosition.gridy = row;
-        labelPosition.anchor = GridBagConstraints.FIRST_LINE_START;
-        labelPosition.insets = new Insets(5, 4, 5, 12);
-        form.add(label, labelPosition);
-
-        GridBagConstraints fieldPosition = new GridBagConstraints();
-        fieldPosition.gridx = 1;
-        fieldPosition.gridy = row;
-        fieldPosition.weightx = 1;
-        fieldPosition.fill = GridBagConstraints.HORIZONTAL;
-        fieldPosition.insets = new Insets(5, 4, 5, 4);
-        form.add(wrapper, fieldPosition);
+        renderPhotos();
     }
 }

@@ -1,0 +1,199 @@
+package app;
+
+import java.awt.Dimension;
+import java.nio.file.Path;
+import java.util.UUID;
+
+import javax.swing.JFrame;
+import javax.swing.WindowConstants;
+
+import data_access.InMemoryMarketplaceDataAccessObject;
+import data_access.LocalImageUploadGateway;
+import data_access.MarketplaceProfileRepository;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.ViewNames;
+import interface_adapter.bookmark_listing.BookmarkListingController;
+import interface_adapter.bookmark_listing.BookmarkListingPresenter;
+import interface_adapter.bookmark_listing.BookmarkListingViewModel;
+import interface_adapter.create_listing.CreateListingController;
+import interface_adapter.create_listing.CreateListingPresenter;
+import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.search_listings.SearchListingsController;
+import interface_adapter.search_listings.SearchListingsPresenter;
+import interface_adapter.search_listings.SearchListingsViewModel;
+import interface_adapter.session.SessionViewModel;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
+import interface_adapter.view_bookmarks.ViewBookmarksController;
+import interface_adapter.view_bookmarks.ViewBookmarksPresenter;
+import interface_adapter.view_bookmarks.ViewBookmarksViewModel;
+import interface_adapter.view_listing_details.ViewListingDetailsController;
+import interface_adapter.view_listing_details.ViewListingDetailsPresenter;
+import interface_adapter.view_listing_details.ViewListingDetailsViewModel;
+import profile.interface_adapter.ProfileController;
+import profile.interface_adapter.ProfilePresenter;
+import profile.interface_adapter.ProfileViewModel;
+import profile.use_case.edit_profile.EditProfileInteractor;
+import profile.use_case.view_profile.ViewProfileInteractor;
+import profile.view.ProfilePanel;
+import use_case.bookmark_listing.BookmarkListingInteractor;
+import use_case.create_listing.CreateListingInteractor;
+import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
+import use_case.search_listings.SearchListingsInteractor;
+import use_case.signup.SignupInteractor;
+import use_case.view_bookmarks.ViewBookmarksInteractor;
+import use_case.view_listing_details.ViewListingDetailsInteractor;
+import view.BookmarksView;
+import view.BrowseView;
+import view.CreateListingView;
+import view.ListingDetailsView;
+import view.LoginView;
+import view.NavBar;
+import view.SignupView;
+import view.ViewManager;
+
+/**
+ * The composition root: creates every use case, presenter, controller and screen, and
+ * connects them. Nothing else in the app creates these objects.
+ */
+public final class AppBuilder {
+    private static final int WIDTH = 1280;
+    private static final int HEIGHT = 840;
+    private static final int MIN_WIDTH = 1080;
+    private static final int MIN_HEIGHT = 680;
+
+    private final InMemoryMarketplaceDataAccessObject store = new InMemoryMarketplaceDataAccessObject();
+    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final SessionViewModel sessionViewModel = new SessionViewModel();
+
+    private final ViewListingDetailsViewModel detailsViewModel = new ViewListingDetailsViewModel();
+    private final ViewListingDetailsController detailsController = new ViewListingDetailsController(
+            new ViewListingDetailsInteractor(store,
+                    new ViewListingDetailsPresenter(detailsViewModel, viewManagerModel)));
+
+    private final ViewBookmarksViewModel bookmarksViewModel = new ViewBookmarksViewModel();
+    private final ViewBookmarksController bookmarksController = new ViewBookmarksController(
+            new ViewBookmarksInteractor(store, new ViewBookmarksPresenter(bookmarksViewModel, viewManagerModel)));
+
+    private final ProfileViewModel profileViewModel = new ProfileViewModel();
+    private final ProfileController profileController;
+
+    private final CreateListingView createListingView;
+    private final BrowseView browseView;
+
+    /** Builds the app. */
+    public AppBuilder() {
+        DemoData.load(store);
+
+        final MarketplaceProfileRepository profiles = new MarketplaceProfileRepository(store);
+        final ProfilePresenter profilePresenter = new ProfilePresenter(profileViewModel);
+        profileController = new ProfileController(
+                new ViewProfileInteractor(profiles, profiles, profilePresenter),
+                new EditProfileInteractor(profiles, profiles, profiles, profilePresenter));
+
+        final SearchListingsViewModel searchViewModel = new SearchListingsViewModel();
+        final SearchListingsController searchController = new SearchListingsController(
+                new SearchListingsInteractor(store, new SearchListingsPresenter(searchViewModel)));
+        browseView = new BrowseView(searchViewModel, searchController, detailsController::execute);
+
+        final CreateListingViewModel createViewModel = new CreateListingViewModel();
+        final Path photoDirectory = Path.of(System.getProperty("java.io.tmpdir"),
+                "uoft-marketplace-photos", UUID.randomUUID().toString());
+        final CreateListingController createController = new CreateListingController(
+                new CreateListingInteractor(store, new LocalImageUploadGateway(photoDirectory),
+                        new CreateListingPresenter(createViewModel)));
+        createListingView = new CreateListingView(createController, createViewModel,
+                () -> viewManagerModel.setActiveView(ViewNames.BROWSE), detailsController::execute);
+    }
+
+    /**
+     * Creates the main window.
+     *
+     * @return the window, not yet visible
+     */
+    public JFrame build() {
+        final LogoutController logoutController = new LogoutController(
+                new LogoutInteractor(store, new LogoutPresenter(sessionViewModel, viewManagerModel)));
+        final NavBar navBar = new NavBar(sessionViewModel, new NavBar.Actions(
+                () -> viewManagerModel.setActiveView(ViewNames.BROWSE),
+                () -> viewManagerModel.setActiveView(ViewNames.CREATE_LISTING),
+                bookmarksController::execute,
+                this::openOwnProfile,
+                () -> {
+                    createListingView.reset();
+                    logoutController.execute();
+                }));
+        final ViewManager viewManager = new ViewManager(viewManagerModel, navBar);
+
+        final LoginViewModel loginViewModel = new LoginViewModel();
+        viewManager.addScreen(ViewNames.LOGIN, new LoginView(loginViewModel,
+                new LoginController(new LoginInteractor(store,
+                        new LoginPresenter(loginViewModel, sessionViewModel, viewManagerModel))),
+                viewManagerModel));
+
+        final SignupViewModel signupViewModel = new SignupViewModel();
+        viewManager.addScreen(ViewNames.SIGNUP, new SignupView(signupViewModel,
+                new SignupController(new SignupInteractor(store,
+                        new SignupPresenter(signupViewModel, sessionViewModel, viewManagerModel))),
+                viewManagerModel));
+
+        viewManager.addScreen(ViewNames.BROWSE, browseView);
+        viewManager.onShow(ViewNames.BROWSE, browseView::refresh);
+        viewManager.addScreen(ViewNames.CREATE_LISTING, createListingView);
+
+        final BookmarkListingViewModel bookmarkViewModel = new BookmarkListingViewModel();
+        final BookmarkListingController bookmarkController = new BookmarkListingController(
+                new BookmarkListingInteractor(store, new BookmarkListingPresenter(bookmarkViewModel,
+                        detailsViewModel)));
+        viewManager.addScreen(ViewNames.LISTING_DETAILS, new ListingDetailsView(detailsViewModel,
+                bookmarkViewModel, bookmarkController, this::goBack, this::openProfile));
+
+        viewManager.addScreen(ViewNames.BOOKMARKS, new BookmarksView(bookmarksViewModel,
+                detailsController::execute, () -> viewManagerModel.setActiveView(ViewNames.BROWSE)));
+
+        final ProfilePanel profilePanel = new ProfilePanel(profileViewModel, profileController);
+        profilePanel.setListingOpener(id -> detailsController.execute(Integer.parseInt(id)));
+        viewManager.addScreen(ViewNames.PROFILE, profilePanel);
+
+        final JFrame frame = new JFrame("UofT Marketplace");
+        frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setContentPane(viewManager);
+        frame.setSize(WIDTH, HEIGHT);
+        frame.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
+        frame.setLocationRelativeTo(null);
+        viewManagerModel.setActiveView(ViewNames.LOGIN);
+        return frame;
+    }
+
+    private void openOwnProfile() {
+        profileController.myProfile();
+        viewManagerModel.setActiveView(ViewNames.PROFILE);
+    }
+
+    private void openProfile(String username) {
+        profileController.viewProfile(username);
+        viewManagerModel.setActiveView(ViewNames.PROFILE);
+    }
+
+    private void goBack() {
+        String previous = viewManagerModel.getPreviousView();
+        if (previous.isEmpty() || ViewNames.LISTING_DETAILS.equals(previous)
+                || ViewNames.CREATE_LISTING.equals(previous)) {
+            previous = ViewNames.BROWSE;
+        }
+        if (ViewNames.BOOKMARKS.equals(previous)) {
+            // Refresh, in case the listing was just unsaved.
+            bookmarksController.execute();
+        }
+        else {
+            viewManagerModel.setActiveView(previous);
+        }
+    }
+}

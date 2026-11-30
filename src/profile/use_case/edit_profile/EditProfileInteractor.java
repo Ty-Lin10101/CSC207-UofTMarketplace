@@ -1,7 +1,12 @@
 package profile.use_case.edit_profile;
 
 import profile.entity.ProfileDetails;
-import profile.use_case.*;
+import profile.use_case.CurrentUser;
+import profile.use_case.ProfileOutputBoundary;
+import profile.use_case.ProfileReader;
+import profile.use_case.ProfileResponse;
+import profile.use_case.ProfileStorageException;
+import profile.use_case.ProfileWriter;
 
 public final class EditProfileInteractor implements EditProfileInputBoundary {
     private final ProfileReader reader;
@@ -34,7 +39,8 @@ public final class EditProfileInteractor implements EditProfileInputBoundary {
             reader.findById(userId).ifPresentOrElse(
                     profile -> output.presentProfile(new ProfileResponse(profile, true), editing, ""),
                     () -> output.presentError("This user is no longer available"));
-        } catch (ProfileStorageException exception) {
+        }
+        catch (ProfileStorageException exception) {
             output.presentError("Unable to load profile. Please try again.");
         }
     }
@@ -50,7 +56,8 @@ public final class EditProfileInteractor implements EditProfileInputBoundary {
         final ProfileDetails details;
         try {
             details = new ProfileDetails(request.displayName, request.picture, request.bio, request.campus);
-        } catch (IllegalArgumentException exception) {
+        }
+        catch (IllegalArgumentException exception) {
             output.presentError(exception.getMessage());
             return;
         }
@@ -58,7 +65,8 @@ public final class EditProfileInteractor implements EditProfileInputBoundary {
             writer.updateDetails(request.userId, details).ifPresentOrElse(
                     profile -> output.presentProfile(new ProfileResponse(profile, true), false, "Profile saved."),
                     () -> output.presentError("This user is no longer available"));
-        } catch (ProfileStorageException exception) {
+        }
+        catch (ProfileStorageException exception) {
             output.presentError("Unable to save profile. Your changes are still in the form; please retry.");
         }
     }

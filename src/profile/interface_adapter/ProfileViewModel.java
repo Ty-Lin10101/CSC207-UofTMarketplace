@@ -10,9 +10,20 @@ public final class ProfileViewModel {
     private boolean editing;
     private String message = "";
 
-    public ProfileResponse getProfile() { return profile; }
-    public boolean isEditing() { return editing; }
-    public String getMessage() { return message; }
+    public ProfileResponse getProfile() {
+
+        return profile;
+
+    }
+
+    public boolean isEditing() {
+        return editing;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
 
     public void show(ProfileResponse profile, boolean editing, String message) {
         this.profile = profile;

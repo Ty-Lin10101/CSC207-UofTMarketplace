@@ -25,3 +25,9 @@ replay_pid*
 
 # Local Java build output
 build/
+
+# IntelliJ project files (each teammate keeps their own)
+.idea/
+*.iml
+out/
+target/

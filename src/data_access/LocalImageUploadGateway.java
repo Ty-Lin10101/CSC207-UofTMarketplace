@@ -48,7 +48,8 @@ public final class LocalImageUploadGateway implements ImageUploadGateway {
                 validateImage(target);
             }
             return List.copyOf(locations);
-        } catch (IOException | InvalidPathException exception) {
+        }
+        catch (IOException | InvalidPathException exception) {
             discardImages(locations);
             throw new IOException("Couldn't store the selected listing photos.", exception);
         }
@@ -61,7 +62,8 @@ public final class LocalImageUploadGateway implements ImageUploadGateway {
             if (directory.equals(photo.getParent())) {
                 try {
                     Files.deleteIfExists(photo);
-                } catch (IOException exception) {
+                }
+                catch (IOException exception) {
                     LOGGER.log(Level.WARNING, "Couldn't remove a discarded listing photo.", exception);
                 }
             }
@@ -88,7 +90,8 @@ public final class LocalImageUploadGateway implements ImageUploadGateway {
 
                 reader.setInput(imageInput, true, true);
                 reader.read(0).flush();
-            } finally {
+            }
+            finally {
                 reader.dispose();
             }
         }

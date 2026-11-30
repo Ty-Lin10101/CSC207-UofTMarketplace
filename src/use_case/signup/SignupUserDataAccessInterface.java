@@ -1,6 +1,6 @@
 package use_case.signup;
 
-import Entities.User;
+import entity.User;
 
 public interface SignupUserDataAccessInterface {
     boolean existsByUsername(String username);
