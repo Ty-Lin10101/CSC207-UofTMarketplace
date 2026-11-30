@@ -55,17 +55,19 @@ public final class ListingDraftInteractor implements ListingDraftInputBoundary {
     }
 
     @Override
-    public void save(ListingDraft draft) {
+    public boolean save(ListingDraft draft) {
         String seller = getCurrentUsername();
         if (seller == null) {
-            return;
+            return false;
         }
         try {
             store.save(seller, draft);
             presenter.prepareSavedDraftView();
+            return true;
         }
         catch (IOException exception) {
             presenter.prepareFailView("Couldn't save your draft. Your edits are still here.");
+            return false;
         }
     }
 

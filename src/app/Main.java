@@ -4,6 +4,12 @@ import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
+import data_access.LocalListingDraftStore;
+import interface_adapter.listing_drafts.ListingDraftController;
+import interface_adapter.listing_drafts.ListingDraftPresenter;
+import interface_adapter.listing_drafts.ListingDraftViewModel;
+import use_case.listing_drafts.ListingDraft;
+import use_case.listing_drafts.ListingDraftInteractor;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -67,11 +73,20 @@ public final class Main {
         private final LocalImageUploadGateway images = new LocalImageUploadGateway(
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
 
+        private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
+        private final ListingDraftController drafts;
+
         Marketplace() {
+            this(Path.of(System.getProperty("user.home"), ".uoft-marketplace", "demo-drafts"));
+        }
+
+        Marketplace(Path draftDirectory) {
             super(new BorderLayout(6, 8));
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
+            drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
+                    store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
             Listing textbook = new Listing();
             textbook.setName("CSC207 textbook");
             textbook.setDescription("Used course textbook with clean pages.");
@@ -118,7 +133,8 @@ public final class Main {
                 bar.add(button("Log in", () -> login(this::showHome)));
             } else {
                 bar.add(new JLabel("Signed in as " + store.getCurrentUsername()));
-                bar.add(button("Create Listing", this::createListing));
+                bar.add(button("Create Listing", () -> createListing(null)));
+                bar.add(button("My Drafts", this::showDrafts));
                 bar.add(button("My bookmarks", this::bookmarks));
                 bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
                 bar.add(button("Log out", () -> {
@@ -155,12 +171,27 @@ public final class Main {
             display(backBar(), view);
         }
 
-        private void createListing() {
+        private void showDrafts() {
+            drafts.list();
+            display(null, new ListingDraftsView(draftModel, this::createListing,
+                    id -> drafts.publish(id, store, images), this::showHome));
+        }
+
+        private void createListing(ListingDraft draft) {
             CreateListingViewModel model = new CreateListingViewModel();
             CreateListingController controller = new CreateListingController(new CreateListingInteractor(
                     store, images, new CreateListingPresenter(model)));
-            display(null, new CreateListingView(controller, model, this::showHome,
-                    result -> details(result.getListingId())));
+            CreateListingView view = new CreateListingView(controller, model,
+                    draft == null ? this::showHome : this::showDrafts, result -> details(result.getListingId()));
+            view.enableDraftSaving(draft, form -> {
+                UUID id = draft == null ? null : draft.getId();
+                if (drafts.save(id, form) != null) {
+                    showDrafts();
+                } else {
+                    view.showDraftError(draftModel.getMessage());
+                }
+            });
+            display(null, view);
         }
 
         private void details(int id) {
