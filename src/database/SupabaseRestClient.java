@@ -7,7 +7,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 
@@ -15,7 +19,7 @@ import java.util.StringJoiner;
  * Small, dependency-free client for Supabase's PostgREST API.
  * The publishable key identifies the application; user access tokens enforce RLS policies.
  */
-public final class SupabaseRestClient {
+public final class SupabaseRestClient implements SupabaseTableOperations {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
 
@@ -65,17 +69,93 @@ public final class SupabaseRestClient {
     }
 
     /**
-     * Creates a client from {@code SUPABASE_URL} and {@code SUPABASE_KEY}.
+     * Creates a client from {@code SUPABASE_URL} and {@code SUPABASE_KEY}, falling back
+     * to a {@code .env} file in the process working directory.
      *
-     * @throws IllegalStateException if either environment variable is missing
+     * @throws IllegalStateException if either setting is missing or the .env file cannot be read
      */
     public static SupabaseRestClient fromEnvironment() {
-        final String url = System.getenv("SUPABASE_URL");
-        final String key = System.getenv("SUPABASE_KEY");
+        return fromEnvironment(System.getenv(), Path.of(".env"));
+    }
+
+    static SupabaseRestClient fromEnvironment(Map<String, String> environment, Path dotEnvFile) {
+        String url = environment.get("SUPABASE_URL");
+        String key = environment.get("SUPABASE_KEY");
+        if (isBlank(url) || isBlank(key)) {
+            final Map<String, String> fileValues;
+            try {
+                fileValues = readDotEnv(dotEnvFile);
+            }
+            catch (IOException exception) {
+                throw new IllegalStateException("Could not read the .env file in the working directory.", exception);
+            }
+            if (isBlank(url)) {
+                url = fileValues.get("SUPABASE_URL");
+            }
+            if (isBlank(key)) {
+                key = fileValues.get("SUPABASE_KEY");
+            }
+        }
         if (url == null || url.isBlank() || key == null || key.isBlank()) {
-            throw new IllegalStateException("Set SUPABASE_URL and SUPABASE_KEY before connecting.");
+            throw new IllegalStateException(
+                    "Set SUPABASE_URL and SUPABASE_KEY in the environment or a .env file in the working directory.");
         }
         return new SupabaseRestClient(url, key);
+    }
+
+    static Map<String, String> readDotEnv(Path file) throws IOException {
+        if (!Files.exists(file)) {
+            return Map.of();
+        }
+
+        final Map<String, String> values = new HashMap<>();
+        final List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).trim();
+            if (i == 0 && line.startsWith("\uFEFF")) {
+                line = line.substring(1).trim();
+            }
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            if (line.startsWith("export ")) {
+                line = line.substring("export ".length()).trim();
+            }
+
+            final int separator = line.indexOf('=');
+            if (separator <= 0) {
+                throw new IllegalArgumentException("Invalid .env entry on line " + (i + 1) + ".");
+            }
+            final String name = line.substring(0, separator).trim();
+            if (!name.matches("[A-Za-z_][A-Za-z0-9_]*")) {
+                throw new IllegalArgumentException("Invalid .env variable name on line " + (i + 1) + ".");
+            }
+            if (!"SUPABASE_URL".equals(name) && !"SUPABASE_KEY".equals(name)) {
+                continue;
+            }
+
+            String value = line.substring(separator + 1).trim();
+            if (value.startsWith("\"") || value.startsWith("'")) {
+                final char quote = value.charAt(0);
+                final int closingQuote = value.indexOf(quote, 1);
+                if (closingQuote < 0 || !value.substring(closingQuote + 1).trim().matches("(#.*)?")) {
+                    throw new IllegalArgumentException("Invalid quoted .env value on line " + (i + 1) + ".");
+                }
+                value = value.substring(1, closingQuote);
+            }
+            else {
+                final int comment = value.indexOf(" #");
+                if (comment >= 0) {
+                    value = value.substring(0, comment).trim();
+                }
+            }
+            values.put(name, value);
+        }
+        return values;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /**
@@ -86,21 +166,39 @@ public final class SupabaseRestClient {
      * @param accessToken the signed-in user's access token, or null for an anonymous request
      * @return the response JSON
      */
+    @Override
     public String select(String table, Map<String, String> queryParameters, String accessToken)
             throws IOException {
-        requireIdentifier(table, "table");
-        final StringBuilder url = new StringBuilder(baseUrl).append("/rest/v1/").append(table);
-        if (queryParameters != null && !queryParameters.isEmpty()) {
-            final StringJoiner query = new StringJoiner("&");
-            for (Map.Entry<String, String> parameter : queryParameters.entrySet()) {
-                if (parameter.getKey() == null || parameter.getValue() == null) {
-                    throw new IllegalArgumentException("Query parameter names and values cannot be null.");
-                }
-                query.add(encode(parameter.getKey()) + "=" + encode(parameter.getValue()));
-            }
-            url.append('?').append(query);
-        }
-        return send(url.toString(), null, accessToken);
+        return request(tableUrl(table, queryParameters), "GET", null, accessToken, null);
+    }
+
+    /**
+     * Inserts one row and returns the inserted row as JSON.
+     */
+    @Override
+    public String insert(String table, Map<String, ?> values, String accessToken) throws IOException {
+        requireValues(values);
+        return request(tableUrl(table, null), "POST", toJson(values), accessToken, "return=representation");
+    }
+
+    /**
+     * Updates matching rows and returns them as JSON. At least one filter is required.
+     */
+    @Override
+    public String update(String table, Map<String, ?> values, Map<String, String> filters, String accessToken)
+            throws IOException {
+        requireValues(values);
+        requireFilters(filters);
+        return request(tableUrl(table, filters), "PATCH", toJson(values), accessToken, "return=representation");
+    }
+
+    /**
+     * Deletes matching rows and returns them as JSON. At least one filter is required.
+     */
+    @Override
+    public String delete(String table, Map<String, String> filters, String accessToken) throws IOException {
+        requireFilters(filters);
+        return request(tableUrl(table, filters), "DELETE", null, accessToken, "return=representation");
     }
 
     /**
@@ -116,10 +214,39 @@ public final class SupabaseRestClient {
         if (arguments == null) {
             throw new IllegalArgumentException("RPC arguments are required; use an empty map for no arguments.");
         }
-        return send(baseUrl + "/rest/v1/rpc/" + function, toJson(arguments), accessToken);
+        return request(baseUrl + "/rest/v1/rpc/" + function, "POST", toJson(arguments), accessToken, null);
     }
 
-    private String send(String url, String jsonBody, String accessToken) throws IOException {
+    private String tableUrl(String table, Map<String, String> queryParameters) {
+        requireIdentifier(table, "table");
+        final StringBuilder url = new StringBuilder(baseUrl).append("/rest/v1/").append(table);
+        if (queryParameters != null && !queryParameters.isEmpty()) {
+            final StringJoiner query = new StringJoiner("&");
+            for (Map.Entry<String, String> parameter : queryParameters.entrySet()) {
+                if (parameter.getKey() == null || parameter.getValue() == null) {
+                    throw new IllegalArgumentException("Query parameter names and values cannot be null.");
+                }
+                query.add(encode(parameter.getKey()) + "=" + encode(parameter.getValue()));
+            }
+            url.append('?').append(query);
+        }
+        return url.toString();
+    }
+
+    private static void requireValues(Map<String, ?> values) {
+        if (values == null || values.isEmpty()) {
+            throw new IllegalArgumentException("At least one row value is required.");
+        }
+    }
+
+    private static void requireFilters(Map<String, String> filters) {
+        if (filters == null || filters.isEmpty()) {
+            throw new IllegalArgumentException("At least one filter is required for this operation.");
+        }
+    }
+
+    private String request(String url, String method, String jsonBody, String accessToken, String prefer)
+            throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(REQUEST_TIMEOUT)
                 .header("apikey", publishableKey)
@@ -127,12 +254,18 @@ public final class SupabaseRestClient {
         if (accessToken != null && !accessToken.isBlank()) {
             request.header("Authorization", "Bearer " + accessToken.trim());
         }
-        if (jsonBody == null) {
+        if (prefer != null) {
+            request.header("Prefer", prefer);
+        }
+        if ("GET".equals(method)) {
             request.GET();
+        }
+        else if (jsonBody == null) {
+            request.method(method, HttpRequest.BodyPublishers.noBody());
         }
         else {
             request.header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
+                    .method(method, HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
         }
 
         final HttpResponse<String> response;

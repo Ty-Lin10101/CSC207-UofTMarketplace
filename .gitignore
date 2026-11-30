@@ -25,3 +25,6 @@ replay_pid*
 
 # Local Java build output
 build/
+
+# Local Supabase credentials
+.env

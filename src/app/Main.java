@@ -4,6 +4,7 @@ import Entities.User;
 import Entities.UserBuilder;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
+import database.SupabaseRestClient;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
@@ -15,12 +16,15 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
 
 public final class Main {
@@ -32,7 +36,21 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(Main::showMarketplace);
+        Thread startup = new Thread(() -> {
+            try {
+                SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
+                client.select("listings", Map.of("select", "id", "limit", "0"), null);
+                SwingUtilities.invokeLater(Main::showMarketplace);
+            }
+            catch (IOException | IllegalArgumentException | IllegalStateException exception) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+                        null,
+                        "Could not connect to Supabase: " + exception.getMessage(),
+                        "Startup error",
+                        JOptionPane.ERROR_MESSAGE));
+            }
+        }, "supabase-startup");
+        startup.start();
     }
 
     private static void showMarketplace() {

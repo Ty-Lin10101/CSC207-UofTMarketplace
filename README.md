@@ -280,20 +280,19 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` to call Supabase's PostgREST API. It supports table reads and PostgreSQL RPC functions without adding an SDK or JDBC driver.
 
-**Status:** REST client implemented; marketplace data access is not yet wired to it.
+**Status:** REST client supports table reads and writes; marketplace data access is not yet wired to it.
 
-Set `SUPABASE_URL` to the project URL and `SUPABASE_KEY` to its publishable key in the process environment. Never put a service-role key or database password in this desktop application. Pass a signed-in user's access token to requests that should be evaluated under that user's Row Level Security policies.
+Supabase connectivity is checked during application startup. Keep project-specific configuration in a local, untracked file; do not add real credentials to documentation or source control. Marketplace data access is not yet wired to Supabase.
+
+For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
 
 ```java
-import database.SupabaseRestClient;
-import java.util.Map;
-
 SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
-String rows = client.select("listings",
-        Map.of("select", "id,title,price", "status", "eq.Active"),
-        null); // pass the signed-in user's access token instead for user-scoped RLS
+SupabaseTable listings = new SupabaseTable(client, "listings");
+String rows = listings.select(
+        Map.of("select", "id,title,price", "category", "eq.Books"),
+        null);
 ```
-
 
 ### **API Name:** Imgur
 
@@ -327,6 +326,8 @@ java -cp out app.Main
 ```
 
 Choose **Create Listing** to try UC5 with a demo seller. Listings and locally copied photos are available for the current session.
+
+For local Supabase startup connectivity, create a `.env` file in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
 
 ---
 
