@@ -2,7 +2,10 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
+import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
 import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
@@ -17,7 +20,7 @@ import java.util.Optional;
 
 public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
         BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface {
+        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -96,6 +99,16 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
     @Override
     public void saveUser(User user) {
         save(user);
+    }
+
+    @Override
+    public synchronized boolean updateProfile(String username, UserProfile profile) {
+        User user = users.get(username);
+        if (user == null) {
+            return false;
+        }
+        user.setProfile(profile);
+        return true;
     }
 
     @Override

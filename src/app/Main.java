@@ -4,7 +4,6 @@ import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
-import data_access.MarketplaceProfiles;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -14,6 +13,8 @@ import interface_adapter.bookmark_listing.BookmarkListingViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.edit_profile.EditProfileController;
+import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
@@ -24,19 +25,18 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.view_bookmarks.ViewBookmarksController;
 import interface_adapter.view_bookmarks.ViewBookmarksPresenter;
 import interface_adapter.view_bookmarks.ViewBookmarksViewModel;
-import profile.interface_adapter.ProfileController;
-import profile.interface_adapter.ProfilePresenter;
-import profile.interface_adapter.ProfileViewModel;
-import profile.use_case.edit_profile.EditProfileInteractor;
-import profile.use_case.view_profile.ViewProfileInteractor;
-import profile.view.ProfilePanel;
+import interface_adapter.view_profile.ProfileViewModel;
+import interface_adapter.view_profile.ViewProfileController;
+import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.edit_profile.EditProfileInteractor;
 import use_case.login.LoginInteractor;
 import use_case.searchListings.searchListingsInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
+import use_case.view_profile.ViewProfileInteractor;
 import view.*;
 
 import javax.swing.*;
@@ -200,15 +200,14 @@ public final class Main {
         }
 
         private void profile(String username) {
-            MarketplaceProfiles profiles = new MarketplaceProfiles(store);
             ProfileViewModel model = new ProfileViewModel();
-            ProfilePresenter presenter = new ProfilePresenter(model);
-            ProfileController controller = new ProfileController(
-                    new ViewProfileInteractor(profiles, store::getCurrentUsername, presenter),
-                    new EditProfileInteractor(profiles, profiles, store::getCurrentUsername, presenter));
-            ProfilePanel panel = new ProfilePanel(model, controller);
-            controller.viewProfile(username);
-            display(backBar(), panel);
+            ViewProfileController viewController = new ViewProfileController(
+                    new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
+            EditProfileController editController = new EditProfileController(
+                    new EditProfileInteractor(store, new EditProfilePresenter(model)));
+            ProfileView view = new ProfileView(model, viewController, editController);
+            viewController.execute(username);
+            display(backBar(), view);
         }
     }
 }
