@@ -1,13 +1,20 @@
 package app;
 
+import Entities.Listing;
+import Entities.User;
+import data_access.InMemoryMarketplaceDataAccessObject;
+import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
 import data_access.supabase.MarketplaceSession;
 import database.SupabaseTableOperations;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.create_listing.CreateListingInputData;
 import use_case.view_bookmarks.BookmarkedListingData;
 
@@ -58,9 +65,53 @@ public final class SavedListingFeaturesTest {
         check(guest.bookmarksState.getMessage().startsWith("Log in") && guest.draftsState.getDrafts().isEmpty(),
                 "Guests cannot read private data");
         check(tables.requests == beforeGuest, "Signed-out operations should not call the database");
-        user.drafts.published("seller", id);
-        user.drafts.list();
-        check(user.draftsState.getDrafts().isEmpty(), "Expected successful publication cleanup");
+        User sellerAccount = new User();
+        sellerAccount.setUsername("seller");
+        InMemoryMarketplaceDataAccessObject listings = new InMemoryMarketplaceDataAccessObject(sellerAccount);
+        LocalImageUploadGateway images = new LocalImageUploadGateway(directory.resolve("images"));
+        reopened.drafts.publish(id, listings, images);
+        check("Enter a description.".equals(reopened.draftsState.getMessage())
+                        && reopened.draftsState.getDrafts().size() == 1 && sellerAccount.getListings().isEmpty(),
+                "An incomplete draft should remain available with UC5's validation message");
+
+        CreateListingInputData complete = new CreateListingInputData(
+                "Desk", "Wooden desk", "25.50", "Furniture", "Used", "St. George", List.of());
+        reopened.drafts.save(id, complete);
+        User otherAccount = new User();
+        otherAccount.setUsername("buyer");
+        listings.save(otherAccount);
+        listings.setCurrentUsername("buyer");
+        reopened.drafts.publish(id, listings, images);
+        check(files.list("seller").size() == 1 && sellerAccount.getListings().isEmpty(),
+                "A different or signed-out listing session cannot publish the draft");
+        listings.setCurrentUsername("seller");
+        CreateListingDataAccessInterface unavailableStore = new CreateListingDataAccessInterface() {
+            @Override
+            public Optional<User> getCurrentUser() {
+                return Optional.of(sellerAccount);
+            }
+
+            @Override
+            public void saveListing(Listing listing) throws IOException {
+                throw new IOException("Test storage failure");
+            }
+        };
+        reopened.drafts.publish(id, unavailableStore, images);
+        check(reopened.draftsState.getMessage().startsWith("Couldn't save the listing")
+                        && files.list("seller").get(0).getId().equals(id),
+                "A storage failure must keep the draft available to retry");
+
+        UUID otherDraft = reopened.drafts.save(null, complete);
+        reopened.drafts.publish(id, listings, images);
+        check("Listing published.".equals(reopened.draftsState.getMessage())
+                        && reopened.draftsState.getDrafts().size() == 1
+                        && files.list("seller").get(0).getId().equals(otherDraft),
+                "Successful publication should remove only the selected draft");
+        check(sellerAccount.getListings().size() == 1
+                        && listings.getListing(sellerAccount.getListings().get(0).getId()).getPrice() == 25.50,
+                "UC5 should persist the listing under the signed-in seller");
+        reopened.drafts.publish(id, listings, images);
+        check(sellerAccount.getListings().size() == 1, "A second click cannot publish a removed draft again");
         System.out.println("Bookmark and local draft integration checks passed.");
     }
 

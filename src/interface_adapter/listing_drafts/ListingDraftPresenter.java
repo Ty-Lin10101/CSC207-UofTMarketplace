@@ -26,6 +26,11 @@ public final class ListingDraftPresenter implements ListingDraftOutputBoundary {
     }
 
     @Override
+    public void preparePublishResult(List<ListingDraft> drafts, String message) {
+        model.show(drafts, message);
+    }
+
+    @Override
     public void prepareFailView(String message) {
         model.show(List.of(), message);
     }

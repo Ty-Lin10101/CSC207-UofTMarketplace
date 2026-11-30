@@ -1,6 +1,8 @@
 package interface_adapter.listing_drafts;
 
 import java.util.UUID;
+import use_case.create_listing.CreateListingDataAccessInterface;
+import use_case.create_listing.ImageUploadGateway;
 import use_case.create_listing.CreateListingInputData;
 import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInputBoundary;
@@ -23,6 +25,10 @@ public final class ListingDraftController {
         }
         drafts.save(new ListingDraft(id, form));
         return id;
+    }
+
+    public void publish(UUID id, CreateListingDataAccessInterface listings, ImageUploadGateway images) {
+        drafts.publish(id, listings, images);
     }
 
     public void published(String owner, UUID id) {

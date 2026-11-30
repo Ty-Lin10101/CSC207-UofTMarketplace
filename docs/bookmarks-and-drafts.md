@@ -18,6 +18,6 @@ Use the signed-in user's `profiles.id` and Supabase Auth access token. UC9 inser
 
 ## Listing drafts
 
-Supply a `LocalListingDraftStore` pointed at an application directory on the seller's computer. UC11 has a dedicated controller, presenter and view model. Save a partial `CreateListingInputData` with `features.drafts.save(null, form)`. Keep the returned ID for subsequent edits, and call `features.drafts.list()` to load drafts into `features.draftsState`. Pass the selected form to UC5 to publish. Call `features.drafts.published(owner, id)` after UC5 reports success.
+Supply a `LocalListingDraftStore` pointed at an application directory on the seller's computer. UC11 has a dedicated controller, presenter and view model. Save a partial `CreateListingInputData` with `features.drafts.save(null, form)`. Keep the returned ID for subsequent edits, and call `features.drafts.list()` to load drafts into `features.draftsState`. To publish the selected saved draft, call `features.drafts.publish(id, listings, images)` with the signed-in listing DAO and image gateway used by UC5. UC5 validates and saves the listing. On success the controller flow removes that draft. On a validation or save failure the draft view model shows UC5’s message and the saved form stays available.
 
 Run `app.SavedListingFeaturesTest` for an offline check of the controllers, bookmark DAO and local draft storage.
