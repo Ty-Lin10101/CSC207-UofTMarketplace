@@ -3,7 +3,11 @@ package interface_adapter;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
-/** Which screen is showing. Presenters change it; the view manager listens and switches screens. */
+/**
+ * Which screen is showing. Presenters change it; the view manager listens and switches screens.
+ *
+ * @author Tony Lin
+ */
 public class ViewManagerModel {
     public static final String ACTIVE_VIEW = "activeView";
 

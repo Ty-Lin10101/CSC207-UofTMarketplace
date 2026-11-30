@@ -13,7 +13,11 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/** A dashed box with an icon and a message, shown when a list has nothing in it. */
+/**
+ * A dashed box with an icon and a message, shown when a list has nothing in it.
+ *
+ * @author Tony Lin
+ */
 public class EmptyState extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final float[] DASH = {6f, 5f};

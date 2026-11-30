@@ -14,7 +14,11 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.SwingConstants;
 
-/** A rounded button in one of the app's styles, with hover and pressed states. */
+/**
+ * A rounded button in one of the app's styles, with hover and pressed states.
+ *
+ * @author Tony Lin
+ */
 public class StyledButton extends JButton {
     private static final long serialVersionUID = 1L;
     private static final float DISABLED_ALPHA = 0.55f;

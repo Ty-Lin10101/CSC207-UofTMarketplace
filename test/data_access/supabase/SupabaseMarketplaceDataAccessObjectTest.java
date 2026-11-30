@@ -220,4 +220,71 @@ class SupabaseMarketplaceDataAccessObjectTest {
         assertThrows(IOException.class, store::checkConnection);
         assertThrows(DataAccessException.class, () -> store.findListingsByKeyword("lamp"));
     }
+
+    private static final String CHAT_ROW = "{\"id\":7,\"listing_id\":1,\"listing_title\":\"CSC207 textbook\","
+            + "\"listing_photo\":\"https://x/b.png\",\"listing_category\":\"Books\",\"other_username\":\"mayachen\","
+            + "\"other_first_name\":\"Maya\",\"other_last_name\":\"Chen\",\"i_am_seller\":false,"
+            + "\"last_message\":\"See you in the lobby.\",\"last_sender\":\"mayachen\","
+            + "\"last_message_at\":\"2026-11-30T18:00:00+00:00\",\"message_count\":2}";
+
+    @Test
+    void chatCallsTheSessionCheckedFunctions() {
+        assertThrows(IllegalArgumentException.class, () -> store.startConversation(1));
+        assertNull(store.getConversation(7));
+        assertTrue(store.getConversations().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> store.sendMessage(7, "hi"));
+
+        logIn();
+        fake.answer("POST /rest/v1/rpc/start_conversation", 200, "7");
+        assertEquals(7L, store.startConversation(1));
+        assertEquals(new BigDecimal("1"), fake.last("POST /rest/v1/rpc/start_conversation").json().get("p_listing_id"));
+
+        fake.answer("POST /rest/v1/rpc/my_conversations", 200, "[" + CHAT_ROW + "]");
+        fake.answer("POST /rest/v1/rpc/conversation_messages", 200,
+                "[{\"id\":1,\"sender\":\"demo\",\"body\":\"Hi!\",\"sent_at\":\"2026-11-30T17:50:00+00:00\"},"
+                + "{\"id\":2,\"sender\":\"mayachen\",\"body\":\"See you in the lobby.\","
+                + "\"sent_at\":\"2026-11-30T18:00:00+00:00\"}]");
+        final entity.Conversation chat = store.getConversation(7);
+        assertEquals(7L, chat.getId());
+        assertEquals("CSC207 textbook", chat.getListing().getName());
+        assertEquals("https://x/b.png", chat.getListing().getMainImage());
+        assertEquals("Maya", chat.getOtherPerson().getFirstName());
+        assertFalse(chat.isViewerSeller());
+        assertEquals(2, chat.getMessages().size());
+        assertEquals("demo", chat.getMessages().get(0).getSenderUsername());
+        assertEquals(new BigDecimal("7"), fake.last("POST /rest/v1/rpc/conversation_messages").json()
+                .get("p_conversation_id"));
+
+        final List<entity.Conversation> inbox = store.getConversations();
+        assertEquals(1, inbox.size());
+        assertEquals("See you in the lobby.", inbox.get(0).getLastMessage().getBody());
+        assertFalse(fake.last("POST /rest/v1/rpc/my_conversations").json().containsKey("p_conversation_id"));
+
+        fake.answer("POST /rest/v1/rpc/send_message", 200, "3");
+        store.sendMessage(7, "Thanks!");
+        assertEquals("Thanks!", fake.last("POST /rest/v1/rpc/send_message").json().get("p_body"));
+    }
+
+    @Test
+    void chatRejectionsBecomeMessagesAndMissingChatsAreNull() {
+        logIn();
+        fake.answer("POST /rest/v1/rpc/start_conversation", 400, "{\"message\":\"This is your own listing.\"}");
+        final IllegalArgumentException own = assertThrows(IllegalArgumentException.class,
+            () -> store.startConversation(8));
+        assertEquals("This is your own listing.", own.getMessage());
+        fake.answer("POST /rest/v1/rpc/send_message", 403,
+                "{\"message\":\"This conversation is no longer available.\"}");
+        assertThrows(IllegalArgumentException.class, () -> store.sendMessage(9, "hi"));
+        fake.answer("POST /rest/v1/rpc/my_conversations", 200, "[{\"id\":8,\"listing_id\":2,\"listing_title\":\"Box\","
+                + "\"listing_photo\":null,\"listing_category\":\"\",\"other_username\":\"sofiar\","
+                + "\"i_am_seller\":true,\"last_message\":null,\"last_message_at\":\"2026-11-30T18:00:00+00:00\"}]");
+        assertNull(store.getConversations().get(0).getLastMessage());
+        assertTrue(store.getConversations().get(0).isViewerSeller());
+        fake.answer("POST /rest/v1/rpc/my_conversations", 200, "[]");
+        assertNull(store.getConversation(99));
+        fake.answer("POST /rest/v1/rpc/start_conversation", 200, "\"oops\"");
+        assertThrows(DataAccessException.class, () -> store.startConversation(1));
+        fake.offline = true;
+        assertThrows(DataAccessException.class, () -> store.sendMessage(7, "hi"));
+    }
 }

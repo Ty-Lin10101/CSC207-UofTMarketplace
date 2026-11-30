@@ -13,6 +13,8 @@ import javax.swing.JPanel;
 /**
  * Two columns side by side. The left column takes a fixed share of the width (or a fixed
  * width), and both start at the top.
+ *
+ * @author Tony Lin
  */
 public class Columns extends JPanel {
     private static final long serialVersionUID = 1L;

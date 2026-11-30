@@ -2,6 +2,11 @@ package interface_adapter.logout;
 
 import use_case.logout.LogoutInputBoundary;
 
+/**
+ * Turns the Log out button into a use case call.
+ *
+ * @author Tony Lin
+ */
 public class LogoutController {
     private final LogoutInputBoundary interactor;
 

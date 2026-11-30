@@ -16,6 +16,8 @@ import javax.swing.border.AbstractBorder;
 /**
  * The rounded outline around text fields and dropdowns. It turns blue with a soft
  * ring while the field has focus, and red when the field is marked invalid.
+ *
+ * @author Tony Lin
  */
 public class FieldBorder extends AbstractBorder {
     public static final String INVALID = "field.invalid";

@@ -3,7 +3,11 @@ package data_access.supabase;
 import java.io.IOException;
 import java.util.Map;
 
-/** Sends one HTTP request. Separated from the client so tests can answer without a network. */
+/**
+ * Sends one HTTP request. Separated from the client so tests can answer without a network.
+ *
+ * @author Tony Lin
+ */
 public interface HttpTransport {
     /**
      * Sends a request.

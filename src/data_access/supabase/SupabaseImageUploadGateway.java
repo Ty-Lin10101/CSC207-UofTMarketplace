@@ -19,6 +19,8 @@ import use_case.create_listing.ImageUploadGateway;
 /**
  * Uploads listing photos to the project's public {@code listing-photos} bucket and returns
  * their public URLs, so every copy of the app can show them.
+ *
+ * @author Tony Lin
  */
 public final class SupabaseImageUploadGateway implements ImageUploadGateway {
     /** The Storage bucket listing photos go in. */

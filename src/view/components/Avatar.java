@@ -10,7 +10,11 @@ import java.awt.image.BufferedImage;
 
 import javax.swing.JComponent;
 
-/** A round profile picture, or the person's initials when there is no picture. */
+/**
+ * A round profile picture, or the person's initials when there is no picture.
+ *
+ * @author Tony Lin
+ */
 public class Avatar extends JComponent {
     private static final long serialVersionUID = 1L;
     private static final double TEXT_SHARE = 0.38;

@@ -23,6 +23,12 @@ import interface_adapter.ViewNames;
 import interface_adapter.bookmark_listing.BookmarkListingController;
 import interface_adapter.bookmark_listing.BookmarkListingPresenter;
 import interface_adapter.bookmark_listing.BookmarkListingViewModel;
+import interface_adapter.chat.ChatController;
+import interface_adapter.chat.ChatPresenter;
+import interface_adapter.chat.ChatViewModel;
+import interface_adapter.conversations.ConversationsController;
+import interface_adapter.conversations.ConversationsPresenter;
+import interface_adapter.conversations.ConversationsViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
@@ -57,18 +63,26 @@ import use_case.create_listing.ImageUploadGateway;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
+import use_case.open_conversation.OpenConversationInputBoundary;
+import use_case.open_conversation.OpenConversationInteractor;
 import use_case.search_listings.SearchListingsInputBoundary;
 import use_case.search_listings.SearchListingsInteractor;
+import use_case.send_message.SendMessageInputBoundary;
+import use_case.send_message.SendMessageInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInputBoundary;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
+import use_case.view_conversations.ViewConversationsInputBoundary;
+import use_case.view_conversations.ViewConversationsInteractor;
 import use_case.view_listing_details.ViewListingDetailsInputBoundary;
 import use_case.view_listing_details.ViewListingDetailsInteractor;
 import view.BookmarksView;
 import view.BrowseView;
+import view.ChatView;
 import view.CreateListingView;
 import view.ListingDetailsView;
 import view.LoginView;
+import view.MessagesView;
 import view.NavBar;
 import view.SignupView;
 import view.ViewManager;
@@ -76,6 +90,8 @@ import view.ViewManager;
 /**
  * The composition root: creates every use case, presenter, controller and screen, and
  * connects them. Nothing else in the app creates these objects.
+ *
+ * @author Tony Lin
  */
 public final class AppBuilder {
     private static final int WIDTH = 1280;
@@ -99,6 +115,11 @@ public final class AppBuilder {
 
     private final ProfileViewModel profileViewModel = new ProfileViewModel();
     private final ProfileController profileController;
+
+    private final ChatViewModel chatViewModel = new ChatViewModel();
+    private final ChatController chatController;
+    private final ConversationsViewModel conversationsViewModel = new ConversationsViewModel();
+    private final ConversationsController conversationsController;
 
     private final CreateListingView createListingView;
     private final BrowseView browseView;
@@ -141,6 +162,16 @@ public final class AppBuilder {
                 new ViewBookmarksPresenter(bookmarksViewModel, viewManagerModel));
         bookmarksController = new ViewBookmarksController(() -> background.run(bookmarks::execute));
 
+        // Chat, by Tony Lin.
+        final ChatPresenter chatPresenter = new ChatPresenter(chatViewModel, viewManagerModel);
+        final OpenConversationInputBoundary openChat = new OpenConversationInteractor(store, chatPresenter);
+        final SendMessageInputBoundary sendMessage = new SendMessageInteractor(store, chatPresenter);
+        chatController = new ChatController(input -> background.run(() -> openChat.execute(input)),
+                input -> background.run(() -> sendMessage.execute(input)));
+        final ViewConversationsInputBoundary inbox = new ViewConversationsInteractor(store,
+                new ConversationsPresenter(conversationsViewModel, viewManagerModel));
+        conversationsController = new ConversationsController(() -> background.run(inbox::execute));
+
         final MarketplaceProfileRepository profiles = new MarketplaceProfileRepository(store);
         final ProfilePresenter profilePresenter = new ProfilePresenter(profileViewModel);
         profileController = new ProfileController(
@@ -175,6 +206,7 @@ public final class AppBuilder {
                 () -> viewManagerModel.setActiveView(ViewNames.BROWSE),
                 () -> viewManagerModel.setActiveView(ViewNames.CREATE_LISTING),
                 bookmarksController::execute,
+                conversationsController::execute,
                 this::openOwnProfile,
                 () -> {
                     createListingView.reset();
@@ -204,7 +236,12 @@ public final class AppBuilder {
         final BookmarkListingController bookmarkController = new BookmarkListingController(
                 input -> background.run(() -> bookmark.execute(input)));
         viewManager.addScreen(ViewNames.LISTING_DETAILS, new ListingDetailsView(detailsViewModel,
-                bookmarkViewModel, bookmarkController, this::goBack, this::openProfile));
+                bookmarkViewModel, bookmarkController, this::goBack, this::openProfile,
+                new ListingDetailsView.ChatActions(chatController::messageSeller, sessionViewModel::getUsername)));
+        viewManager.addScreen(ViewNames.MESSAGES, new MessagesView(conversationsViewModel, chatController::open,
+                () -> viewManagerModel.setActiveView(ViewNames.BROWSE)));
+        viewManager.addScreen(ViewNames.CHAT, new ChatView(chatViewModel, chatController, this::leaveChat,
+                detailsController::execute));
 
         viewManager.addScreen(ViewNames.BOOKMARKS, new BookmarksView(bookmarksViewModel,
                 detailsController::execute, () -> viewManagerModel.setActiveView(ViewNames.BROWSE)));
@@ -237,11 +274,24 @@ public final class AppBuilder {
         viewManagerModel.setActiveView(ViewNames.PROFILE);
     }
 
+    private void leaveChat() {
+        if (ViewNames.LISTING_DETAILS.equals(viewManagerModel.getPreviousView())) {
+            viewManagerModel.setActiveView(ViewNames.LISTING_DETAILS);
+        }
+        else {
+            conversationsController.execute();
+        }
+    }
+
     private void goBack() {
         String previous = viewManagerModel.getPreviousView();
         if (previous.isEmpty() || ViewNames.LISTING_DETAILS.equals(previous)
                 || ViewNames.CREATE_LISTING.equals(previous)) {
             previous = ViewNames.BROWSE;
+        }
+        if (ViewNames.CHAT.equals(previous)) {
+            leaveChat();
+            return;
         }
         if (ViewNames.BOOKMARKS.equals(previous)) {
             // Refresh, in case the listing was just unsaved.

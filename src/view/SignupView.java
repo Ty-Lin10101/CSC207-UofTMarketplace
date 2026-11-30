@@ -22,7 +22,11 @@ import view.components.TextInput;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The sign-up screen (Use Case 1). */
+/**
+ * The sign-up screen (Use Case 1).
+ *
+ * @author Tony Lin
+ */
 public class SignupView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final String[] CAMPUSES = {"", "St. George", "Mississauga", "Scarborough"};

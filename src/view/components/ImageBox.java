@@ -13,6 +13,8 @@ import javax.swing.JComponent;
 /**
  * Shows a listing photo cropped to fill its box, or a soft coloured placeholder with a
  * category picture when there is no photo. Loaded photos are cached.
+ *
+ * @author Tony Lin
  */
 public class ImageBox extends JComponent {
     private static final long serialVersionUID = 1L;

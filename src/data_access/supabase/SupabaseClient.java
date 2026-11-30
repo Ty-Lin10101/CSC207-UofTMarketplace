@@ -11,6 +11,8 @@ import java.util.Map;
  * Talks to a Supabase project's REST API (PostgREST) and Storage with its publishable key.
  * The publishable key is meant to ship inside apps; what it can do is limited by the
  * database's row level security and the grants on each table and function.
+ *
+ * @author Tony Lin
  */
 public final class SupabaseClient {
     private static final int FIRST_ERROR_STATUS = 400;

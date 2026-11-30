@@ -19,7 +19,11 @@ import view.components.Stack;
 import view.components.Theme;
 import view.components.Ui;
 
-/** One listing in a grid: photo, price, title and where it is. Click to open the item page. */
+/**
+ * One listing in a grid: photo, price, title and where it is. Click to open the item page.
+ *
+ * @author Tony Lin
+ */
 public class ListingCard extends Card implements HeightForWidth {
     private static final long serialVersionUID = 1L;
     private static final double PHOTO_RATIO = 1.45;

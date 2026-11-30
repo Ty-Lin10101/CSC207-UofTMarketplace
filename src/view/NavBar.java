@@ -25,7 +25,11 @@ import view.components.StyledButton;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The white bar across the top of the signed-in app, with the main sections and Log out. */
+/**
+ * The white bar across the top of the signed-in app, with the main sections and Log out.
+ *
+ * @author Tony Lin
+ */
 public class NavBar extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final int BAR_HEIGHT = 68;
@@ -61,6 +65,7 @@ public class NavBar extends JPanel {
         addTab(ViewNames.BROWSE, "Browse", Icons.Glyph.GRID, actions.browse);
         addTab(ViewNames.CREATE_LISTING, "Sell", Icons.Glyph.PLUS, actions.sell);
         addTab(ViewNames.BOOKMARKS, "Saved", Icons.Glyph.BOOKMARK, actions.saved);
+        addTab(ViewNames.MESSAGES, "Messages", Icons.Glyph.CHAT, actions.messages);
         addTab(ViewNames.PROFILE, "Profile", Icons.Glyph.USER, actions.profile);
 
         final JPanel tabRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -97,8 +102,12 @@ public class NavBar extends JPanel {
      * @param viewName the screen's name
      */
     public void setActive(String viewName) {
+        String tabName = viewName;
+        if (ViewNames.CHAT.equals(viewName)) {
+            tabName = ViewNames.MESSAGES;
+        }
         for (Map.Entry<String, NavTab> entry : tabs.entrySet()) {
-            entry.getValue().setActive(entry.getKey().equals(viewName));
+            entry.getValue().setActive(entry.getKey().equals(tabName));
         }
     }
 
@@ -113,6 +122,7 @@ public class NavBar extends JPanel {
         private final Runnable browse;
         private final Runnable sell;
         private final Runnable saved;
+        private final Runnable messages;
         private final Runnable profile;
         private final Runnable logout;
 
@@ -122,13 +132,16 @@ public class NavBar extends JPanel {
          * @param browse open Browse
          * @param sell open the Sell form
          * @param saved open saved listings
+         * @param messages open the Messages inbox
          * @param profile open the user's profile
          * @param logout sign out
          */
-        public Actions(Runnable browse, Runnable sell, Runnable saved, Runnable profile, Runnable logout) {
+        public Actions(Runnable browse, Runnable sell, Runnable saved, Runnable messages, Runnable profile,
+                       Runnable logout) {
             this.browse = browse;
             this.sell = sell;
             this.saved = saved;
+            this.messages = messages;
             this.profile = profile;
             this.logout = logout;
         }

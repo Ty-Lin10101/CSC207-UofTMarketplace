@@ -9,7 +9,11 @@ import java.awt.Insets;
 
 import javax.swing.JTextField;
 
-/** A rounded text field with optional grey placeholder text. */
+/**
+ * A rounded text field with optional grey placeholder text.
+ *
+ * @author Tony Lin
+ */
 public class TextInput extends JTextField {
     private static final long serialVersionUID = 1L;
 

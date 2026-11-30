@@ -17,6 +17,8 @@ import javax.swing.plaf.FontUIResource;
 /**
  * Colours, fonts and sizes for the whole app, taken from the team's HTML prototype.
  * Call {@link #install()} once before any window is created.
+ *
+ * @author Tony Lin
  */
 public final class Theme {
     public static final Color PAPER = new Color(0xF8F7F3);

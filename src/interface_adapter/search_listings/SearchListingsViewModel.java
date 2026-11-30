@@ -8,6 +8,11 @@ import java.util.List;
 
 import interface_adapter.shared.ListingCardViewModel;
 
+/**
+ * What the Browse screen shows: result cards, heading and errors.
+ *
+ * @author Tony Lin
+ */
 public class SearchListingsViewModel {
     public static final String RESULTS = "results";
 

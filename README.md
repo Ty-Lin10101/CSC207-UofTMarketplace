@@ -307,6 +307,12 @@ TODO: add one PlantUML sequence diagram per MVP use case.
 
 ---
 
+## Credits
+
+- **UI overhaul — Tony Lin.** The full Swing redesign based on the team's HTML prototype: the theme, every screen (log in, sign up, Browse, item page, Sell, Saved, Profile, Messages), the shared components in `view.components`, and the navigation that connects them.
+- **Chat between buyers and sellers — Tony Lin.** Message a seller from any listing, a Messages inbox, and live-updating chats saved in Supabase (`use_case.open_conversation`, `use_case.send_message`, `use_case.view_conversations`, `view.ChatView`, `view.MessagesView`).
+- **Supabase database — Tony Lin.** The shared database, its security rules and the `data_access.supabase` package.
+
 ## How to Run
 Requires JDK 11 or newer.
 
@@ -332,6 +338,7 @@ java -cp out app.Main
 - The project URL and publishable key are in `app/SupabaseSettings.java`. They are meant to be public: what they can do is limited by the database's row level security, and passwords are checked inside the database, so password hashes, emails and sessions can't be read through the API. Override them with the `SUPABASE_URL` and `SUPABASE_KEY` environment variables.
 - If Supabase can't be reached, the app opens an offline demo with the same sample data instead (the window title says "offline demo"). Set `MARKETPLACE_OFFLINE=true`, or run with `-Dmarketplace.offline=true`, to use it on purpose. The tests never need the network.
 - The tables, security rules and database functions are in `supabase/migrations/`, and the sample data is in `supabase/seed.sql`.
+- **Chat:** open any listing and choose **Message seller**, or open **Messages** in the top bar. Only the two people in a chat can read it, and new messages appear within a few seconds.
 
 **Project layout:** `entity` (business objects), `use_case` (one package per use case: interactor, boundaries, data objects), `interface_adapter` (controllers, presenters, view models), `data_access` (the offline in-memory store, photo storage, and `data_access.supabase` for the shared database), `view` (Swing screens; shared styled components are in `view.components`), `app` (wires everything together). Public profiles live in `profile`, organised the same way.
 

@@ -17,6 +17,8 @@ import javax.swing.Icon;
 /**
  * Small line icons drawn with Java2D, so they stay sharp at any size and need no image files.
  * Each icon is drawn on a 24 by 24 grid and scaled to the requested size.
+ *
+ * @author Tony Lin
  */
 public final class Icons {
     private static final float GRID = 24f;

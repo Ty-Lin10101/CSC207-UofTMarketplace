@@ -14,6 +14,8 @@ import entity.UserBuilder;
 /**
  * Sample accounts and listings, so the marketplace isn't empty the first time it opens.
  * Log in as demo@mail.utoronto.ca with the password Password1!
+ *
+ * @author Tony Lin
  */
 final class DemoData {
     static final String PASSWORD = "Password1!";
@@ -77,6 +79,18 @@ final class DemoData {
                 "Furniture", "Good", now.minusDays(8));
         listing(store, demo, "Free moving boxes", "About ten boxes, various sizes. Come grab them.", 0,
                 "Other", "Good", now.minusDays(9));
+
+        // A sample chat about the textbook, so Messages isn't empty in the demo.
+        final LocalDateTime chatStart = now.minusMinutes(50);
+        store.setCurrentUsername("demo");
+        final long chat = store.startConversation(1);
+        store.addSampleMessage(chat, "demo", "Hi! Is the CSC207 textbook still available?", chatStart);
+        store.addSampleMessage(chat, "mayachen", "Yes it is! The highlighting is only in the first few chapters.",
+                chatStart.plusMinutes(8));
+        store.addSampleMessage(chat, "demo", "Great. Could we meet at Bahen tomorrow around 2?",
+                chatStart.plusMinutes(20));
+        store.addSampleMessage(chat, "mayachen", "Works for me, see you in the lobby.", chatStart.plusMinutes(30));
+        store.setCurrentUsername(null);
 
         final Listing calculator = store.getListing(5);
         demo.addBookmark(calculator);

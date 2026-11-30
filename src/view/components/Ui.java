@@ -7,7 +7,11 @@ import java.awt.Font;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
-/** Shortcuts for the text styles used across the app. */
+/**
+ * Shortcuts for the text styles used across the app.
+ *
+ * @author Tony Lin
+ */
 public final class Ui {
     private Ui() {
     }

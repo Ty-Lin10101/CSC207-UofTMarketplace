@@ -31,7 +31,11 @@ import view.components.TextInput;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The home screen: search bar, filters and the grid of listings (User Story 4). */
+/**
+ * The home screen: search bar, filters and the grid of listings (User Story 4).
+ *
+ * @author Tony Lin
+ */
 public class BrowseView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final int MAX_WIDTH = 1240;
@@ -87,7 +91,9 @@ public class BrowseView extends JPanel {
         catalog.add(buildFilters(), BorderLayout.WEST);
         catalog.add(buildResults(), BorderLayout.CENTER);
 
-        final Stack page = Stack.vertical().add(buildHero(), 0).add(catalog, 28);
+        final JLabel credit = Ui.label("UofT Marketplace  \u00b7  UI design and chat by Tony Lin",
+                Theme.sans(Font.PLAIN, 12), Theme.SUBTLE);
+        final Stack page = Stack.vertical().add(buildHero(), 0).add(catalog, 28).add(credit, 36);
         page.setBorder(BorderFactory.createEmptyBorder(26, 0, 48, 0));
         add(ScrollPage.of(page, MAX_WIDTH), BorderLayout.CENTER);
 

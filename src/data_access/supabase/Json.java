@@ -12,6 +12,8 @@ import java.util.Map;
  * A small JSON reader and writer, so the Supabase client needs no extra libraries.
  * Objects become {@code Map<String, Object>}, arrays become {@code List<Object>}, numbers
  * become {@link BigDecimal}, and null stays null.
+ *
+ * @author Tony Lin
  */
 public final class Json {
     private static final int HEX = 16;

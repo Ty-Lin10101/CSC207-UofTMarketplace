@@ -39,3 +39,19 @@ insert into public.reviews (reviewer, seller, stars, comment) values
 insert into public.bookmarks (username, listing_id, created_at)
 select 'demo', id, now() - interval '1 minute' * row_number() over (order by title desc)
 from public.listings where title in ('TI-84 Plus graphing calculator', 'Road bike, 54cm frame');
+
+-- A sample chat between the demo account and Maya about the textbook.
+with conv as (
+  insert into public.conversations (listing_id, buyer, seller, created_at, last_message_at)
+  select id, 'demo', 'mayachen', now() - interval '50 minutes', now() - interval '20 minutes'
+  from public.listings where title = 'CSC207 textbook (Design Patterns)'
+  returning id
+)
+insert into public.messages (conversation_id, sender, body, sent_at)
+select conv.id, m.sender, m.body, now() - m.age
+from conv, (values
+  ('demo', 'Hi! Is the CSC207 textbook still available?', interval '50 minutes'),
+  ('mayachen', 'Yes it is! The highlighting is only in the first few chapters.', interval '42 minutes'),
+  ('demo', 'Great. Could we meet at Bahen tomorrow around 2?', interval '30 minutes'),
+  ('mayachen', 'Works for me, see you in the lobby.', interval '20 minutes')
+) as m (sender, body, age);

@@ -17,6 +17,8 @@ import javax.swing.SwingConstants;
 /**
  * A vertically scrolling page whose content is centred and never wider than a set
  * maximum, like a web page's content column.
+ *
+ * @author Tony Lin
  */
 public final class ScrollPage {
     private static final int UNIT_INCREMENT = 18;

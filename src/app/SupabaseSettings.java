@@ -8,6 +8,8 @@ import java.util.Locale;
  * what they can do. Override them with the {@code SUPABASE_URL} and {@code SUPABASE_KEY}
  * environment variables, or set {@code MARKETPLACE_OFFLINE=true} (or run with
  * {@code -Dmarketplace.offline=true}) to use the offline demo instead.
+ *
+ * @author Tony Lin
  */
 final class SupabaseSettings {
     private static final String DEFAULT_URL = "https://yefuhfiahfugkxwznrth.supabase.co";

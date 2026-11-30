@@ -10,7 +10,11 @@ import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.JComponent;
 
-/** A drawn illustration for the Browse banner: three tilted listing cards. */
+/**
+ * A drawn illustration for the Browse banner: three tilted listing cards.
+ *
+ * @author Tony Lin
+ */
 public class HeroArt extends JComponent {
     private static final long serialVersionUID = 1L;
     private static final int TILE_WIDTH = 128;

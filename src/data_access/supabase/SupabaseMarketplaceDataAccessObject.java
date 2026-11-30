@@ -14,8 +14,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import data_access.MarketplaceStore;
+import entity.Conversation;
 import entity.Listing;
 import entity.ListingBuilder;
+import entity.Message;
 import entity.Review;
 import entity.User;
 import entity.UserBuilder;
@@ -25,6 +27,8 @@ import use_case.DataAccessException;
  * Stores accounts, listings and bookmarks in the team's Supabase project, so every copy of
  * the app shares the same marketplace. Passwords are checked inside the database and the
  * app keeps only a session token; the table layout is in {@code supabase/migrations}.
+ *
+ * @author Tony Lin
  */
 public final class SupabaseMarketplaceDataAccessObject implements MarketplaceStore {
 
@@ -251,6 +255,113 @@ public final class SupabaseMarketplaceDataAccessObject implements MarketplaceSto
             listings.add(toListingWithSeller(row));
         }
         return listings;
+    }
+
+    // ----- Chat (by Tony Lin) -----
+
+    @Override
+    public synchronized long startConversation(int listingId) {
+        if (token == null) {
+            throw new IllegalArgumentException("Log in to send messages.");
+        }
+        final Map<String, Object> arguments = args(TOKEN, token);
+        arguments.put("p_listing_id", listingId);
+        return number(write("start_conversation", arguments)).longValue();
+    }
+
+    @Override
+    public synchronized Conversation getConversation(long conversationId) {
+        if (token == null) {
+            return null;
+        }
+        final Map<String, Object> arguments = args(TOKEN, token);
+        arguments.put("p_conversation_id", conversationId);
+        final List<Map<String, Object>> found = rows(read(() -> client.rpc("my_conversations", arguments)));
+        if (found.isEmpty()) {
+            return null;
+        }
+        final Map<String, Object> messageArguments = args(TOKEN, token);
+        messageArguments.put("p_conversation_id", conversationId);
+        final List<Message> messages = new ArrayList<>();
+        for (Map<String, Object> row : rows(read(() -> client.rpc("conversation_messages", messageArguments)))) {
+            messages.add(new Message(decimal(row.get("id")).longValue(), text(row.get("sender")),
+                    text(row.get("body")), time(row.get("sent_at"))));
+        }
+        return toConversation(found.get(0), messages);
+    }
+
+    @Override
+    public synchronized List<Conversation> getConversations() {
+        final List<Conversation> result = new ArrayList<>();
+        if (token == null) {
+            return result;
+        }
+        for (Map<String, Object> row : rows(read(() -> client.rpc("my_conversations", args(TOKEN, token))))) {
+            final List<Message> latest = new ArrayList<>();
+            if (row.get("last_message") != null) {
+                latest.add(new Message(0, text(row.get("last_sender")), text(row.get("last_message")),
+                        time(row.get("last_message_at"))));
+            }
+            result.add(toConversation(row, latest));
+        }
+        return result;
+    }
+
+    @Override
+    public synchronized void sendMessage(long conversationId, String body) {
+        if (token == null) {
+            throw new IllegalArgumentException("Log in to send messages.");
+        }
+        final Map<String, Object> arguments = args(TOKEN, token);
+        arguments.put("p_conversation_id", conversationId);
+        arguments.put("p_body", body);
+        write("send_message", arguments);
+    }
+
+    private Object write(String function, Map<String, Object> arguments) {
+        try {
+            return client.rpc(function, arguments);
+        }
+        catch (SupabaseClient.SupabaseException exception) {
+            if (exception.isRejection()) {
+                throw new IllegalArgumentException(exception.getMessage(), exception);
+            }
+            throw new DataAccessException("Supabase request failed: " + exception.getMessage(), exception);
+        }
+        catch (IOException exception) {
+            throw new DataAccessException("Supabase request failed: " + exception.getMessage(), exception);
+        }
+    }
+
+    private static Conversation toConversation(Map<String, Object> row, List<Message> messages) {
+        final List<String> categories = new ArrayList<>();
+        if (!text(row.get("listing_category")).isEmpty()) {
+            categories.add(text(row.get("listing_category")));
+        }
+        final List<String> photos = new ArrayList<>();
+        if (!text(row.get("listing_photo")).isEmpty()) {
+            photos.add(text(row.get("listing_photo")));
+        }
+        final Listing listing = new ListingBuilder()
+                .id(decimal(row.get("listing_id")).intValueExact())
+                .name(text(row.get("listing_title")))
+                .categories(categories)
+                .imageGallery(photos)
+                .build();
+        final User other = new UserBuilder()
+                .username(text(row.get("other_username")))
+                .firstName(text(row.get("other_first_name")))
+                .lastName(text(row.get("other_last_name")))
+                .build();
+        return new Conversation(decimal(row.get("id")).longValue(), listing, other,
+                Boolean.TRUE.equals(row.get("i_am_seller")), messages, time(row.get("last_message_at")));
+    }
+
+    private static BigDecimal number(Object value) {
+        if (!(value instanceof BigDecimal)) {
+            throw new DataAccessException("Supabase didn't return an ID.", null);
+        }
+        return (BigDecimal) value;
     }
 
     private List<Listing> loadBookmarks() {

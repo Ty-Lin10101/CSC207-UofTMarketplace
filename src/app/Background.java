@@ -13,6 +13,8 @@ import profile.use_case.view_profile.ViewProfileInputBoundary;
  * Runs use cases off the Swing thread, one at a time and in the order they were asked for,
  * so network calls never freeze the window. Presenters update view models, and the views
  * redraw on the Swing thread when those change.
+ *
+ * @author Tony Lin
  */
 final class Background {
     private static final Logger LOGGER = Logger.getLogger(Background.class.getName());

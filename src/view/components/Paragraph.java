@@ -11,6 +11,8 @@ import javax.swing.JTextArea;
 /**
  * Wrapping, read-only text that behaves like a label. Unlike a plain JTextArea it doesn't ask
  * to be as wide as its longest line, and it grows taller as its width shrinks.
+ *
+ * @author Tony Lin
  */
 public class Paragraph extends JTextArea implements HeightForWidth {
     private static final long serialVersionUID = 1L;

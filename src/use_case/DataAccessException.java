@@ -3,6 +3,8 @@ package use_case;
 /**
  * Thrown by a data access object when it can't reach or use its storage, such as when the
  * network is down. Interactors catch it and show a message instead of crashing.
+ *
+ * @author Tony Lin
  */
 public class DataAccessException extends RuntimeException {
     private static final long serialVersionUID = 1L;

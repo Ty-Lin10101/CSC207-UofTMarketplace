@@ -1,5 +1,10 @@
 package use_case.logout;
 
+/**
+ * What signing out needs from storage.
+ *
+ * @author Tony Lin
+ */
 public interface LogoutDataAccessInterface {
     /**
      * Returns who is signed in.

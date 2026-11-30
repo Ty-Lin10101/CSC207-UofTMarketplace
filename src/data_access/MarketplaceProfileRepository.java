@@ -18,6 +18,8 @@ import use_case.DataAccessException;
 /**
  * Lets the profile use cases read and edit the shared marketplace accounts.
  * A profile's ID is the account's username.
+ *
+ * @author Tony Lin
  */
 public final class MarketplaceProfileRepository implements ProfileReader, ProfileWriter, CurrentUser {
     private final MarketplaceAccounts accounts;

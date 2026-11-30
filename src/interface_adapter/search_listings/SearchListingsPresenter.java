@@ -9,6 +9,11 @@ import use_case.search_listings.ListingSummaryData;
 import use_case.search_listings.SearchListingsOutputBoundary;
 import use_case.search_listings.SearchListingsOutputData;
 
+/**
+ * Turns search results into listing cards.
+ *
+ * @author Tony Lin
+ */
 public class SearchListingsPresenter implements SearchListingsOutputBoundary {
     private final SearchListingsViewModel viewModel;
 

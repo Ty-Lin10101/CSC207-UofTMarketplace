@@ -3,7 +3,11 @@ package interface_adapter.session;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
-/** Who is signed in, for the navigation bar. */
+/**
+ * Who is signed in, for the navigation bar.
+ *
+ * @author Tony Lin
+ */
 public class SessionViewModel {
     public static final String SESSION = "session";
 

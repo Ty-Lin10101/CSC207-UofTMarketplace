@@ -2,6 +2,11 @@ package use_case.logout;
 
 import use_case.DataAccessException;
 
+/**
+ * Signs the current user out, even if remote storage can't be reached.
+ *
+ * @author Tony Lin
+ */
 public class LogoutInteractor implements LogoutInputBoundary {
     private final LogoutDataAccessInterface dataAccess;
     private final LogoutOutputBoundary presenter;

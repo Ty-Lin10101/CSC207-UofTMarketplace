@@ -13,6 +13,8 @@ import javax.swing.JPanel;
 /**
  * Lays out cards in equal columns. The number of columns grows with the available
  * width, so the grid looks right in a small window and a maximised one.
+ *
+ * @author Tony Lin
  */
 public class ResponsiveGrid extends JPanel {
     private static final long serialVersionUID = 1L;

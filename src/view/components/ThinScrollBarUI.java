@@ -11,7 +11,11 @@ import javax.swing.JComponent;
 import javax.swing.JScrollBar;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 
-/** A slim, rounded scroll bar with no arrow buttons. */
+/**
+ * A slim, rounded scroll bar with no arrow buttons.
+ *
+ * @author Tony Lin
+ */
 public class ThinScrollBarUI extends BasicScrollBarUI {
     private static final int THICKNESS = 10;
     private static final int INSET = 2;

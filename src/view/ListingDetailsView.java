@@ -13,6 +13,8 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
@@ -60,6 +62,9 @@ public class ListingDetailsView extends JPanel {
     private final JLabel postedValue = factValue();
     private final Paragraph description = Ui.paragraph("", Theme.sans(Font.PLAIN, 15), Theme.BODY);
     private final StyledButton save = new StyledButton("Save", StyledButton.Variant.TONAL);
+    private final StyledButton messageSeller = new StyledButton("Message seller",
+            Icons.of(Icons.Glyph.CHAT, 17, Theme.WHITE), StyledButton.Variant.PRIMARY);
+    private final transient Supplier<String> currentUser;
     private final JLabel saveError = Ui.errorLabel();
     private final Avatar sellerAvatar = new Avatar(46);
     private final JLabel sellerName = Ui.label("", Theme.sans(Font.BOLD, 15), Theme.INK);
@@ -79,11 +84,14 @@ public class ListingDetailsView extends JPanel {
      * @param bookmarkController runs the bookmark use case
      * @param goBack returns to the previous screen
      * @param openSellerProfile opens a seller's profile by username
+     * @param chat starts a chat with the seller and who is signed in, so own listings hide the button
      */
     public ListingDetailsView(ViewListingDetailsViewModel viewModel, BookmarkListingViewModel bookmarkViewModel,
                               BookmarkListingController bookmarkController, Runnable goBack,
-                              Consumer<String> openSellerProfile) {
+                              Consumer<String> openSellerProfile, ChatActions chat) {
         super(new BorderLayout());
+        this.currentUser = chat.currentUser;
+        messageSeller.addActionListener(event -> chat.messageSeller.accept(listingId));
         setBackground(Theme.PAPER);
 
         final StyledButton backFromMissing = new StyledButton("Back to listings", StyledButton.Variant.SECONDARY);
@@ -140,9 +148,8 @@ public class ListingDetailsView extends JPanel {
                 BorderFactory.createEmptyBorder(14, 0, 14, 0)));
 
         save.setPreferredSize(new Dimension(150, Theme.CONTROL_HEIGHT));
-        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        actions.setOpaque(false);
-        actions.add(save);
+        messageSeller.setPreferredSize(new Dimension(180, Theme.CONTROL_HEIGHT));
+        final Stack actions = Stack.horizontal().addCentered(messageSeller, 0).addCentered(save, 10).addSpring();
 
         final JPanel sellerRow = new JPanel(new BorderLayout(12, 0));
         sellerRow.setOpaque(false);
@@ -208,6 +215,7 @@ public class ListingDetailsView extends JPanel {
         sellerRating.setIcon(Icons.of(Icons.Glyph.STAR, 14, Theme.STAR));
         sellerAvatar.setPerson(viewModel.getSellerName(), null);
         viewSeller.setVisible(sellerUsername != null);
+        messageSeller.setVisible(sellerUsername != null && !sellerUsername.equalsIgnoreCase(currentUser.get()));
         renderSaveButton(viewModel.isBookmarked());
         saveError.setText(" ");
         renderPhotos(viewModel.getImagePaths(), viewModel.getCategory());
@@ -305,6 +313,27 @@ public class ListingDetailsView extends JPanel {
                 width = 600;
             }
             return new Dimension(width, heightForWidth(width));
+        }
+    }
+
+    /**
+     * What the Message seller button needs.
+     *
+     * @author Tony Lin
+     */
+    public static final class ChatActions {
+        private final IntConsumer messageSeller;
+        private final Supplier<String> currentUser;
+
+        /**
+         * Groups the chat actions.
+         *
+         * @param messageSeller opens the chat about a listing, by listing ID
+         * @param currentUser returns the signed-in username
+         */
+        public ChatActions(IntConsumer messageSeller, Supplier<String> currentUser) {
+            this.messageSeller = messageSeller;
+            this.currentUser = currentUser;
         }
     }
 }

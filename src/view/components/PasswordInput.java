@@ -6,7 +6,11 @@ import java.awt.Graphics;
 
 import javax.swing.JPasswordField;
 
-/** A rounded password field with optional placeholder text. */
+/**
+ * A rounded password field with optional placeholder text.
+ *
+ * @author Tony Lin
+ */
 public class PasswordInput extends JPasswordField {
     private static final long serialVersionUID = 1L;
 

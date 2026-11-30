@@ -23,7 +23,11 @@ import view.components.Stack;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The shared layout of the log-in and sign-up screens: a navy welcome panel beside the form. */
+/**
+ * The shared layout of the log-in and sign-up screens: a navy welcome panel beside the form.
+ *
+ * @author Tony Lin
+ */
 final class AuthLayout {
     private static final int BRAND_WIDTH = 440;
     private static final int FORM_WIDTH = 430;
@@ -74,7 +78,8 @@ final class AuthLayout {
             final Stack points = Stack.vertical()
                     .add(point("Sign up with your UofT email"), 0)
                     .add(point("Post an item in under a minute"), 12)
-                    .add(point("Save listings to come back to"), 12);
+                    .add(point("Save listings to come back to"), 12)
+                    .add(point("Message sellers right in the app"), 12);
 
             final Stack content = Stack.vertical()
                     .addCentered(new BrandMark(true), 0)
@@ -84,8 +89,10 @@ final class AuthLayout {
                     .add(subtitle, 16)
                     .add(points, 30)
                     .addSpring()
+                    .add(Ui.label("UI design and chat by Tony Lin", Theme.sans(Font.BOLD, 12.5f),
+                            new Color(0xC9D5EC)), 0)
                     .add(Ui.label("A CSC207 project \u00b7 University of Toronto", Theme.sans(Font.PLAIN, 12),
-                            new Color(0x8FA3C7)), 0);
+                            new Color(0x8FA3C7)), 4);
             final GridBagConstraints fill = new GridBagConstraints();
             fill.fill = GridBagConstraints.BOTH;
             fill.weightx = 1;

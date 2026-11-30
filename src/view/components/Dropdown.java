@@ -24,6 +24,8 @@ import javax.swing.plaf.basic.ComboPopup;
  * for blank entries, such as "Any category".
  *
  * @param <T> the type of the choices
+ *
+ * @author Tony Lin
  */
 public class Dropdown<T> extends JComboBox<T> {
     private static final long serialVersionUID = 1L;

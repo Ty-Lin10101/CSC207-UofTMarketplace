@@ -9,7 +9,11 @@ import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.JComponent;
 
-/** The app's logo: a rounded square with a price-tag icon, followed by the name. */
+/**
+ * The app's logo: a rounded square with a price-tag icon, followed by the name.
+ *
+ * @author Tony Lin
+ */
 public class BrandMark extends JComponent {
     private static final long serialVersionUID = 1L;
     private static final int MARK = 30;

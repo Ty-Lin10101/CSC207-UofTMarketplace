@@ -5,6 +5,11 @@ import interface_adapter.ViewNames;
 import interface_adapter.session.SessionViewModel;
 import use_case.logout.LogoutOutputBoundary;
 
+/**
+ * Returns to the log-in screen after signing out.
+ *
+ * @author Tony Lin
+ */
 public class LogoutPresenter implements LogoutOutputBoundary {
     private final SessionViewModel sessionViewModel;
     private final ViewManagerModel viewManagerModel;

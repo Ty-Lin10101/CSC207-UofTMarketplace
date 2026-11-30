@@ -21,7 +21,11 @@ import view.components.TextInput;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The log-in screen (Use Case 2). */
+/**
+ * The log-in screen (Use Case 2).
+ *
+ * @author Tony Lin
+ */
 public class LoginView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final String DEMO_EMAIL = "demo@mail.utoronto.ca";

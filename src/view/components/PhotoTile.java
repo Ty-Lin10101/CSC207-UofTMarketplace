@@ -19,6 +19,8 @@ import javax.swing.JComponent;
 /**
  * One square in the Sell form's photo row: either a chosen photo with a remove button in
  * its corner, or the dashed "Add photos" tile.
+ *
+ * @author Tony Lin
  */
 public class PhotoTile extends JComponent {
     private static final long serialVersionUID = 1L;

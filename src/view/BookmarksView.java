@@ -19,7 +19,11 @@ import view.components.StyledButton;
 import view.components.Theme;
 import view.components.Ui;
 
-/** Listings the user has saved (User Story 6). */
+/**
+ * Listings the user has saved (User Story 6).
+ *
+ * @author Tony Lin
+ */
 public class BookmarksView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final int MAX_WIDTH = 1240;

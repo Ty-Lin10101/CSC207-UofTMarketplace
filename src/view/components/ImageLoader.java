@@ -20,6 +20,8 @@ import javax.imageio.ImageIO;
 /**
  * Loads pictures from files or web addresses and caches them. Web pictures download in the
  * background; the component that asked is repainted when the picture arrives.
+ *
+ * @author Tony Lin
  */
 public final class ImageLoader {
     private static final int CACHE_SIZE = 96;

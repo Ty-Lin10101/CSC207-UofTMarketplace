@@ -9,7 +9,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 
-/** Sends requests with Java's built-in HTTP client. */
+/**
+ * Sends requests with Java's built-in HTTP client.
+ *
+ * @author Tony Lin
+ */
 public final class JavaHttpTransport implements HttpTransport {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(8);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);

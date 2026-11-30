@@ -4,7 +4,11 @@ import javax.swing.SwingUtilities;
 
 import view.components.Theme;
 
-/** Starts UofT Marketplace. */
+/**
+ * Starts UofT Marketplace.
+ *
+ * @author Tony Lin
+ */
 public final class Main {
     private Main() {
     }

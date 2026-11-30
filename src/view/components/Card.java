@@ -9,7 +9,11 @@ import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 
-/** A white panel with rounded corners, a hairline outline and a faint shadow. */
+/**
+ * A white panel with rounded corners, a hairline outline and a faint shadow.
+ *
+ * @author Tony Lin
+ */
 public class Card extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final int SHADOW = 3;

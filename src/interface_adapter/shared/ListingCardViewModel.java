@@ -1,6 +1,10 @@
 package interface_adapter.shared;
 
-/** The text a listing card shows, already formatted for display. */
+/**
+ * The text a listing card shows, already formatted for display.
+ *
+ * @author Tony Lin
+ */
 public class ListingCardViewModel {
     private final int listingId;
     private final String title;

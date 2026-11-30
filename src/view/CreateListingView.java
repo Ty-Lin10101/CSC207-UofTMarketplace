@@ -42,7 +42,11 @@ import view.components.TextInput;
 import view.components.Theme;
 import view.components.Ui;
 
-/** The Sell form (User Story 3), with a live preview of how the listing will look. */
+/**
+ * The Sell form (User Story 3), with a live preview of how the listing will look.
+ *
+ * @author Tony Lin
+ */
 public class CreateListingView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(CreateListingView.class.getName());

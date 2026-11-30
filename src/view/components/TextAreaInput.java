@@ -9,7 +9,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.ScrollPaneConstants;
 
-/** A multi-line text box with the same rounded outline as {@link TextInput}. */
+/**
+ * A multi-line text box with the same rounded outline as {@link TextInput}.
+ *
+ * @author Tony Lin
+ */
 public class TextAreaInput extends JScrollPane {
     private static final long serialVersionUID = 1L;
 

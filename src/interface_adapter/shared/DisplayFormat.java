@@ -5,7 +5,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Formatting shared by presenters, so prices and dates look the same everywhere. */
+/**
+ * Formatting shared by presenters, so prices and dates look the same everywhere.
+ *
+ * @author Tony Lin
+ */
 public final class DisplayFormat {
     private static final int MINUTES_PER_HOUR = 60;
     private static final int HOURS_PER_DAY = 24;
@@ -89,5 +93,22 @@ public final class DisplayFormat {
             return "1 " + unit;
         }
         return count + " " + unit + "s";
+    }
+
+    /**
+     * Formats when a chat message was sent: the time today, or the date and time otherwise.
+     *
+     * @param time when it was sent
+     * @param now the current time
+     * @return text such as "2:05 PM" or "Nov 28, 2:05 PM"
+     */
+    public static String messageTime(LocalDateTime time, LocalDateTime now) {
+        if (time == null) {
+            return "";
+        }
+        if (time.toLocalDate().equals(now.toLocalDate())) {
+            return time.format(DateTimeFormatter.ofPattern("h:mm a", Locale.CANADA));
+        }
+        return time.format(DateTimeFormatter.ofPattern("MMM d, h:mm a", Locale.CANADA));
     }
 }

@@ -16,6 +16,8 @@ import view.components.Ui;
 /**
  * Shows whichever screen the {@link ViewManagerModel} names. Log in and sign up fill the
  * window; every other screen sits under the navigation bar.
+ *
+ * @author Tony Lin
  */
 public class ViewManager extends JPanel {
     private static final long serialVersionUID = 1L;

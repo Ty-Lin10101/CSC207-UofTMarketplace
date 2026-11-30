@@ -2,7 +2,11 @@ package data_access;
 
 import entity.User;
 
-/** What the profile adapter needs from either marketplace store. */
+/**
+ * What the profile adapter needs from either marketplace store.
+ *
+ * @author Tony Lin
+ */
 public interface MarketplaceAccounts {
     /**
      * Returns who is signed in.

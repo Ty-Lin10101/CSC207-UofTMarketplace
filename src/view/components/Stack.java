@@ -10,6 +10,8 @@ import javax.swing.JPanel;
 /**
  * Stacks components top to bottom or left to right with set gaps. Vertical stacks stretch
  * each child to the full width, which is what forms need.
+ *
+ * @author Tony Lin
  */
 public class Stack extends JPanel {
     private static final long serialVersionUID = 1L;

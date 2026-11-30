@@ -9,7 +9,11 @@ import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 
-/** A small rounded label, like the green "Active" status tag. */
+/**
+ * A small rounded label, like the green "Active" status tag.
+ *
+ * @author Tony Lin
+ */
 public class Pill extends JLabel {
     private static final long serialVersionUID = 1L;
 
