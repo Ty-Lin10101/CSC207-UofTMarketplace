@@ -20,99 +20,190 @@ import use_case.view_bookmarks.BookmarkedListingData;
 
 /** Runs the controllers against a test implementation of Tyler's table interface. */
 public final class SavedListingFeaturesTest {
-    public static void main(String[] args) throws Exception {
-        TestTables tables = new TestTables();
-        MarketplaceSession seller = new MarketplaceSession("profile-a", "seller", "token-a");
-        MarketplaceSession buyer = new MarketplaceSession("profile-b", "buyer", "token-b");
-        Path directory = Files.createTempDirectory("saved-listing-test");
-        LocalListingDraftStore files = new LocalListingDraftStore(directory);
-        SavedListingFeatures user = new SavedListingFeatures(tables, seller, files);
-        user.bookmark.execute(42);
-        check(user.bookmarkState.isBookmarked(), "Expected a successful bookmark");
-        user.bookmarks.execute();
-        BookmarkedListingData item = user.bookmarksState.getBookmarks().get(0);
+    public static void main(String[] args) throws IOException {
+        testBookmarkCanBeAddedAndRemoved();
+        testMissingListingShowsError();
+        testDraftEditsSurviveReopening();
+        testDraftsBelongToTheirSeller();
+        testGuestCannotAccessSavedListings();
+        testIncompleteDraftStaysSaved();
+        testOtherAccountCannotPublishDraft();
+        testFailedPublishCanBeRetried();
+        testPublishedDraftIsRemoved();
+        System.out.println("Bookmark and local draft integration checks passed.");
+    }
+
+    private static void testBookmarkCanBeAddedAndRemoved() throws IOException {
+        TestSetup setup = new TestSetup();
+        setup.seller.bookmark.execute(42);
+        check(setup.seller.bookmarkState.isBookmarked(), "Expected a successful bookmark");
+
+        setup.seller.bookmarks.execute();
+        BookmarkedListingData item = setup.seller.bookmarksState.getBookmarks().get(0);
         check(item.getListingId() == 42 && item.getName().equals("Desk") && item.getPrice() == 2.5,
                 "Expected the joined listing's ID, name and price");
-        SavedListingFeatures buyerFeatures = new SavedListingFeatures(tables, buyer, files);
-        buyerFeatures.bookmarks.execute();
-        check(buyerFeatures.bookmarksState.getBookmarks().isEmpty(), "Bookmarks belong to one account");
-        user.bookmark.execute(42);
-        user.bookmarks.execute();
-        check(!user.bookmarkState.isBookmarked() && user.bookmarksState.getBookmarks().isEmpty(),
-                "Removing the bookmark should update both use cases");
-        user.bookmark.execute(999);
-        check(user.bookmarkState.getErrorMessage() != null, "Expected a missing listing message");
+        setup.buyer.bookmarks.execute();
+        check(setup.buyer.bookmarksState.getBookmarks().isEmpty(), "Bookmarks belong to one account");
 
-        UUID id = user.drafts.save(null, new CreateListingInputData("Desk", "", "", "", "", "", List.of()));
-        user.drafts.list();
-        check(user.draftsState.getDrafts().get(0).getId().equals(id), "Expected the saved draft");
-        user.drafts.save(id, new CreateListingInputData("Updated desk", "", "2.", "", "", "", List.of()));
-        SavedListingFeatures reopened = new SavedListingFeatures(tables, seller,
-                new LocalListingDraftStore(directory));
+        setup.seller.bookmark.execute(42);
+        setup.seller.bookmarks.execute();
+        check(!setup.seller.bookmarkState.isBookmarked(), "Expected the bookmark to be removed");
+        check(setup.seller.bookmarksState.getBookmarks().isEmpty(), "Removed bookmark should disappear from the list");
+    }
+
+    private static void testMissingListingShowsError() throws IOException {
+        TestSetup setup = new TestSetup();
+        setup.seller.bookmark.execute(999);
+        check(setup.seller.bookmarkState.getErrorMessage() != null, "Expected a missing listing message");
+    }
+
+    private static void testDraftEditsSurviveReopening() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, incompleteDesk());
+        setup.seller.drafts.list();
+        check(setup.seller.draftsState.getDrafts().get(0).getId().equals(id), "Expected the saved draft");
+
+        CreateListingInputData edit = new CreateListingInputData("Updated desk", "", "2.", "", "", "", List.of());
+        setup.seller.drafts.save(id, edit);
+        SavedListingFeatures reopened = setup.reopenSellerFeatures();
         reopened.drafts.list();
-        check(reopened.draftsState.getDrafts().size() == 1
-                && reopened.draftsState.getDrafts().get(0).getForm().getPrice().equals("2."),
-                "Edits should survive reopening, including an unfinished price");
-        buyerFeatures.drafts.list();
-        check(buyerFeatures.draftsState.getDrafts().isEmpty(), "Drafts should be private to their seller");
-        buyerFeatures.drafts.published("seller", id);
-        reopened.drafts.list();
-        check(reopened.draftsState.getDrafts().size() == 1, "Another seller cannot remove the draft");
-        SavedListingFeatures guest = new SavedListingFeatures(tables, new MarketplaceSession(null, null, null), files);
-        int beforeGuest = tables.requests;
+        check(reopened.draftsState.getDrafts().size() == 1, "Editing should update the same draft");
+        check(reopened.draftsState.getDrafts().get(0).getForm().getPrice().equals("2."),
+                "An unfinished price should survive reopening");
+    }
+
+    private static void testDraftsBelongToTheirSeller() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, incompleteDesk());
+        setup.buyer.drafts.list();
+        check(setup.buyer.draftsState.getDrafts().isEmpty(), "Drafts should be private to their seller");
+
+        setup.buyer.drafts.published("seller", id);
+        setup.seller.drafts.list();
+        check(setup.seller.draftsState.getDrafts().size() == 1, "Another seller cannot remove the draft");
+    }
+
+    private static void testGuestCannotAccessSavedListings() throws IOException {
+        TestSetup setup = new TestSetup();
+        setup.seller.drafts.save(null, incompleteDesk());
+        SavedListingFeatures guest = new SavedListingFeatures(setup.tables, new MarketplaceSession(null, null, null),
+                setup.files);
         guest.bookmarks.execute();
         guest.drafts.list();
-        check(guest.bookmarksState.getMessage().startsWith("Log in") && guest.draftsState.getDrafts().isEmpty(),
-                "Guests cannot read private data");
-        check(tables.requests == beforeGuest, "Signed-out operations should not call the database");
-        User sellerAccount = new User();
-        sellerAccount.setUsername("seller");
-        InMemoryMarketplaceDataAccessObject listings = new InMemoryMarketplaceDataAccessObject(sellerAccount);
-        LocalImageUploadGateway images = new LocalImageUploadGateway(directory.resolve("images"));
-        reopened.drafts.publish(id, listings, images);
-        check("Enter a description.".equals(reopened.draftsState.getMessage())
-                        && reopened.draftsState.getDrafts().size() == 1 && sellerAccount.getListings().isEmpty(),
-                "An incomplete draft should remain available with UC5's validation message");
+        check(guest.bookmarksState.getMessage().startsWith("Log in"), "Guests should be asked to log in");
+        check(guest.draftsState.getDrafts().isEmpty(), "Guests cannot read saved drafts");
+        check(setup.tables.requests == 0, "Signed-out operations should not call the database");
+    }
 
-        CreateListingInputData complete = new CreateListingInputData(
-                "Desk", "Wooden desk", "25.50", "Furniture", "Used", "St. George", List.of());
-        reopened.drafts.save(id, complete);
+    private static void testIncompleteDraftStaysSaved() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, incompleteDesk());
+
+        setup.seller.drafts.publish(id, setup.listings, setup.images);
+
+        check("Enter a description.".equals(setup.seller.draftsState.getMessage()), "Expected UC5's validation message");
+        check(setup.seller.draftsState.getDrafts().size() == 1, "The incomplete draft should still be visible");
+        check(setup.files.list("seller").get(0).getId().equals(id), "The incomplete draft should still be saved");
+        check(setup.sellerAccount.getListings().isEmpty(), "An incomplete draft should not become a listing");
+    }
+
+    private static void testOtherAccountCannotPublishDraft() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, completeDesk());
         User otherAccount = new User();
         otherAccount.setUsername("buyer");
-        listings.save(otherAccount);
-        listings.setCurrentUsername("buyer");
-        reopened.drafts.publish(id, listings, images);
-        check(files.list("seller").size() == 1 && sellerAccount.getListings().isEmpty(),
-                "A different or signed-out listing session cannot publish the draft");
-        listings.setCurrentUsername("seller");
-        CreateListingDataAccessInterface unavailableStore = new CreateListingDataAccessInterface() {
-            @Override
-            public Optional<User> getCurrentUser() {
-                return Optional.of(sellerAccount);
-            }
+        setup.listings.save(otherAccount);
+        setup.listings.setCurrentUsername("buyer");
 
-            @Override
-            public void saveListing(Listing listing) throws IOException {
-                throw new IOException("Test storage failure");
-            }
-        };
-        reopened.drafts.publish(id, unavailableStore, images);
-        check(reopened.draftsState.getMessage().startsWith("Couldn't save the listing")
-                        && files.list("seller").get(0).getId().equals(id),
-                "A storage failure must keep the draft available to retry");
+        setup.seller.drafts.publish(id, setup.listings, setup.images);
 
-        UUID otherDraft = reopened.drafts.save(null, complete);
-        reopened.drafts.publish(id, listings, images);
-        check("Listing published.".equals(reopened.draftsState.getMessage())
-                        && reopened.draftsState.getDrafts().size() == 1
-                        && files.list("seller").get(0).getId().equals(otherDraft),
-                "Successful publication should remove only the selected draft");
-        check(sellerAccount.getListings().size() == 1
-                        && listings.getListing(sellerAccount.getListings().get(0).getId()).getPrice() == 25.50,
-                "UC5 should persist the listing under the signed-in seller");
-        reopened.drafts.publish(id, listings, images);
-        check(sellerAccount.getListings().size() == 1, "A second click cannot publish a removed draft again");
-        System.out.println("Bookmark and local draft integration checks passed.");
+        check(setup.files.list("seller").size() == 1, "The seller's draft should stay saved");
+        check(setup.sellerAccount.getListings().isEmpty() && otherAccount.getListings().isEmpty(),
+                "A different account cannot publish the draft");
+    }
+
+    private static void testFailedPublishCanBeRetried() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, completeDesk());
+        setup.seller.drafts.publish(id, new UnavailableListingStore(setup.sellerAccount), setup.images);
+        check(setup.seller.draftsState.getMessage().startsWith("Couldn't save the listing"),
+                "Expected UC5's storage failure message");
+        check(setup.files.list("seller").get(0).getId().equals(id), "A storage failure should keep the saved draft");
+
+        setup.seller.drafts.publish(id, setup.listings, setup.images);
+        check(setup.sellerAccount.getListings().size() == 1, "Retrying should publish the saved draft");
+    }
+
+    private static void testPublishedDraftIsRemoved() throws IOException {
+        TestSetup setup = new TestSetup();
+        UUID id = setup.seller.drafts.save(null, completeDesk());
+        UUID otherDraft = setup.seller.drafts.save(null, incompleteDesk());
+        SavedListingFeatures reopened = setup.reopenSellerFeatures();
+
+        reopened.drafts.publish(id, setup.listings, setup.images);
+
+        check("Listing published.".equals(reopened.draftsState.getMessage()), "Expected publication to succeed");
+        check(reopened.draftsState.getDrafts().size() == 1 && setup.files.list("seller").get(0).getId().equals(otherDraft),
+                "Publication should remove only the selected draft");
+        check(setup.sellerAccount.getListings().size() == 1, "Expected one published listing for the seller");
+        int listingId = setup.sellerAccount.getListings().get(0).getId();
+        check(setup.listings.getListing(listingId).getPrice() == 25.50, "Expected UC5 to save the draft's price");
+
+        reopened.drafts.publish(id, setup.listings, setup.images);
+        check(setup.sellerAccount.getListings().size() == 1, "A second click cannot publish a removed draft again");
+    }
+
+    private static CreateListingInputData incompleteDesk() {
+        return new CreateListingInputData("Desk", "", "", "", "", "", List.of());
+    }
+
+    private static CreateListingInputData completeDesk() {
+        return new CreateListingInputData("Desk", "Wooden desk", "25.50", "Furniture", "Used", "St. George", List.of());
+    }
+
+    private static final class TestSetup {
+        private final Path directory;
+        private final LocalListingDraftStore files;
+        private final TestTables tables = new TestTables();
+        private final MarketplaceSession sellerSession = new MarketplaceSession("profile-a", "seller", "token-a");
+        private final SavedListingFeatures seller;
+        private final SavedListingFeatures buyer;
+        private final User sellerAccount = new User();
+        private final InMemoryMarketplaceDataAccessObject listings;
+        private final LocalImageUploadGateway images;
+
+        private TestSetup() throws IOException {
+            directory = Files.createTempDirectory("saved-listing-test");
+            files = new LocalListingDraftStore(directory);
+            seller = new SavedListingFeatures(tables, sellerSession, files);
+            MarketplaceSession buyerSession = new MarketplaceSession("profile-b", "buyer", "token-b");
+            buyer = new SavedListingFeatures(tables, buyerSession, files);
+            sellerAccount.setUsername("seller");
+            listings = new InMemoryMarketplaceDataAccessObject(sellerAccount);
+            images = new LocalImageUploadGateway(directory.resolve("images"));
+        }
+
+        private SavedListingFeatures reopenSellerFeatures() {
+            return new SavedListingFeatures(tables, sellerSession, new LocalListingDraftStore(directory));
+        }
+    }
+
+    private static final class UnavailableListingStore implements CreateListingDataAccessInterface {
+        private final User seller;
+
+        private UnavailableListingStore(User seller) {
+            this.seller = seller;
+        }
+
+        @Override
+        public Optional<User> getCurrentUser() {
+            return Optional.of(seller);
+        }
+
+        @Override
+        public void saveListing(Listing listing) throws IOException {
+            throw new IOException("Test storage failure");
+        }
     }
 
     private static final class TestTables implements SupabaseTableOperations {
