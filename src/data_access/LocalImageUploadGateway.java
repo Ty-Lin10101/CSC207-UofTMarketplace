@@ -1,10 +1,5 @@
 package data_access;
 
-import use_case.create_listing.ImageUploadGateway;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -16,6 +11,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+
+import use_case.create_listing.ImageUploadGateway;
 
 /** Stores the demo session's photos in a local directory. */
 public final class LocalImageUploadGateway implements ImageUploadGateway {

@@ -9,14 +9,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import data_access.InMemoryMarketplaceDataAccessObject;
 import entity.Listing;
 import entity.ListingBuilder;
 import entity.User;
 import entity.UserBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class SearchListingsInteractorTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 29, 12, 0);

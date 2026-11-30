@@ -327,9 +327,13 @@ javac -d out $sources
 java -cp out app.Main
 ```
 
-The app starts with sample students and listings. Log in with the demo account **demo@mail.utoronto.ca** / **Password1!** (the log-in screen has a one-click button for it), or create your own account. Data lasts until the app closes.
+**Data:** the app uses the team's shared Supabase project ("207 project"), so accounts, listings, saved items and listing photos are shared by everyone running it. Log in with the sample account **demo@mail.utoronto.ca** / **Password1!** (the log-in screen has a one-click button for it), or create your own account.
 
-**Project layout:** `entity` (business objects), `use_case` (one package per use case: interactor, boundaries, data objects), `interface_adapter` (controllers, presenters, view models), `data_access` (the in-memory store and photo storage), `view` (Swing screens; shared styled components are in `view.components`), `app` (wires everything together). Public profiles live in `profile`, organised the same way.
+- The project URL and publishable key are in `app/SupabaseSettings.java`. They are meant to be public: what they can do is limited by the database's row level security, and passwords are checked inside the database, so password hashes, emails and sessions can't be read through the API. Override them with the `SUPABASE_URL` and `SUPABASE_KEY` environment variables.
+- If Supabase can't be reached, the app opens an offline demo with the same sample data instead (the window title says "offline demo"). Set `MARKETPLACE_OFFLINE=true`, or run with `-Dmarketplace.offline=true`, to use it on purpose. The tests never need the network.
+- The tables, security rules and database functions are in `supabase/migrations/`, and the sample data is in `supabase/seed.sql`.
+
+**Project layout:** `entity` (business objects), `use_case` (one package per use case: interactor, boundaries, data objects), `interface_adapter` (controllers, presenters, view models), `data_access` (the offline in-memory store, photo storage, and `data_access.supabase` for the shared database), `view` (Swing screens; shared styled components are in `view.components`), `app` (wires everything together). Public profiles live in `profile`, organised the same way.
 
 ---
 

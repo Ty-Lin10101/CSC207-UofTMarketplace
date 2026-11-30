@@ -1,9 +1,9 @@
 package use_case.create_listing;
 
+import java.util.List;
+
 import entity.Listing;
 import entity.User;
-
-import java.util.List;
 
 public final class CreateListingOutputData {
     private final int listingId;

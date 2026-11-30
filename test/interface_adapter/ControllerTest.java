@@ -2,9 +2,8 @@ package interface_adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.Test;
-
 import interface_adapter.search_listings.SearchListingsController;
+import org.junit.jupiter.api.Test;
 import use_case.search_listings.SearchListingsInputData;
 import use_case.search_listings.SearchSortOrder;
 

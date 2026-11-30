@@ -2,6 +2,7 @@ package profile.use_case;
 
 import java.util.List;
 import java.util.stream.Collectors;
+
 import profile.entity.PublicProfile;
 
 /** Output data contains public values only, with no mutable entity references. */

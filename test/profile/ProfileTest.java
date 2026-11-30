@@ -15,7 +15,6 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import profile.data_access.InMemoryProfileRepository;
 import profile.entity.ProfileDetails;
 import profile.entity.ProfileListing;

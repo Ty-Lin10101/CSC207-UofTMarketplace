@@ -1,6 +1,7 @@
 package use_case.signup;
 
 import entity.User;
+import use_case.DataAccessException;
 
 public class SignupInteractor implements SignupInputBoundary {
     private static final String PASSWORD_SYMBOLS = ".!@#$%^&*()-=";
@@ -43,13 +44,19 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        if (userDataAccess.existsByUsername(username)) {
-            signupPresenter.prepareFailView("Username is already taken.");
-            return;
-        }
+        try {
+            if (userDataAccess.existsByUsername(username)) {
+                signupPresenter.prepareFailView("Username is already taken.");
+                return;
+            }
 
-        if (userDataAccess.existsByEmail(email)) {
-            signupPresenter.prepareFailView("An account with this UofT email already exists.");
+            if (userDataAccess.existsByEmail(email)) {
+                signupPresenter.prepareFailView("An account with this UofT email already exists.");
+                return;
+            }
+        }
+        catch (DataAccessException exception) {
+            signupPresenter.prepareFailView(DataAccessException.USER_MESSAGE);
             return;
         }
 
@@ -69,19 +76,28 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        // The User entity hashes the password; the plain text is never stored.
+        // The password goes straight to storage, which hashes it; the entity never holds it.
         User newUser = new User(
                 inputData.getFirstName().trim(),
                 inputData.getLastName().trim(),
                 username,
                 email,
-                password,
+                null,
                 "",
                 "",
                 inputData.getCampus().trim()
         );
-        userDataAccess.save(newUser);
-        userDataAccess.setCurrentUsername(newUser.getUsername());
+        try {
+            userDataAccess.createAccount(newUser, password);
+        }
+        catch (IllegalArgumentException exception) {
+            signupPresenter.prepareFailView(exception.getMessage());
+            return;
+        }
+        catch (DataAccessException exception) {
+            signupPresenter.prepareFailView(DataAccessException.USER_MESSAGE);
+            return;
+        }
 
         SignupOutputData outputData = new SignupOutputData(newUser.getUsername(), newUser.getEmail(),
                 newUser.getFirstName());

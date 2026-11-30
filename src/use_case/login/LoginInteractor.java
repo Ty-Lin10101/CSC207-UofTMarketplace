@@ -1,6 +1,7 @@
 package use_case.login;
 
 import entity.User;
+import use_case.DataAccessException;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccess;
@@ -27,15 +28,21 @@ public class LoginInteractor implements LoginInputBoundary {
         String email = inputData.getEmail().trim().toLowerCase();
         String password = inputData.getPassword();
 
-        User user = userDataAccess.getByEmail(email);
+        final User user;
+        try {
+            user = userDataAccess.logIn(email, password);
+        }
+        catch (DataAccessException exception) {
+            loginPresenter.prepareFailView(DataAccessException.USER_MESSAGE);
+            return;
+        }
 
         // Same message either way, so the form doesn't reveal which emails have accounts.
-        if (user == null || !user.checkPassword(password)) {
+        if (user == null) {
             loginPresenter.prepareFailView("Incorrect email or password.");
             return;
         }
 
-        userDataAccess.setCurrentUsername(user.getUsername());
         LoginOutputData outputData = new LoginOutputData(user.getUsername(), user.getEmail(),
                 displayName(user));
         loginPresenter.prepareSuccessView(outputData);

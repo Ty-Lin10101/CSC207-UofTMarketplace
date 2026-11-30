@@ -3,11 +3,10 @@ package use_case.login;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import data_access.InMemoryMarketplaceDataAccessObject;
 import entity.UserBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class LoginInteractorTest {
     private InMemoryMarketplaceDataAccessObject store;

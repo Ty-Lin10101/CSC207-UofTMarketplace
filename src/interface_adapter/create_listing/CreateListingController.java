@@ -1,9 +1,9 @@
 package interface_adapter.create_listing;
 
+import java.util.List;
+
 import use_case.create_listing.CreateListingInputBoundary;
 import use_case.create_listing.CreateListingInputData;
-
-import java.util.List;
 
 public final class CreateListingController {
     private final CreateListingInputBoundary interactor;

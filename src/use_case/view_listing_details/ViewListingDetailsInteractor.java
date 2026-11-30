@@ -5,6 +5,7 @@ import java.util.List;
 
 import entity.Listing;
 import entity.User;
+import use_case.DataAccessException;
 
 public class ViewListingDetailsInteractor implements ViewListingDetailsInputBoundary {
     private final ViewListingDetailsDataAccessInterface dataAccess;
@@ -18,6 +19,15 @@ public class ViewListingDetailsInteractor implements ViewListingDetailsInputBoun
 
     @Override
     public void execute(ViewListingDetailsInputData inputData) {
+        try {
+            run(inputData);
+        }
+        catch (DataAccessException exception) {
+            presenter.prepareFailView(DataAccessException.USER_MESSAGE);
+        }
+    }
+
+    private void run(ViewListingDetailsInputData inputData) {
         final Listing listing = dataAccess.getListingById(inputData.getListingId());
         if (listing == null) {
             presenter.prepareFailView("This listing is no longer available.");

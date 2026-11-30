@@ -3,14 +3,11 @@ package view.components;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 
-import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 
 /** A round profile picture, or the person's initials when there is no picture. */
@@ -20,7 +17,8 @@ public class Avatar extends JComponent {
 
     private final int diameter;
     private String initials = "";
-    private BufferedImage picture;
+    private BufferedImage chosenPicture;
+    private String picturePath;
 
     /**
      * Creates an avatar.
@@ -37,17 +35,10 @@ public class Avatar extends JComponent {
      * @param name their name, used for initials
      * @param picturePath their picture file, or blank
      */
-    public void setPerson(String name, String picturePath) {
+    public void setPerson(String name, String newPicturePath) {
         this.initials = initialsOf(name);
-        this.picture = null;
-        if (picturePath != null && !picturePath.isBlank()) {
-            try {
-                this.picture = ImageIO.read(new File(picturePath));
-            }
-            catch (IOException exception) {
-                this.picture = null;
-            }
-        }
+        this.chosenPicture = null;
+        this.picturePath = newPicturePath;
         repaint();
     }
 
@@ -57,7 +48,7 @@ public class Avatar extends JComponent {
      * @param image the picture
      */
     public void setPicture(BufferedImage image) {
-        this.picture = image;
+        this.chosenPicture = image;
         repaint();
     }
 
@@ -81,6 +72,10 @@ public class Avatar extends JComponent {
         final Graphics2D g = (Graphics2D) graphics.create();
         Theme.smooth(g);
         final Ellipse2D circle = new Ellipse2D.Float(0, 0, diameter, diameter);
+        BufferedImage picture = chosenPicture;
+        if (picture == null) {
+            picture = ImageLoader.get(picturePath, this);
+        }
         if (picture == null) {
             g.setColor(Theme.TINT);
             g.fill(circle);

@@ -2,6 +2,7 @@ package profile.interface_adapter;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+
 import profile.use_case.ProfileResponse;
 
 public final class ProfileViewModel {

@@ -2,9 +2,9 @@ package view.components;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
-import java.awt.Graphics2D;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;

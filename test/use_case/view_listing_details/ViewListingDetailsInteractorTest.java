@@ -8,13 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-
 import entity.Listing;
 import entity.ListingBuilder;
 import entity.Review;
 import entity.User;
 import entity.UserBuilder;
+import org.junit.jupiter.api.Test;
 
 class ViewListingDetailsInteractorTest {
     private static final class Store implements ViewListingDetailsDataAccessInterface {

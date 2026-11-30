@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
 import profile.entity.ProfileDetails;
 import profile.entity.PublicProfile;
 import profile.use_case.ProfileReader;

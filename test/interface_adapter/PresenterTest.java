@@ -8,8 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
-
 import interface_adapter.bookmark_listing.BookmarkListingPresenter;
 import interface_adapter.bookmark_listing.BookmarkListingViewModel;
 import interface_adapter.login.LoginPresenter;
@@ -23,6 +21,7 @@ import interface_adapter.view_bookmarks.ViewBookmarksPresenter;
 import interface_adapter.view_bookmarks.ViewBookmarksViewModel;
 import interface_adapter.view_listing_details.ViewListingDetailsPresenter;
 import interface_adapter.view_listing_details.ViewListingDetailsViewModel;
+import org.junit.jupiter.api.Test;
 import use_case.bookmark_listing.BookmarkListingOutputData;
 import use_case.login.LoginOutputData;
 import use_case.search_listings.ListingSummaryData;

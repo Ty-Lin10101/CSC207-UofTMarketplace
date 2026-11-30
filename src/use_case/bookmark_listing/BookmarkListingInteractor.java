@@ -2,6 +2,7 @@ package use_case.bookmark_listing;
 
 import entity.Listing;
 import entity.User;
+import use_case.DataAccessException;
 
 public class BookmarkListingInteractor implements BookmarkListingInputBoundary {
     private final BookmarkListingDataAccessInterface dataAccess;
@@ -15,6 +16,15 @@ public class BookmarkListingInteractor implements BookmarkListingInputBoundary {
 
     @Override
     public void execute(BookmarkListingInputData inputData) {
+        try {
+            run(inputData);
+        }
+        catch (DataAccessException exception) {
+            presenter.prepareFailView(DataAccessException.USER_MESSAGE);
+        }
+    }
+
+    private void run(BookmarkListingInputData inputData) {
         final String username = dataAccess.getCurrentUsername();
         User user = null;
         if (username != null) {

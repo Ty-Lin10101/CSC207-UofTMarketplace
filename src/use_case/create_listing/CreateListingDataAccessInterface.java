@@ -1,10 +1,10 @@
 package use_case.create_listing;
 
-import entity.Listing;
-import entity.User;
-
 import java.io.IOException;
 import java.util.Optional;
+
+import entity.Listing;
+import entity.User;
 
 public interface CreateListingDataAccessInterface {
     Optional<User> getCurrentUser();

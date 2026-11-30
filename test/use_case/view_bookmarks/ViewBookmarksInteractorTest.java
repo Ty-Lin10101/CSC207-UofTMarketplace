@@ -7,14 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import data_access.InMemoryMarketplaceDataAccessObject;
 import entity.Listing;
 import entity.ListingBuilder;
 import entity.User;
 import entity.UserBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class ViewBookmarksInteractorTest {
     private InMemoryMarketplaceDataAccessObject store;

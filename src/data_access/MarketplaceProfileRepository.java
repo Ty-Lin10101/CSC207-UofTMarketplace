@@ -11,16 +11,18 @@ import profile.entity.ProfileListing;
 import profile.entity.PublicProfile;
 import profile.use_case.CurrentUser;
 import profile.use_case.ProfileReader;
+import profile.use_case.ProfileStorageException;
 import profile.use_case.ProfileWriter;
+import use_case.DataAccessException;
 
 /**
  * Lets the profile use cases read and edit the shared marketplace accounts.
  * A profile's ID is the account's username.
  */
 public final class MarketplaceProfileRepository implements ProfileReader, ProfileWriter, CurrentUser {
-    private final InMemoryMarketplaceDataAccessObject accounts;
+    private final MarketplaceAccounts accounts;
 
-    public MarketplaceProfileRepository(InMemoryMarketplaceDataAccessObject accounts) {
+    public MarketplaceProfileRepository(MarketplaceAccounts accounts) {
         this.accounts = accounts;
     }
 
@@ -31,7 +33,13 @@ public final class MarketplaceProfileRepository implements ProfileReader, Profil
 
     @Override
     public Optional<PublicProfile> findById(String userId) {
-        final User user = accounts.getUser(userId);
+        final User user;
+        try {
+            user = accounts.getUser(userId);
+        }
+        catch (DataAccessException exception) {
+            throw new ProfileStorageException(DataAccessException.USER_MESSAGE, exception);
+        }
         if (user == null) {
             return Optional.empty();
         }
@@ -41,7 +49,13 @@ public final class MarketplaceProfileRepository implements ProfileReader, Profil
     @Override
     public Optional<PublicProfile> updateDetails(String userId, ProfileDetails details) {
         synchronized (accounts) {
-            final User user = accounts.getUser(userId);
+            final User user;
+            try {
+                user = accounts.getUser(userId);
+            }
+            catch (DataAccessException exception) {
+                throw new ProfileStorageException(DataAccessException.USER_MESSAGE, exception);
+            }
             if (user == null) {
                 return Optional.empty();
             }
@@ -57,7 +71,12 @@ public final class MarketplaceProfileRepository implements ProfileReader, Profil
             user.setProfileImage(details.picture);
             user.setBio(details.bio);
             user.setCampus(details.campus);
-            accounts.saveUser(user);
+            try {
+                accounts.saveUser(user);
+            }
+            catch (DataAccessException exception) {
+                throw new ProfileStorageException(DataAccessException.USER_MESSAGE, exception);
+            }
             return Optional.of(toProfile(user));
         }
     }

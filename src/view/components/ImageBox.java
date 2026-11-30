@@ -2,18 +2,12 @@ package view.components;
 
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
-import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 
 /**
@@ -22,16 +16,6 @@ import javax.swing.JComponent;
  */
 public class ImageBox extends JComponent {
     private static final long serialVersionUID = 1L;
-    private static final int CACHE_SIZE = 64;
-    private static final Map<String, BufferedImage> CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<String, BufferedImage>(CACHE_SIZE, 0.75f, true) {
-                private static final long serialVersionUID = 1L;
-
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) {
-                    return size() > CACHE_SIZE;
-                }
-            });
     private static final Color[][] PALETTES = {
         {new Color(0xE6EDFA), new Color(0x5B7BC0)},
         {new Color(0xEAF4EC), new Color(0x4C8A62)},
@@ -103,7 +87,7 @@ public class ImageBox extends JComponent {
         final int height = getHeight();
         final Shape clip = outline(width, height);
         g.clip(clip);
-        final BufferedImage image = load(imagePath);
+        final BufferedImage image = ImageLoader.get(imagePath, this);
         if (image == null) {
             paintPlaceholder(g, width, height);
         }
@@ -146,20 +130,4 @@ public class ImageBox extends JComponent {
         Icons.paint(g, Icons.forCategory(category), (width - icon) / 2, (height - icon) / 2, icon, palette[1]);
     }
 
-    private static BufferedImage load(String path) {
-        if (path == null || path.isBlank()) {
-            return null;
-        }
-        BufferedImage image = CACHE.get(path);
-        if (image == null && !CACHE.containsKey(path)) {
-            try {
-                image = ImageIO.read(new File(path));
-            }
-            catch (IOException exception) {
-                image = null;
-            }
-            CACHE.put(path, image);
-        }
-        return image;
-    }
 }

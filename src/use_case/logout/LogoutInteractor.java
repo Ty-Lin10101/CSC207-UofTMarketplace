@@ -1,5 +1,7 @@
 package use_case.logout;
 
+import use_case.DataAccessException;
+
 public class LogoutInteractor implements LogoutInputBoundary {
     private final LogoutDataAccessInterface dataAccess;
     private final LogoutOutputBoundary presenter;
@@ -12,7 +14,12 @@ public class LogoutInteractor implements LogoutInputBoundary {
     @Override
     public void execute() {
         final String username = dataAccess.getCurrentUsername();
-        dataAccess.setCurrentUsername(null);
+        try {
+            dataAccess.setCurrentUsername(null);
+        }
+        catch (DataAccessException exception) {
+            // The remote session will expire on its own; the user is still signed out here.
+        }
         presenter.prepareSuccessView(username);
     }
 }

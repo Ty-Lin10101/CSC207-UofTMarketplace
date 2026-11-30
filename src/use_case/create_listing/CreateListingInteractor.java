@@ -1,13 +1,14 @@
 package use_case.create_listing;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
+
 import entity.Listing;
 import entity.ListingBuilder;
 import entity.ListingImages;
 import entity.User;
-
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.util.List;
+import use_case.DataAccessException;
 
 public final class CreateListingInteractor implements CreateListingInputBoundary {
     private final CreateListingDataAccessInterface dataAccess;
@@ -24,6 +25,15 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
 
     @Override
     public void execute(CreateListingInputData inputData) {
+        try {
+            run(inputData);
+        }
+        catch (DataAccessException exception) {
+            presenter.prepareFailView(DataAccessException.USER_MESSAGE);
+        }
+    }
+
+    private void run(CreateListingInputData inputData) {
         User seller = dataAccess.getCurrentUser().orElse(null);
         if (seller == null) {
             presenter.prepareFailView("Log in to publish a listing.");

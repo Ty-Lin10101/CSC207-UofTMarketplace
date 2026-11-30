@@ -10,13 +10,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import data_access.InMemoryMarketplaceDataAccessObject;
 import entity.Listing;
 import entity.User;
 import entity.UserBuilder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class CreateListingInteractorTest {
     private InMemoryMarketplaceDataAccessObject store;

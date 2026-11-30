@@ -10,26 +10,12 @@ import java.util.Optional;
 
 import entity.Listing;
 import entity.User;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
-import use_case.create_listing.CreateListingDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.logout.LogoutDataAccessInterface;
-import use_case.search_listings.SearchListingsDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_listing_details.ViewListingDetailsDataAccessInterface;
 
 /**
  * One in-memory store shared by every use case, so a listing created by one user
  * can be searched, opened and bookmarked by another. Data lasts until the app closes.
  */
-public final class InMemoryMarketplaceDataAccessObject implements
-        SignupUserDataAccessInterface,
-        LoginUserDataAccessInterface,
-        LogoutDataAccessInterface,
-        CreateListingDataAccessInterface,
-        SearchListingsDataAccessInterface,
-        ViewListingDetailsDataAccessInterface,
-        BookmarkListingDataAccessInterface {
+public final class InMemoryMarketplaceDataAccessObject implements MarketplaceStore {
 
     private final Map<String, User> usersByUsername = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -46,12 +32,44 @@ public final class InMemoryMarketplaceDataAccessObject implements
         return getByEmail(email) != null;
     }
 
-    @Override
+    /**
+     * Adds or replaces a user, keeping whatever password hash it already has.
+     *
+     * @param user the user
+     */
     public synchronized void save(User user) {
         usersByUsername.put(normalize(user.getUsername()), user);
     }
 
     @Override
+    public synchronized void createAccount(User user, String password) {
+        if (existsByUsername(user.getUsername())) {
+            throw new IllegalArgumentException("Username is already taken.");
+        }
+        if (existsByEmail(user.getEmail())) {
+            throw new IllegalArgumentException("An account with this UofT email already exists.");
+        }
+        user.setPassword(password);
+        save(user);
+        setCurrentUsername(user.getUsername());
+    }
+
+    @Override
+    public synchronized User logIn(String email, String password) {
+        final User user = getByEmail(email);
+        if (user == null || !user.checkPassword(password)) {
+            return null;
+        }
+        setCurrentUsername(user.getUsername());
+        return user;
+    }
+
+    /**
+     * Finds a user by email, ignoring case.
+     *
+     * @param email the email
+     * @return the user, or null
+     */
     public synchronized User getByEmail(String email) {
         User match = null;
         if (email != null) {

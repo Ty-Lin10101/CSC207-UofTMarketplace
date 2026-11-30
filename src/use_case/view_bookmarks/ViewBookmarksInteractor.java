@@ -1,11 +1,12 @@
 package use_case.view_bookmarks;
 
-import entity.Listing;
-import entity.User;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import entity.Listing;
+import entity.User;
+import use_case.DataAccessException;
+import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
 
 public class ViewBookmarksInteractor implements ViewBookmarksInputBoundary {
     private final BookmarkListingDataAccessInterface dataAccess;
@@ -19,6 +20,15 @@ public class ViewBookmarksInteractor implements ViewBookmarksInputBoundary {
 
     @Override
     public void execute() {
+        try {
+            run();
+        }
+        catch (DataAccessException exception) {
+            presenter.prepareFailView(DataAccessException.USER_MESSAGE);
+        }
+    }
+
+    private void run() {
         final String username = dataAccess.getCurrentUsername();
         User user = null;
         if (username != null) {

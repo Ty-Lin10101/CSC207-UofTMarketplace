@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import entity.Listing;
+import use_case.DataAccessException;
 
 /**
  * Searches active listings. A listing matches only if it contains every keyword,
@@ -25,6 +26,15 @@ public class SearchListingsInteractor implements SearchListingsInputBoundary {
 
     @Override
     public void execute(SearchListingsInputData inputData) {
+        try {
+            run(inputData);
+        }
+        catch (DataAccessException exception) {
+            searchPresenter.prepareFailView(DataAccessException.USER_MESSAGE);
+        }
+    }
+
+    private void run(SearchListingsInputData inputData) {
         final SearchListingFilters filters;
         try {
             filters = new SearchListingFilters(

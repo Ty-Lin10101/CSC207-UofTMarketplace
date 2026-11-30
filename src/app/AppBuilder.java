@@ -1,8 +1,11 @@
 package app;
 
 import java.awt.Dimension;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.JFrame;
 import javax.swing.WindowConstants;
@@ -10,6 +13,11 @@ import javax.swing.WindowConstants;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
 import data_access.MarketplaceProfileRepository;
+import data_access.MarketplaceStore;
+import data_access.supabase.JavaHttpTransport;
+import data_access.supabase.SupabaseClient;
+import data_access.supabase.SupabaseImageUploadGateway;
+import data_access.supabase.SupabaseMarketplaceDataAccessObject;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewNames;
 import interface_adapter.bookmark_listing.BookmarkListingController;
@@ -42,13 +50,19 @@ import profile.interface_adapter.ProfileViewModel;
 import profile.use_case.edit_profile.EditProfileInteractor;
 import profile.use_case.view_profile.ViewProfileInteractor;
 import profile.view.ProfilePanel;
+import use_case.bookmark_listing.BookmarkListingInputBoundary;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.create_listing.ImageUploadGateway;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInputBoundary;
 import use_case.logout.LogoutInteractor;
+import use_case.search_listings.SearchListingsInputBoundary;
 import use_case.search_listings.SearchListingsInteractor;
 import use_case.signup.SignupInteractor;
+import use_case.view_bookmarks.ViewBookmarksInputBoundary;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
+import use_case.view_listing_details.ViewListingDetailsInputBoundary;
 import use_case.view_listing_details.ViewListingDetailsInteractor;
 import view.BookmarksView;
 import view.BrowseView;
@@ -69,18 +83,19 @@ public final class AppBuilder {
     private static final int MIN_WIDTH = 1080;
     private static final int MIN_HEIGHT = 680;
 
-    private final InMemoryMarketplaceDataAccessObject store = new InMemoryMarketplaceDataAccessObject();
+    private static final Logger LOGGER = Logger.getLogger(AppBuilder.class.getName());
+
+    private final MarketplaceStore store;
+    private final boolean online;
+    private final Background background = new Background();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final SessionViewModel sessionViewModel = new SessionViewModel();
 
     private final ViewListingDetailsViewModel detailsViewModel = new ViewListingDetailsViewModel();
-    private final ViewListingDetailsController detailsController = new ViewListingDetailsController(
-            new ViewListingDetailsInteractor(store,
-                    new ViewListingDetailsPresenter(detailsViewModel, viewManagerModel)));
+    private final ViewListingDetailsController detailsController;
 
     private final ViewBookmarksViewModel bookmarksViewModel = new ViewBookmarksViewModel();
-    private final ViewBookmarksController bookmarksController = new ViewBookmarksController(
-            new ViewBookmarksInteractor(store, new ViewBookmarksPresenter(bookmarksViewModel, viewManagerModel)));
+    private final ViewBookmarksController bookmarksController;
 
     private final ProfileViewModel profileViewModel = new ProfileViewModel();
     private final ProfileController profileController;
@@ -88,27 +103,61 @@ public final class AppBuilder {
     private final CreateListingView createListingView;
     private final BrowseView browseView;
 
-    /** Builds the app. */
+    /**
+     * Builds the app on the team's Supabase project, or on the offline demo if Supabase
+     * can't be reached or offline mode is turned on.
+     */
     public AppBuilder() {
-        DemoData.load(store);
+        MarketplaceStore chosenStore = null;
+        ImageUploadGateway uploads = null;
+        if (!SupabaseSettings.offline()) {
+            try {
+                final SupabaseClient client = new SupabaseClient(SupabaseSettings.url(), SupabaseSettings.key(),
+                        new JavaHttpTransport());
+                final SupabaseMarketplaceDataAccessObject supabase = new SupabaseMarketplaceDataAccessObject(client);
+                supabase.checkConnection();
+                chosenStore = supabase;
+                uploads = new SupabaseImageUploadGateway(client);
+            }
+            catch (IOException | IllegalArgumentException exception) {
+                LOGGER.log(Level.WARNING, "Couldn't reach Supabase, so the offline demo is running instead.",
+                        exception);
+            }
+        }
+        if (chosenStore == null) {
+            final InMemoryMarketplaceDataAccessObject demo = new InMemoryMarketplaceDataAccessObject();
+            DemoData.load(demo);
+            chosenStore = demo;
+            uploads = new LocalImageUploadGateway(Path.of(System.getProperty("java.io.tmpdir"),
+                    "uoft-marketplace-photos", UUID.randomUUID().toString()));
+        }
+        store = chosenStore;
+        online = store instanceof SupabaseMarketplaceDataAccessObject;
+
+        final ViewListingDetailsInputBoundary details = new ViewListingDetailsInteractor(store,
+                new ViewListingDetailsPresenter(detailsViewModel, viewManagerModel));
+        detailsController = new ViewListingDetailsController(input -> background.run(() -> details.execute(input)));
+        final ViewBookmarksInputBoundary bookmarks = new ViewBookmarksInteractor(store,
+                new ViewBookmarksPresenter(bookmarksViewModel, viewManagerModel));
+        bookmarksController = new ViewBookmarksController(() -> background.run(bookmarks::execute));
 
         final MarketplaceProfileRepository profiles = new MarketplaceProfileRepository(store);
         final ProfilePresenter profilePresenter = new ProfilePresenter(profileViewModel);
         profileController = new ProfileController(
-                new ViewProfileInteractor(profiles, profiles, profilePresenter),
-                new EditProfileInteractor(profiles, profiles, profiles, profilePresenter));
+                background.viewProfile(new ViewProfileInteractor(profiles, profiles, profilePresenter)),
+                background.editProfile(new EditProfileInteractor(profiles, profiles, profiles, profilePresenter)));
 
         final SearchListingsViewModel searchViewModel = new SearchListingsViewModel();
+        final SearchListingsInputBoundary search = new SearchListingsInteractor(store,
+                new SearchListingsPresenter(searchViewModel));
         final SearchListingsController searchController = new SearchListingsController(
-                new SearchListingsInteractor(store, new SearchListingsPresenter(searchViewModel)));
+                input -> background.run(() -> search.execute(input)));
         browseView = new BrowseView(searchViewModel, searchController, detailsController::execute);
 
+        // Publishing already runs in the background from its own screen.
         final CreateListingViewModel createViewModel = new CreateListingViewModel();
-        final Path photoDirectory = Path.of(System.getProperty("java.io.tmpdir"),
-                "uoft-marketplace-photos", UUID.randomUUID().toString());
         final CreateListingController createController = new CreateListingController(
-                new CreateListingInteractor(store, new LocalImageUploadGateway(photoDirectory),
-                        new CreateListingPresenter(createViewModel)));
+                new CreateListingInteractor(store, uploads, new CreateListingPresenter(createViewModel)));
         createListingView = new CreateListingView(createController, createViewModel,
                 () -> viewManagerModel.setActiveView(ViewNames.BROWSE), detailsController::execute);
     }
@@ -119,8 +168,9 @@ public final class AppBuilder {
      * @return the window, not yet visible
      */
     public JFrame build() {
-        final LogoutController logoutController = new LogoutController(
-                new LogoutInteractor(store, new LogoutPresenter(sessionViewModel, viewManagerModel)));
+        final LogoutInputBoundary logout = new LogoutInteractor(store,
+                new LogoutPresenter(sessionViewModel, viewManagerModel));
+        final LogoutController logoutController = new LogoutController(() -> background.run(logout::execute));
         final NavBar navBar = new NavBar(sessionViewModel, new NavBar.Actions(
                 () -> viewManagerModel.setActiveView(ViewNames.BROWSE),
                 () -> viewManagerModel.setActiveView(ViewNames.CREATE_LISTING),
@@ -149,9 +199,10 @@ public final class AppBuilder {
         viewManager.addScreen(ViewNames.CREATE_LISTING, createListingView);
 
         final BookmarkListingViewModel bookmarkViewModel = new BookmarkListingViewModel();
+        final BookmarkListingInputBoundary bookmark = new BookmarkListingInteractor(store,
+                new BookmarkListingPresenter(bookmarkViewModel, detailsViewModel));
         final BookmarkListingController bookmarkController = new BookmarkListingController(
-                new BookmarkListingInteractor(store, new BookmarkListingPresenter(bookmarkViewModel,
-                        detailsViewModel)));
+                input -> background.run(() -> bookmark.execute(input)));
         viewManager.addScreen(ViewNames.LISTING_DETAILS, new ListingDetailsView(detailsViewModel,
                 bookmarkViewModel, bookmarkController, this::goBack, this::openProfile));
 
@@ -162,7 +213,11 @@ public final class AppBuilder {
         profilePanel.setListingOpener(id -> detailsController.execute(Integer.parseInt(id)));
         viewManager.addScreen(ViewNames.PROFILE, profilePanel);
 
-        final JFrame frame = new JFrame("UofT Marketplace");
+        String title = "UofT Marketplace";
+        if (!online) {
+            title += " (offline demo)";
+        }
+        final JFrame frame = new JFrame(title);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setContentPane(viewManager);
         frame.setSize(WIDTH, HEIGHT);
