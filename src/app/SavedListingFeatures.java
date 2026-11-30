@@ -1,5 +1,6 @@
 package app;
 
+import database.SupabaseTableOperations;
 import data_access.supabase.MarketplaceSession;
 import data_access.supabase.SupabaseBookmarkDataAccess;
 import interface_adapter.bookmark_listing.BookmarkListingController;
@@ -25,8 +26,8 @@ public final class SavedListingFeatures {
     public final ViewBookmarksController bookmarks;
     public final ListingDraftController drafts;
 
-    public SavedListingFeatures(MarketplaceSession session, ListingDraftStore draftStore) {
-        SupabaseBookmarkDataAccess repo = new SupabaseBookmarkDataAccess(session);
+    public SavedListingFeatures(SupabaseTableOperations client, MarketplaceSession session, ListingDraftStore draftStore) {
+        SupabaseBookmarkDataAccess repo = new SupabaseBookmarkDataAccess(client, session);
         bookmark = new BookmarkListingController(new BookmarkListingInteractor(
                 repo, new BookmarkListingPresenter(bookmarkState)));
         bookmarks = new ViewBookmarksController(new ViewBookmarksInteractor(
