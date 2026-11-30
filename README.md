@@ -278,9 +278,21 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **Documentation:** [https://supabase.com/docs](https://supabase.com/docs)
 
-**How it is used in the program:** Sign up / log in, storing users and listings (PostgreSQL), and storing listing data.
+**How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` to call Supabase's PostgREST API. It supports table reads and PostgreSQL RPC functions without adding an SDK or JDBC driver.
 
-**Status:** Not called yet
+**Status:** REST client implemented; marketplace data access is not yet wired to it.
+
+Set `SUPABASE_URL` to the project URL and `SUPABASE_KEY` to its publishable key in the process environment. Never put a service-role key or database password in this desktop application. Pass a signed-in user's access token to requests that should be evaluated under that user's Row Level Security policies.
+
+```java
+import database.SupabaseRestClient;
+import java.util.Map;
+
+SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
+String rows = client.select("listings",
+        Map.of("select", "id,title,price", "status", "eq.Active"),
+        null); // pass the signed-in user's access token instead for user-scoped RLS
+```
 
 
 ### **API Name:** Imgur
