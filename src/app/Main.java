@@ -2,29 +2,29 @@ package app;
 
 import Entities.User;
 import Entities.UserBuilder;
-import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
-import database.SupabaseRestClient;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.searchListings.searchListingsController;
+import interface_adapter.searchListings.searchListingsPresenter;
+import interface_adapter.searchListings.searchListingsViewModel;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.searchListings.searchListingsInteractor;
 import view.CreateListingView;
 import view.PublishedListingView;
+import view.searchListingsView;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.UUID;
 
 public final class Main {
@@ -36,21 +36,7 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        Thread startup = new Thread(() -> {
-            try {
-                SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
-                client.select("listings", Map.of("select", "id", "limit", "0"), null);
-                SwingUtilities.invokeLater(Main::showMarketplace);
-            }
-            catch (IOException | IllegalArgumentException | IllegalStateException exception) {
-                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
-                        null,
-                        "Could not connect to Supabase: " + exception.getMessage(),
-                        "Startup error",
-                        JOptionPane.ERROR_MESSAGE));
-            }
-        }, "supabase-startup");
-        startup.start();
+        SwingUtilities.invokeLater(Main::showMarketplace);
     }
 
     private static void showMarketplace() {
@@ -61,15 +47,22 @@ public final class Main {
                 .username("demo-seller")
                 .campus("St. George")
                 .build();
-        InMemoryMarketplaceDataAccessObject dataAccess = new InMemoryMarketplaceDataAccessObject(seller);
+        MarketplaceDataAccessConfiguration dataAccess = MarketplaceDataAccessConfiguration.inMemory(seller);
         Path photoDirectory = Path.of(System.getProperty("java.io.tmpdir"),
                 "uoft-marketplace-photos", UUID.randomUUID().toString());
 
         CreateListingViewModel viewModel = new CreateListingViewModel();
         CreateListingPresenter presenter = new CreateListingPresenter(viewModel);
         CreateListingInteractor interactor = new CreateListingInteractor(
-                dataAccess, new LocalImageUploadGateway(photoDirectory), presenter);
+                dataAccess.createListingDataAccess(), new LocalImageUploadGateway(photoDirectory), presenter);
         CreateListingController controller = new CreateListingController(interactor);
+
+        searchListingsView searchView = new searchListingsView();
+        searchListingsViewModel searchViewModel = new searchListingsViewModel();
+        searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
+        searchListingsController searchController = new searchListingsController(
+                new searchListingsInteractor(dataAccess.searchListingDataAccess(), searchPresenter));
+        searchView.connect(searchController, searchViewModel);
 
         CardLayout navigation = new CardLayout();
         JPanel screens = new JPanel(navigation);
@@ -85,8 +78,11 @@ public final class Main {
         JPanel home = new JPanel(new BorderLayout(0, 16));
         home.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         home.add(new JLabel("Signed in as Demo Seller (local session)"), BorderLayout.NORTH);
-        JPanel actions = new JPanel();
-        actions.add(createListing);
+        JPanel actions = new JPanel(new BorderLayout(0, 8));
+        JPanel buttons = new JPanel();
+        buttons.add(createListing);
+        actions.add(buttons, BorderLayout.NORTH);
+        actions.add(searchView, BorderLayout.CENTER);
         home.add(actions, BorderLayout.CENTER);
 
         screens.add(home, HOME);
