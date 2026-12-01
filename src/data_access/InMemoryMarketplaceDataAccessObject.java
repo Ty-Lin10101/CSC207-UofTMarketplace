@@ -2,7 +2,13 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
+import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.searchListings.searchListingDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
 import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
@@ -31,7 +37,7 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
     }
 
     @Override
-    public Optional<User> getCurrentUser() {
+    public synchronized Optional<User> getCurrentUser() {
         return Optional.ofNullable(currentUser);
     }
 
