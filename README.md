@@ -230,10 +230,26 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
   - **2b.** A bookmarked listing was deleted → system removes it from the bookmarks and presents the rest.
 - **Success Outcome:** The user sees all their saved listings.
 
+### User Story 7 — Listing management
+
+#### Use Case 12: Delete Own Listing
+- **Name:** Delete Own Listing
+- **Primary Actor:** User (seller)
+- **Precondition:** The user is logged in and owns the listing.
+- **Trigger:** The seller opens their listing and chooses **Delete listing**.
+- **Main Success Scenario:**
+  1. System shows the delete control only to the listing's owner.
+  2. Seller confirms the deletion.
+  3. System removes the listing and its bookmarks, then returns to the marketplace.
+- **Extensions:**
+  - **2a.** Seller cancels → the listing remains unchanged.
+  - **3a.** The listing is missing or the requester is not its owner → system reports the failure and keeps the seller on the listing.
+- **Success Outcome:** The listing no longer appears in search, seller listings, or bookmarks.
+
 ### Future Use Cases (if time allows)
 - **User:** log out, reset forgotten password, change password, delete account, verify account, report listing, report profile, rate a user, view conversation
 - **Buyer:** start a conversation
-- **Seller:** edit listing, delete listing, change listing status, save listing draft, publish listing draft
+- **Seller:** edit listing, change listing status
 
 ---
 
@@ -280,9 +296,9 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` to call Supabase's PostgREST API. It supports table reads and PostgreSQL RPC functions without adding an SDK or JDBC driver.
 
-**Status:** REST client supports table reads and writes; marketplace data access is not yet wired to it.
+**Status:** The application currently uses its in-memory marketplace store. Supabase REST and DAO support is available for future integration; the app does not currently select Supabase at startup.
 
-Supabase connectivity is checked during application startup. Keep project-specific configuration in a local, untracked file; do not add real credentials to documentation or source control. Marketplace data access is not yet wired to Supabase.
+Keep project-specific configuration in a local, untracked file; do not add real credentials to documentation or source control.
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
 
@@ -333,11 +349,13 @@ In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The mark
 2. Return to the marketplace and log out. Sign up as a buyer, or log in with the local demo account (`demo@utoronto.ca`, password `CampusDemo1!`).
 3. Search for the seller's item by title or description. Try a price or category filter and select a sort order. Open the result and choose **Seller profile** to see who published it.
 4. From the item's details select **Bookmark**, then **My bookmarks**. Open the saved item, click **Bookmarked** to remove it, and open **My bookmarks** again to see the empty state.
-5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes.
+5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes. Open a listing you own to see its **Delete listing** control; canceling the confirmation leaves it untouched.
 
 Accounts, listings, and bookmarks are shared across screens and accounts for one app run. Restarting resets the demo. Photo uploads use local temporary storage. This flow runs offline.
 
-For local Supabase startup connectivity, create a `.env` file in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
+The application currently uses the in-memory marketplace store for local development. Supabase is the planned production backend; the Supabase search and delete DAOs are not yet wired into application startup. For local Supabase connectivity or future integration, copy `.env.example` to `.env` in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
+
+The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 
 ---
 

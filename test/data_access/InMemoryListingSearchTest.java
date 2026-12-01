@@ -45,7 +45,8 @@ final class InMemoryListingSearchTest {
 
         assertEquals(1, created.get().getListingId());
         AtomicReference<searchListingOutputData> results = new AtomicReference<>();
-        searchListingsInteractor searchInteractor = new searchListingsInteractor(dataAccess, results::set);
+        searchListingsInteractor searchInteractor = new searchListingsInteractor(
+                dataAccess, results::set);
         searchInteractor.execute(new searchListingInputData("physics"));
 
         assertEquals(1, results.get().getListings().size());
