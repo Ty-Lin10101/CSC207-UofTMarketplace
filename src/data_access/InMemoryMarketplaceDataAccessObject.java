@@ -11,15 +11,19 @@ import use_case.signup.SignupUserDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
+import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
+import use_case.searchListings.searchListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository implements
-        CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
+        BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -56,25 +60,22 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized String getCurrentUsername() {
+    public String getCurrentUsername() {
         return currentUser == null ? null : currentUser.getUsername();
     }
 
     @Override
-    public synchronized void setCurrentUsername(String username) {
-        currentUser = username == null ? null : users.get(username);
+    public void setCurrentUsername(String username) {
+        currentUser = users.get(username);
     }
 
     @Override
-    public synchronized User getUser(String username) {
+    public User getUser(String username) {
         return users.get(username);
     }
 
     @Override
-    public synchronized User getByEmail(String email) {
-        if (email == null) {
-            return null;
-        }
+    public User getByEmail(String email) {
         for (User user : users.values()) {
             if (email.equalsIgnoreCase(user.getEmail())) {
                 return user;
@@ -84,64 +85,40 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized boolean existsByEmail(String email) {
+    public boolean existsByEmail(String email) {
         return getByEmail(email) != null;
     }
 
     @Override
-    public synchronized boolean existsByUsername(String username) {
+    public boolean existsByUsername(String username) {
         return users.containsKey(username);
     }
 
     @Override
-    public synchronized void save(User user) {
+    public void save(User user) {
         users.put(user.getUsername(), user);
     }
 
     @Override
-    public synchronized void saveUser(User user) {
+    public void saveUser(User user) {
         save(user);
     }
 
     @Override
-    public synchronized boolean updateProfile(String username, UserProfile profile) {
-        User user = users.get(username);
-        if (user == null) {
-            return false;
-        }
-        user.setProfile(profile);
-        return true;
+    public Listing getListing(int id) {
+        return findListing(id).orElse(null);
     }
 
     @Override
-    public synchronized Listing getListing(int id) {
-        return listings.get(id);
-    }
-
-    @Override
-    public synchronized ArrayList<Listing> findListingsByKeyword(String userInput) {
-        String keyword = userInput == null ? "" : userInput.trim().toLowerCase(Locale.ROOT);
+    public synchronized ArrayList<Listing> findListingsByKeyword(String keyword) {
+        String term = keyword.toLowerCase(Locale.ROOT);
         ArrayList<Listing> matches = new ArrayList<>();
-        for (Listing listing : listings.values()) {
-            if (matchesKeyword(listing, keyword)) {
-                matches.add(listing);
+        for (Listing item : listings.values()) {
+            if (item.getName().toLowerCase(Locale.ROOT).contains(term)
+                    || item.getDescription().toLowerCase(Locale.ROOT).contains(term)) {
+                matches.add(item);
             }
         }
         return matches;
-    }
-
-    private static boolean matchesKeyword(Listing listing, String keyword) {
-        if (keyword.isEmpty()) {
-            return true;
-        }
-        String name = listing.getName() == null ? "" : listing.getName().toLowerCase(Locale.ROOT);
-        String description = listing.getDescription() == null
-                ? "" : listing.getDescription().toLowerCase(Locale.ROOT);
-        for (String term : keyword.split("\\s+")) {
-            if (name.contains(term) || description.contains(term)) {
-                return true;
-            }
-        }
-        return false;
     }
 }
