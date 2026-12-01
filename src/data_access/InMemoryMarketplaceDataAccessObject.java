@@ -4,6 +4,8 @@ import Entities.Listing;
 import Entities.User;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface;
+import use_case.CurrentUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
@@ -18,7 +20,8 @@ import java.util.Optional;
 
 public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
         implements CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface,
+        ViewListingDetailsDataAccessInterface, CurrentUserDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -114,16 +117,54 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
         return findListing(id).orElse(null);
     }
 
+    public synchronized Listing getListingByID(int listingId) {
+        return listings.get(listingId);
+    }
+
     @Override
-    public synchronized ArrayList<Listing> findListingsByKeyword(String keyword) {
-        String term = keyword.toLowerCase(Locale.ROOT);
+    public synchronized ArrayList<Listing> findListingsByKeyword(String userInput) {
+        String keyword = userInput == null ? "" : userInput.trim().toLowerCase(Locale.ROOT);
         ArrayList<Listing> matches = new ArrayList<>();
-        for (Listing item : listings.values()) {
-            if (item.getName().toLowerCase(Locale.ROOT).contains(term)
-                    || item.getDescription().toLowerCase(Locale.ROOT).contains(term)) {
-                matches.add(item);
+        for (Listing listing : listings.values()) {
+            if (matchesKeyword(listing, keyword)) {
+                matches.add(listing);
             }
         }
         return matches;
+    }
+
+    private static boolean matchesKeyword(Listing listing, String keyword) {
+        if (keyword.isEmpty()) {
+            return true;
+        }
+        String name = listing.getName() == null ? "" : listing.getName().toLowerCase(Locale.ROOT);
+        String description = listing.getDescription() == null
+                ? "" : listing.getDescription().toLowerCase(Locale.ROOT);
+        for (String term : keyword.split("\\s+")) {
+            if (name.contains(term) || description.contains(term)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    public synchronized boolean deleteListingForCurrentUser(int listingId) {
+        Listing listing = listings.get(listingId);
+        if (currentUser == null || listing == null || listing.getSeller() == null
+                || !currentUser.getUsername().equals(listing.getSeller().getUsername())) {
+            return false;
+        }
+
+        listings.remove(listingId);
+        listing.getSeller().removeListing(listing);
+        for (User user : users.values()) {
+            for (Listing bookmarked : new ArrayList<>(user.getBookmarks())) {
+                if (bookmarked.getId() == listingId) {
+                    user.removeBookmark(bookmarked);
+                }
+            }
+        }
+        return true;
     }
 }
