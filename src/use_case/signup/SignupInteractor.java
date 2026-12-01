@@ -15,9 +15,9 @@ public class SignupInteractor implements SignupInputBoundary {
 
     @Override
     public void execute(SignupInputData inputData) {
-        if (inputData.getFirstName().isBlank() || inputData.getLastName().isBlank()
-                || inputData.getUsername().isEmpty() || inputData.getEmail().isEmpty()
-                || inputData.getCampus().isBlank() || "Select a campus...".equals(inputData.getCampus())) {
+        if (isBlank(inputData.getFirstName()) || isBlank(inputData.getLastName())
+                || isBlank(inputData.getUsername()) || isBlank(inputData.getEmail())
+                || isBlank(inputData.getCampus()) || "Select a campus...".equals(inputData.getCampus())) {
             signupPresenter.prepareFailView("All fields are required.");
             return;
         }
@@ -87,6 +87,10 @@ public class SignupInteractor implements SignupInputBoundary {
 
         SignupOutputData outputData = new SignupOutputData(newUser.getUsername(), newUser.getEmail());
         signupPresenter.prepareSuccessView(outputData);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private boolean isUofTEmail(String email) {
