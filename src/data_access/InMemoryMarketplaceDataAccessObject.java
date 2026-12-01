@@ -2,8 +2,13 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
+import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -12,18 +17,23 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject implements
-        CreateListingDataAccessInterface, searchListingDataAccessInterface {
-    private final User currentUser;
+public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository implements
+        CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+    private User currentUser;
+    private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
     private int nextId = 1;
 
     public InMemoryMarketplaceDataAccessObject(User currentUser) {
         this.currentUser = currentUser;
+        if (currentUser != null) {
+            save(currentUser);
+        }
     }
 
     @Override
-    public Optional<User> getCurrentUser() {
+    public synchronized Optional<User> getCurrentUser() {
         return Optional.ofNullable(currentUser);
     }
 
@@ -43,6 +53,69 @@ public final class InMemoryMarketplaceDataAccessObject implements
 
     public synchronized Optional<Listing> findListing(int listingId) {
         return Optional.ofNullable(listings.get(listingId));
+    }
+
+    @Override
+    public synchronized String getCurrentUsername() {
+        return currentUser == null ? null : currentUser.getUsername();
+    }
+
+    @Override
+    public synchronized void setCurrentUsername(String username) {
+        currentUser = username == null ? null : users.get(username);
+    }
+
+    @Override
+    public synchronized User getUser(String username) {
+        return users.get(username);
+    }
+
+    @Override
+    public synchronized User getByEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+        for (User user : users.values()) {
+            if (email.equalsIgnoreCase(user.getEmail())) {
+                return user;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public synchronized boolean existsByEmail(String email) {
+        return getByEmail(email) != null;
+    }
+
+    @Override
+    public synchronized boolean existsByUsername(String username) {
+        return users.containsKey(username);
+    }
+
+    @Override
+    public synchronized void save(User user) {
+        users.put(user.getUsername(), user);
+    }
+
+    @Override
+    public synchronized void saveUser(User user) {
+        save(user);
+    }
+
+    @Override
+    public synchronized boolean updateProfile(String username, UserProfile profile) {
+        User user = users.get(username);
+        if (user == null) {
+            return false;
+        }
+        user.setProfile(profile);
+        return true;
+    }
+
+    @Override
+    public synchronized Listing getListing(int id) {
+        return listings.get(id);
     }
 
     @Override
