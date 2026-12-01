@@ -2,7 +2,6 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
-import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface;
@@ -74,10 +73,7 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized User getByEmail(String email) {
-        if (email == null) {
-            return null;
-        }
+    public User getByEmail(String email) {
         for (User user : users.values()) {
             if (email.equalsIgnoreCase(user.getEmail())) {
                 return user;
@@ -87,29 +83,29 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized boolean existsByEmail(String email) {
+    public boolean existsByEmail(String email) {
         return getByEmail(email) != null;
     }
 
     @Override
-    public synchronized boolean existsByUsername(String username) {
+    public boolean existsByUsername(String username) {
         return users.containsKey(username);
     }
 
     @Override
-    public synchronized void save(User user) {
+    public void save(User user) {
         users.put(user.getUsername(), user);
     }
 
     @Override
-    public synchronized void saveUser(User user) {
+    public void saveUser(User user) {
         save(user);
     }
 
     @Override
-    public synchronized boolean updateProfile(String username, UserProfile profile) {
+    public synchronized boolean updateProfile(String username, Entities.UserProfile profile) {
         User user = users.get(username);
-        if (user == null) {
+        if (user == null || profile == null) {
             return false;
         }
         user.setProfile(profile);
@@ -117,8 +113,8 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized Listing getListing(int id) {
-        return listings.get(id);
+    public Listing getListing(int id) {
+        return findListing(id).orElse(null);
     }
 
     public synchronized Listing getListingByID(int listingId) {
@@ -126,12 +122,13 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized ArrayList<Listing> findListingsByKeyword(String userInput) {
-        String keyword = userInput == null ? "" : userInput.trim().toLowerCase(Locale.ROOT);
+    public synchronized ArrayList<Listing> findListingsByKeyword(String keyword) {
+        String term = keyword.toLowerCase(Locale.ROOT);
         ArrayList<Listing> matches = new ArrayList<>();
-        for (Listing listing : listings.values()) {
-            if (matchesKeyword(listing, keyword)) {
-                matches.add(listing);
+        for (Listing item : listings.values()) {
+            if (item.getName().toLowerCase(Locale.ROOT).contains(term)
+                    || item.getDescription().toLowerCase(Locale.ROOT).contains(term)) {
+                matches.add(item);
             }
         }
         return matches;

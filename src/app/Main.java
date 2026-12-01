@@ -57,7 +57,7 @@ import view.ProfileView;
 import view.PublishedListingView;
 import view.SignupView;
 import view.ViewBookmarksView;
-import view.searchListingsView;
+import view.SearchListingsView;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -162,14 +162,10 @@ public final class Main {
                 }));
             }
 
-            searchListingsView searchView = new searchListingsView(this::details);
-            searchListingsViewModel searchViewModel = new searchListingsViewModel();
-            searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
+            SearchListingsView searchView = new SearchListingsView(this::details);
             searchListingsController searchController = new searchListingsController(
-                    new searchListingsInteractor(
-                            store,
-                            searchPresenter));
-            searchView.connect(searchController, searchViewModel);
+                    new searchListingsInteractor(store, searchView::showResults));
+            searchView.connect(searchController);
             display(bar, searchView);
         }
 
