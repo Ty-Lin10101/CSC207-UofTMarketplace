@@ -2,6 +2,7 @@ package database;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -9,12 +10,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Local mock-server tests for the Supabase session and table request flow. */
-public final class SupabaseUserSessionTest {
-    private SupabaseUserSessionTest() {
-    }
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-    public static void main(String[] args) throws Exception {
+final class SupabaseUserSessionTest {
+    @Test
+    void managesSignInSignOutAndProtectedDaoRequests() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         AtomicReference<String> authRequestBody = new AtomicReference<>();
         AtomicReference<String> authApiKey = new AtomicReference<>();
@@ -54,49 +57,39 @@ public final class SupabaseUserSessionTest {
             SupabaseUserSession session = new SupabaseUserSession(projectUrl, "test-publishable-key");
 
             session.signIn(" student@utoronto.ca ", "pass\"word");
-            check(session.isSignedIn(), "Successful sign-in should establish a session.");
-            check("session-token".equals(session.accessToken().orElse(null)),
-                    "Access token was not retained.");
-            check("user-123".equals(session.userId().orElse(null)),
-                    "Nested Supabase Auth user ID was not read.");
-            check("student@utoronto.ca".equals(session.email().orElse(null)),
-                    "Authenticated email was not read.");
-            check(authRequestBody.get().contains("\"email\":\"student@utoronto.ca\"")
-                            && authRequestBody.get().contains("\"password\":\"pass\\\"word\""),
-                    "Sign-in request JSON was not correctly normalized or escaped.");
-            check("test-publishable-key".equals(authApiKey.get()),
-                    "Auth request did not include the publishable key.");
+            assertTrue(session.isSignedIn());
+            assertEquals("session-token", session.accessToken().orElseThrow());
+            assertEquals("user-123", session.userId().orElseThrow());
+            assertEquals("student@utoronto.ca", session.email().orElseThrow());
+            assertTrue(authRequestBody.get().contains("\"email\":\"student@utoronto.ca\""));
+            assertTrue(authRequestBody.get().contains("\"password\":\"pass\\\"word\""));
+            assertEquals("test-publishable-key", authApiKey.get());
 
             SupabaseRestClient restClient = new SupabaseRestClient(projectUrl, "test-publishable-key");
             SupabaseTable listings = new SupabaseTable(restClient, "listings");
             MockListingsDao dao = new MockListingsDao(listings, session);
-            check("[{\"id\":42}]".equals(dao.findListings()),
-                    "DAO did not return the mock PostgREST response.");
-            check("Bearer session-token".equals(restAuthorization.get()),
-                    "Session token was not forwarded through the DAO, table, and REST client.");
-            check("test-publishable-key".equals(restApiKey.get()),
-                    "PostgREST request did not include the publishable key.");
+            assertEquals("[{\"id\":42}]", dao.findListings());
+            assertEquals("Bearer session-token", restAuthorization.get());
+            assertEquals("test-publishable-key", restApiKey.get());
 
             session.signOut();
-            check(!session.isSignedIn() && session.accessToken().isEmpty()
-                            && session.userId().isEmpty() && session.email().isEmpty(),
-                    "Sign-out should clear the local session.");
-            check("Bearer session-token".equals(logoutAuthorization.get()),
-                    "Sign-out request did not include the session bearer token.");
-            expectSignedOut(dao);
+            assertFalse(session.isSignedIn());
+            assertTrue(session.accessToken().isEmpty());
+            assertTrue(session.userId().isEmpty());
+            assertTrue(session.email().isEmpty());
+            assertEquals("Bearer session-token", logoutAuthorization.get());
+            assertThrows(IllegalStateException.class, dao::findListings);
 
             loginStatus.set(400);
-            expectIOException(() -> session.signIn("student@utoronto.ca", "incorrect"));
-            check(!session.isSignedIn(), "Rejected sign-in should not establish a session.");
+            assertThrows(IOException.class, () -> session.signIn("student@utoronto.ca", "incorrect"));
+            assertFalse(session.isSignedIn());
 
             loginStatus.set(200);
             session.signIn("student@utoronto.ca", "correct");
             logoutStatus.set(500);
-            expectIOException(session::signOut);
-            check(!session.isSignedIn() && session.accessToken().isEmpty(),
-                    "Local session should be cleared even when remote logout fails.");
-
-            System.out.println("Supabase user session mock tests passed.");
+            assertThrows(IOException.class, session::signOut);
+            assertFalse(session.isSignedIn());
+            assertTrue(session.accessToken().isEmpty());
         }
         finally {
             server.stop(0);
@@ -113,37 +106,6 @@ public final class SupabaseUserSessionTest {
         exchange.sendResponseHeaders(status, bytes.length);
         exchange.getResponseBody().write(bytes);
         exchange.close();
-    }
-
-    private static void expectSignedOut(MockListingsDao dao) throws Exception {
-        try {
-            dao.findListings();
-        }
-        catch (IllegalStateException expected) {
-            return;
-        }
-        throw new AssertionError("A protected DAO operation should fail after sign-out.");
-    }
-
-    private static void expectIOException(TestAction action) throws Exception {
-        try {
-            action.run();
-        }
-        catch (IOException expected) {
-            return;
-        }
-        throw new AssertionError("Expected the failed Auth request to raise IOException.");
-    }
-
-    private static void check(boolean passed, String message) {
-        if (!passed) {
-            throw new AssertionError(message);
-        }
-    }
-
-    @FunctionalInterface
-    private interface TestAction {
-        void run() throws Exception;
     }
 
     private static final class MockListingsDao {
