@@ -5,6 +5,7 @@ import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
+import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -14,6 +15,9 @@ import interface_adapter.bookmark_listing.BookmarkListingViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.deleteListing.DeleteListingController;
+import interface_adapter.deleteListing.DeleteListingPresenter;
+import interface_adapter.deleteListing.DeleteListingViewModel;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.listing_drafts.ListingDraftController;
@@ -37,6 +41,7 @@ import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.deleteListing.DeleteListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInteractor;
@@ -99,7 +104,7 @@ public final class Main {
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
-                    store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
+                    store, new ListingDraftPresenter(draftModel)));
 
             Listing textbook = new Listing();
             textbook.setName("CSC207 textbook");
@@ -161,14 +166,17 @@ public final class Main {
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(
-                    new searchListingsInteractor(store, searchPresenter));
+                    new searchListingsInteractor(
+                            store,
+                            searchPresenter));
             searchView.connect(searchController, searchViewModel);
             display(bar, searchView);
         }
 
         private void login(Runnable afterLogin) {
             LoginViewModel model = new LoginViewModel();
-            LoginController controller = new LoginController(new LoginInteractor(store, new LoginPresenter(model)));
+            LoginController controller = new LoginController(
+                    new LoginInteractor(store, new LoginPresenter(model)));
             LoginView view = new LoginView(model, controller);
             model.addPropertyChangeListener(event -> {
                 if (model.getState().getErrorMessage() == null) {
@@ -181,7 +189,8 @@ public final class Main {
         private void signup() {
             SignupViewModel model = new SignupViewModel();
             SignupPresenter presenter = new SignupPresenter(model, new LoginViewModel());
-            SignupView view = new SignupView(model, new SignupController(new SignupInteractor(store, presenter)));
+            SignupView view = new SignupView(model, new SignupController(
+                    new SignupInteractor(store, presenter)));
             model.addPropertyChangeListener(event -> {
                 if (model.getState().getErrorMessage() == null) {
                     showHome();
@@ -217,7 +226,7 @@ public final class Main {
         private void details(int id) {
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
             new ViewListingDetailsController(new ViewListingDetailsInteractor(
-                    new ViewListingDetailsPresenter(model), store::getListing)).execute(id);
+                    new ViewListingDetailsPresenter(model), store)).execute(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
                 error.add(new JLabel(model.getErrorMessage()));
@@ -227,18 +236,39 @@ public final class Main {
 
             PublishedListingView item = new PublishedListingView(this::showHome);
             item.setListing(model);
-            Listing listing = store.getListing(id);
-            JPanel actions = new JPanel();
-            actions.add(button("Seller profile", () -> profile(listing.getSeller().getUsername())));
+            Listing listing = store.getListingByID(id);
+            if (listing == null) {
+                JPanel error = new JPanel();
+                error.add(new JLabel("This listing is no longer available."));
+                display(backBar(), error);
+                return;
+            }
+            JPanel navigation = new JPanel();
+            navigation.add(button("Seller profile", () -> profile(listing.getSeller().getUsername())));
             if (store.getCurrentUser().isPresent()) {
                 BookmarkListingViewModel bookmark = new BookmarkListingViewModel();
                 bookmark.setBookmarked(store.getCurrentUser().get().getBookmarks().contains(listing));
                 BookmarkListingController toggle = new BookmarkListingController(new BookmarkListingInteractor(
                         store, new BookmarkListingPresenter(bookmark)));
-                actions.add(new view.BookmarkListingView(id, toggle, bookmark));
-                actions.add(button("My bookmarks", this::bookmarks));
+                navigation.add(new view.BookmarkListingView(id, toggle, bookmark));
+                navigation.add(button("My bookmarks", this::bookmarks));
             } else {
-                actions.add(button("Log in to bookmark", () -> login(() -> details(id))));
+                navigation.add(button("Log in to bookmark", () -> login(() -> details(id))));
+            }
+            JPanel actions = new JPanel(new BorderLayout());
+            actions.add(navigation, BorderLayout.WEST);
+            if (store.getCurrentUser().isPresent()
+                    && listing.getSeller() != null
+                    && store.getCurrentUser().get().getUsername()
+                    .equals(listing.getSeller().getUsername())) {
+                DeleteListingViewModel deleteModel = new DeleteListingViewModel();
+                DeleteListingController deleteController = new DeleteListingController(new DeleteListingInteractor(
+                        new InMemoryDeleteListingDataAccessObject(store), store,
+                        new DeleteListingPresenter(deleteModel)));
+                actions.add(new view.deleteListingView(id, deleteController, deleteModel, () -> {
+                    images.discardImages(listing.getImageGallery());
+                    showHome();
+                }), BorderLayout.EAST);
             }
             display(actions, item);
         }
