@@ -325,7 +325,8 @@ public final class Main {
             } else {
                 actions.add(button("Log in to bookmark", () -> login(() -> details(id, false))));
             }
-            display(actions, item);
+            item.setActions(actions);
+            display(null, item);
         }
 
         private void bookmarks() {
