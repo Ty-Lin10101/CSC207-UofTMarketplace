@@ -6,6 +6,7 @@ import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
@@ -23,7 +24,7 @@ import java.util.Optional;
 
 public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
         BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface {
+        searchListingDataAccessInterface, LogoutUserDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();

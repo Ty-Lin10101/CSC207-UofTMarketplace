@@ -2,9 +2,8 @@ package app;
 
 import Entities.Listing;
 import Entities.User;
-import data_access.InMemoryMarketplaceDataAccessObject;
-import data_access.LocalImageUploadGateway;
-import data_access.LocalListingDraftStore;
+import data_access.*;
+import database.SupabaseUserSession;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -22,6 +21,8 @@ import interface_adapter.listing_drafts.ListingDraftViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.searchListings.searchListingsController;
 import interface_adapter.searchListings.searchListingsPresenter;
 import interface_adapter.searchListings.searchListingsViewModel;
@@ -41,8 +42,12 @@ import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInteractor;
 import use_case.login.LoginInteractor;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.logout.LogoutInteractor;
+import use_case.logout.LogoutUserDataAccessInterface;
 import use_case.searchListings.searchListingsInteractor;
 import use_case.signup.SignupInteractor;
+import use_case.signup.SignupUserDataAccessInterface;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
 import use_case.view_profile.ViewProfileInteractor;
 import view.CreateListingView;
@@ -83,7 +88,11 @@ public final class Main {
     }
 
     static final class Marketplace extends JPanel {
-        private final InMemoryMarketplaceDataAccessObject store;
+        private final InMemoryMarketplaceDataAccessObject store; // we need to change this no?
+        private final SignupUserDataAccessInterface signupDao;
+        private final LoginUserDataAccessInterface loginDao;
+        private final LogoutUserDataAccessInterface logoutDao;
+        private final SupabaseUserSession session;
         private final LocalImageUploadGateway images = new LocalImageUploadGateway(
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
@@ -98,6 +107,11 @@ public final class Main {
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
+            this.session = new SupabaseUserSession();
+            this.signupDao = new SignupDataAccessObject(supabase, session);
+            this.loginDao = new LoginDataAccessObject(supabase, session);
+            this.logoutDao = new LogoutDataAccessObject(session);
+
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
                     store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
 
@@ -146,13 +160,15 @@ public final class Main {
                 bar.add(button("Sign up", this::signup));
                 bar.add(button("Log in", () -> login(this::showHome)));
             } else {
+                LogoutController logoutController = new LogoutController(
+                    new LogoutInteractor(store, new LogoutPresenter(new LoginViewModel())));
                 bar.add(new JLabel("Signed in as " + store.getCurrentUsername()));
                 bar.add(button("Create Listing", () -> createListing(null)));
                 bar.add(button("My Drafts", this::showDrafts));
                 bar.add(button("My bookmarks", this::bookmarks));
                 bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
                 bar.add(button("Log out", () -> {
-                    store.setCurrentUsername(null);
+                    logoutController.execute(store.getCurrentUsername());
                     showHome();
                 }));
             }
