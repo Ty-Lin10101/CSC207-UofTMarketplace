@@ -278,21 +278,10 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **Documentation:** [https://supabase.com/docs](https://supabase.com/docs)
 
-**How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` to call Supabase's PostgREST API. It supports table reads and PostgreSQL RPC functions without adding an SDK or JDBC driver.
+**How it is used in the program:** Sign up / log in, storing users and listings (PostgreSQL), and storing listing data.
 
-**Status:** REST client supports table reads and writes; marketplace data access is not yet wired to it.
+**Status:** Not called yet
 
-Supabase connectivity is checked during application startup. Keep project-specific configuration in a local, untracked file; do not add real credentials to documentation or source control. Marketplace data access is not yet wired to Supabase.
-
-For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
-
-```java
-SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
-SupabaseTable listings = new SupabaseTable(client, "listings");
-String rows = listings.select(
-        Map.of("select", "id,title,price", "category", "eq.Books"),
-        null);
-```
 
 ### **API Name:** Imgur
 
@@ -336,8 +325,6 @@ In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The mark
 5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes.
 
 Accounts, listings, and bookmarks are shared across screens and accounts for one app run. Restarting resets the demo. Photo uploads use local temporary storage. This flow runs offline.
-
-For local Supabase startup connectivity, create a `.env` file in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
 
 ---
 

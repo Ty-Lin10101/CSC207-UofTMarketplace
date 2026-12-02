@@ -2,21 +2,25 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
+import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.searchListings.searchListingDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
+import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
+import use_case.searchListings.searchListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository implements
-        CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface {
+public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
+        BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -30,7 +34,7 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized Optional<User> getCurrentUser() {
+    public Optional<User> getCurrentUser() {
         return Optional.ofNullable(currentUser);
     }
 
@@ -95,6 +99,16 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     @Override
     public void saveUser(User user) {
         save(user);
+    }
+
+    @Override
+    public synchronized boolean updateProfile(String username, UserProfile profile) {
+        User user = users.get(username);
+        if (user == null) {
+            return false;
+        }
+        user.setProfile(profile);
+        return true;
     }
 
     @Override

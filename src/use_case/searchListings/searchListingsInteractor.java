@@ -20,12 +20,15 @@ public class searchListingsInteractor implements searchListingInputBoundary {
         String keyword = inputData.getUserInput() == null ? "" : inputData.getUserInput().trim();
         ArrayList<Listing> activeListings = new ArrayList<>();
 
-        ArrayList<Listing> matchingListings = listingDataAccess.findListingsByKeyword(keyword);
-        for (Listing listing : matchingListings) {
-            if (listing.getStatus() == Listing.Status.Active
-                    && matchesFilters(listing, inputData.getFilters())
-                    && !activeListings.contains(listing)) {
-                activeListings.add(listing);
+        String[] keywords = keyword.isEmpty() ? new String[]{""} : keyword.split("\\s+");
+        for (String searchTerm : keywords) {
+            ArrayList<Listing> matchingListings = listingDataAccess.findListingsByKeyword(searchTerm);
+            for (Listing listing : matchingListings) {
+                if (listing.getStatus() == Listing.Status.Active
+                        && matchesFilters(listing, inputData.getFilters())
+                        && !activeListings.contains(listing)) {
+                    activeListings.add(listing);
+                }
             }
         }
 
