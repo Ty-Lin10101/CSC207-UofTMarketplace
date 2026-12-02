@@ -3,6 +3,7 @@ package use_case.view_profile;
 import Entities.Listing;
 import Entities.User;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +16,8 @@ import java.util.List;
 public class ViewProfileInteractor implements ViewProfileInputBoundary {
     /** Extension 2a: the account no longer exists. */
     public static final String USER_UNAVAILABLE = "This user is no longer available";
+    /** Shown when the database can't be reached. */
+    public static final String LOAD_FAILED = "Unable to load profile. Please try again.";
 
     private final ViewProfileDataAccessInterface dataAccess;
     private final ViewProfileOutputBoundary presenter;
@@ -42,7 +45,13 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
         }
         User user = null;
         if (username != null && !username.isBlank()) {
-            user = dataAccess.getUser(username);
+            try {
+                user = dataAccess.getUser(username);
+            }
+            catch (IOException exception) {
+                presenter.prepareFailView(LOAD_FAILED);
+                return;
+            }
         }
         if (user == null) {
             presenter.prepareFailView(USER_UNAVAILABLE);

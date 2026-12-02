@@ -8,6 +8,8 @@ import data_access.LocalListingDraftStore;
 import data_access.LoginDataAccessObject;
 import data_access.LogoutDataAccessObject;
 import data_access.SignupDataAccessObject;
+import data_access.edit_profile.EditProfileDataAccessObject;
+import data_access.view_profile.ViewProfileDataAccessObject;
 import database.SupabaseRestClient;
 import database.SupabaseUserSession;
 import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
@@ -106,6 +108,7 @@ public final class Main {
 
     static final class Marketplace extends JPanel {
         private final InMemoryMarketplaceDataAccessObject store;
+        private final SupabaseRestClient supabase;
         private final SupabaseUserSession supabaseSession;
         private final LoginDataAccessObject loginDataAccess;
         private final SignupDataAccessObject signupDataAccess;
@@ -121,7 +124,7 @@ public final class Main {
 
         Marketplace(Path draftDirectory) {
             super(new BorderLayout(6, 8));
-            SupabaseRestClient supabase = SupabaseRestClient.fromEnvironment();
+            supabase = SupabaseRestClient.fromEnvironment();
             supabaseSession = supabase.createUserSession();
             loginDataAccess = new LoginDataAccessObject(supabase, supabaseSession);
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
@@ -316,9 +319,11 @@ public final class Main {
         private void profile(String username) {
             ProfileViewModel model = new ProfileViewModel();
             ViewProfileController viewController = new ViewProfileController(
-                    new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
+                    new ViewProfileInteractor(new ViewProfileDataAccessObject(supabase, supabaseSession),
+                            new ViewProfilePresenter(model)));
             EditProfileController editController = new EditProfileController(
-                    new EditProfileInteractor(store, new EditProfilePresenter(model)));
+                    new EditProfileInteractor(new EditProfileDataAccessObject(supabase, supabaseSession),
+                            new EditProfilePresenter(model)));
             ProfileView view = new ProfileView(model, viewController, editController);
             viewController.execute(username);
             display(backBar(), view);

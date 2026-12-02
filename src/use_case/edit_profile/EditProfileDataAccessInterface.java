@@ -16,8 +16,9 @@ public interface EditProfileDataAccessInterface {
      *
      * @param username the username
      * @return the user, or null if the account doesn't exist
+     * @throws IOException if the database can't be reached
      */
-    User getUser(String username);
+    User getUser(String username) throws IOException;
 
     /**
      * Returns the signed-in username.
