@@ -3,6 +3,7 @@ package data_access;
 import Entities.User;
 import database.SupabaseTable;
 import database.SupabaseTableOperations;
+import database.SupabaseUserSession;
 import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.IOException;
@@ -11,9 +12,9 @@ import java.util.Map;
 
 public class SignupDataAccessObject implements SignupUserDataAccessInterface {
     private final SupabaseTable usersTable;
-    private final SupabaseSession session;
+    private final SupabaseUserSession session;
 
-    public SignupDataAccessObject(SupabaseTableOperations operations, SupabaseSession session) {
+    public SignupDataAccessObject(SupabaseTableOperations operations, SupabaseUserSession session) {
         this.usersTable = new SupabaseTable(operations, "users");
         this.session = session;
     }

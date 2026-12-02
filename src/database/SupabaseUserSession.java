@@ -1,5 +1,7 @@
 package database;
 
+import Entities.User;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -23,6 +25,8 @@ public final class SupabaseUserSession {
     private String accessToken;
     private String userId;
     private String email;
+    private User currentUser;
+    private String currentUsername;
 
     public SupabaseUserSession(String projectUrl, String publishableKey) {
         this(projectUrl, publishableKey, HttpClient.newBuilder()
@@ -155,11 +159,35 @@ public final class SupabaseUserSession {
             throw new IOException("Supabase Auth returned HTTP " + response.statusCode() + ".");
         }
     }
+    public synchronized String getAccessToken() {
+        return accessToken;
+    }
+    public User getCurrentUser() {
+        return currentUser;
+    }
 
-    private void clear() {
+    public synchronized void setCurrentUser(User currentUser) {
+        this.currentUser = currentUser;
+        this.currentUsername = currentUser != null ? currentUser.getUsername() : null;
+
+    }
+    public synchronized String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    public synchronized void setCurrentUsername(String currentUsername) {
+        this.currentUsername = currentUsername;
+        if (currentUsername == null) {
+            this.currentUser = null;
+        }
+    }
+
+    public synchronized void clear() {
         accessToken = null;
         userId = null;
         email = null;
+        currentUser = null;
+        currentUsername = null;
     }
 
     private static String readStringField(String json, String field) {
