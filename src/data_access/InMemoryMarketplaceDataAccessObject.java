@@ -2,7 +2,7 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
-import Entities.UserProfile;
+import use_case.CurrentUserDataAccessInterface;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
@@ -18,7 +18,8 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
-        implements CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        implements CurrentUserDataAccessInterface, CreateListingDataAccessInterface,
+        SignupUserDataAccessInterface, LoginUserDataAccessInterface,
         searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
@@ -68,16 +69,6 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     @Override
     public synchronized User getUser(String username) {
         return users.get(username);
-    }
-
-    @Override
-    public synchronized boolean updateProfile(String username, UserProfile profile) {
-        User user = users.get(username);
-        if (user == null) {
-            return false;
-        }
-        user.setProfile(profile);
-        return true;
     }
 
     public User getByEmail(String email) {
