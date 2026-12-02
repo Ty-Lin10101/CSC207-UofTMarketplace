@@ -22,7 +22,15 @@ public class LoginDataAccessObject implements LoginUserDataAccessInterface {
 
     @Override
     public User authenticate(String email, String password) throws IOException {
-        session.signIn(email, password);
+        try {
+            session.signIn(email, password);
+        }
+        catch (SupabaseUserSession.AuthResponseException exception) {
+            if (exception.getStatusCode() == 400 || exception.getStatusCode() == 401) {
+                return null;
+            }
+            throw exception;
+        }
         try {
             String userId = session.userId()
                     .orElseThrow(() -> new IOException("Supabase Auth returned no user ID."));

@@ -1,5 +1,6 @@
 package database;
 
+import data_access.LoginDataAccessObject;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -110,6 +112,9 @@ final class SupabaseUserSessionTest {
             loginStatus.set(400);
             assertThrows(IOException.class, () -> session.signIn("student@utoronto.ca", "incorrect"));
             assertFalse(session.isSignedIn());
+            LoginDataAccessObject loginDataAccess =
+                    new LoginDataAccessObject(new SupabaseRestClient(projectUrl, "test-publishable-key"), session);
+            assertNull(loginDataAccess.authenticate("student@utoronto.ca", "incorrect"));
 
             loginStatus.set(200);
             session.signIn("student@utoronto.ca", "correct");

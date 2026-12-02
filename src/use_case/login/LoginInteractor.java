@@ -38,7 +38,7 @@ public class LoginInteractor implements LoginInputBoundary {
             return;
         }
         if (user == null) {
-            loginPresenter.prepareFailView("Incorrect email or password");
+            loginPresenter.prepareFailView("Incorrect email or password. Please check your credentials and try again.");
             return;
         }
 

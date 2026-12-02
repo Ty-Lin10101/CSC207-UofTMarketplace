@@ -192,9 +192,23 @@ public final class SupabaseUserSession {
 
     private static void requireSuccess(HttpResponse<String> response) throws IOException {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IOException("Supabase Auth returned HTTP " + response.statusCode() + ".");
+            throw new AuthResponseException(response.statusCode());
         }
     }
+
+    public static final class AuthResponseException extends IOException {
+        private final int statusCode;
+
+        private AuthResponseException(int statusCode) {
+            super("Supabase Auth returned HTTP " + statusCode + ".");
+            this.statusCode = statusCode;
+        }
+
+        public int getStatusCode() {
+            return statusCode;
+        }
+    }
+
     public synchronized String getAccessToken() {
         return accessToken;
     }
