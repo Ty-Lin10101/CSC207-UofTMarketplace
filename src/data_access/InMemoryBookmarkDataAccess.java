@@ -2,11 +2,10 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.List;
 
-public class InMemoryBookmarkDataAccess implements BookmarkListingDataAccessInterface {
+public class InMemoryBookmarkDataAccess extends UserBookmarkRepository {
     private User currentUser;
     private final List<Listing> listings = new ArrayList<>();
 

@@ -4,6 +4,8 @@ import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
+import data_access.LocalListingDraftStore;
+import data_access.MarketplaceProfiles;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -15,10 +17,15 @@ import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
+import interface_adapter.listing_drafts.ListingDraftController;
+import interface_adapter.listing_drafts.ListingDraftPresenter;
+import interface_adapter.listing_drafts.ListingDraftViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.searchListings.searchListingsController;
+import interface_adapter.searchListings.searchListingsPresenter;
+import interface_adapter.searchListings.searchListingsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
@@ -32,14 +39,27 @@ import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
+import use_case.listing_drafts.ListingDraft;
+import use_case.listing_drafts.ListingDraftInteractor;
 import use_case.login.LoginInteractor;
 import use_case.searchListings.searchListingsInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
 import use_case.view_profile.ViewProfileInteractor;
-import view.*;
+import view.CreateListingView;
+import view.ListingDraftsView;
+import view.LoginView;
+import view.ProfileView;
+import view.PublishedListingView;
+import view.SignupView;
+import view.ViewBookmarksView;
+import view.SearchListingsView;
 
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.IOException;
@@ -48,7 +68,8 @@ import java.util.List;
 import java.util.UUID;
 
 public final class Main {
-    private Main() { }
+    private Main() {
+    }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -64,14 +85,25 @@ public final class Main {
 
     static final class Marketplace extends JPanel {
         private final InMemoryMarketplaceDataAccessObject store;
+        private final MarketplaceProfiles profiles;
         private final LocalImageUploadGateway images = new LocalImageUploadGateway(
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
+        private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
+        private final ListingDraftController drafts;
 
         Marketplace() {
+            this(Path.of(System.getProperty("user.home"), ".uoft-marketplace", "demo-drafts"));
+        }
+
+        Marketplace(Path draftDirectory) {
             super(new BorderLayout(6, 8));
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
+            profiles = new MarketplaceProfiles(store);
+            drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
+                    store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
+
             Listing textbook = new Listing();
             textbook.setName("CSC207 textbook");
             textbook.setDescription("Used course textbook with clean pages.");
@@ -82,8 +114,8 @@ public final class Main {
             textbook.setSeller(seller);
             try {
                 store.saveListing(textbook);
-            } catch (IOException error) {
-                throw new IllegalStateException("Could not load the demo listing", error);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Could not load the demo listing.", exception);
             }
             store.setCurrentUsername(null);
             showHome();
@@ -118,7 +150,8 @@ public final class Main {
                 bar.add(button("Log in", () -> login(this::showHome)));
             } else {
                 bar.add(new JLabel("Signed in as " + store.getCurrentUsername()));
-                bar.add(button("Create Listing", this::createListing));
+                bar.add(button("Create Listing", () -> createListing(null)));
+                bar.add(button("My Drafts", this::showDrafts));
                 bar.add(button("My bookmarks", this::bookmarks));
                 bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
                 bar.add(button("Log out", () -> {
@@ -126,9 +159,14 @@ public final class Main {
                     showHome();
                 }));
             }
-            SearchListingsView search = new SearchListingsView(this::details);
-            search.connect(new searchListingsController(new searchListingsInteractor(store, search::showResults)));
-            display(bar, search);
+
+            SearchListingsView searchView = new SearchListingsView(this::details);
+            searchListingsViewModel searchViewModel = new searchListingsViewModel();
+            searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
+            searchListingsController searchController = new searchListingsController(
+                    new searchListingsInteractor(store, searchPresenter));
+            searchView.connect(searchController, searchViewModel);
+            display(bar, searchView);
         }
 
         private void login(Runnable afterLogin) {
@@ -155,12 +193,28 @@ public final class Main {
             display(backBar(), view);
         }
 
-        private void createListing() {
+        private void showDrafts() {
+            drafts.list();
+            display(null, new ListingDraftsView(draftModel, this::createListing,
+                    id -> drafts.publish(id, store, images), this::showHome));
+        }
+
+        private void createListing(ListingDraft draft) {
             CreateListingViewModel model = new CreateListingViewModel();
             CreateListingController controller = new CreateListingController(new CreateListingInteractor(
                     store, images, new CreateListingPresenter(model)));
-            display(null, new CreateListingView(controller, model, this::showHome,
-                    result -> details(result.getListingId())));
+            CreateListingView view = new CreateListingView(controller, model,
+                    draft == null ? this::showHome : this::showDrafts,
+                    result -> details(result.getListingId()));
+            view.enableDraftSaving(draft, form -> {
+                UUID id = draft == null ? null : draft.getId();
+                if (drafts.save(id, form) != null) {
+                    showDrafts();
+                } else {
+                    view.showDraftError(draftModel.getMessage());
+                }
+            });
+            display(null, view);
         }
 
         private void details(int id) {
@@ -173,6 +227,7 @@ public final class Main {
                 display(backBar(), error);
                 return;
             }
+
             PublishedListingView item = new PublishedListingView(this::showHome);
             item.setListing(model);
             Listing listing = store.getListing(id);
@@ -183,7 +238,7 @@ public final class Main {
                 bookmark.setBookmarked(store.getCurrentUser().get().getBookmarks().contains(listing));
                 BookmarkListingController toggle = new BookmarkListingController(new BookmarkListingInteractor(
                         store, new BookmarkListingPresenter(bookmark)));
-                actions.add(new BookmarkListingView(id, toggle, bookmark));
+                actions.add(new view.BookmarkListingView(id, toggle, bookmark));
                 actions.add(button("My bookmarks", this::bookmarks));
             } else {
                 actions.add(button("Log in to bookmark", () -> login(() -> details(id))));
@@ -202,9 +257,9 @@ public final class Main {
         private void profile(String username) {
             ProfileViewModel model = new ProfileViewModel();
             ViewProfileController viewController = new ViewProfileController(
-                    new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
+                    new ViewProfileInteractor(profiles, new ViewProfilePresenter(model)));
             EditProfileController editController = new EditProfileController(
-                    new EditProfileInteractor(store, new EditProfilePresenter(model)));
+                    new EditProfileInteractor(profiles, new EditProfilePresenter(model)));
             ProfileView view = new ProfileView(model, viewController, editController);
             viewController.execute(username);
             display(backBar(), view);
