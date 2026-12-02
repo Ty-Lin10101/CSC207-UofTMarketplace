@@ -317,7 +317,7 @@ public final class Main {
                             bookmarkData, new BookmarkListingPresenter(bookmark)));
                     actions.add(new view.BookmarkListingView(id, toggle, bookmark));
                 } catch (IOException exception) {
-                    actions.add(new JLabel("Could not load bookmark status. Reopen the listing to retry."));
+                    actions.add(new JLabel("Could not load bookmark status."));
                 }
                 actions.add(button("My bookmarks", this::bookmarks));
             } else {
