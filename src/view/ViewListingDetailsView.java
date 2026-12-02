@@ -16,6 +16,8 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Image;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.util.List;
 
 public final class ViewListingDetailsView extends JPanel {
@@ -81,7 +83,16 @@ public final class ViewListingDetailsView extends JPanel {
             return;
         }
 
-        ImageIcon image = new ImageIcon(photos.get(index));
+        String photo = photos.get(index);
+        ImageIcon image;
+        try {
+            // Supabase rows hold web URLs; demo listings hold local file paths.
+            image = photo.startsWith("http") ? new ImageIcon(URI.create(photo).toURL()) : new ImageIcon(photo);
+        }
+        catch (IllegalArgumentException | MalformedURLException exception) {
+            photoPreview.setText("Photo unavailable");
+            return;
+        }
         if (image.getIconWidth() <= 0 || image.getIconHeight() <= 0) {
             photoPreview.setText("Photo unavailable");
             return;
