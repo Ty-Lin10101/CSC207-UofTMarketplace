@@ -296,8 +296,10 @@ public final class Main {
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
             use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface detailsData =
                     localDemo ? store::getListing : listingDetailsDao;
-            new ViewListingDetailsController(new ViewListingDetailsInteractor(
-                    new ViewListingDetailsPresenter(model), detailsData)).execute(id);
+            ViewListingDetailsController controller = new ViewListingDetailsController(
+                    new ViewListingDetailsInteractor(new ViewListingDetailsPresenter(model), detailsData));
+            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::showHome);
+            item.load(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
                 error.add(new JLabel(model.getErrorMessage()));
@@ -305,8 +307,6 @@ public final class Main {
                 return;
             }
 
-            ViewListingDetailsView item = new ViewListingDetailsView(this::showHome);
-            item.setListing(model);
             JPanel actions = new JPanel();
             actions.add(button("Seller profile", () -> profile(model.getSellerUsername())));
             if (localDemo) {

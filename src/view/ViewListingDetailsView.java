@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
 
 import javax.swing.BorderFactory;
@@ -25,13 +26,15 @@ import java.awt.Image;
 import java.awt.LayoutManager;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.awt.RenderingHints;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.List;
 
 /** Listing page styled after the detail screen in uoft-marketplace-prototype.html. */
-public final class ViewListingDetailsView extends JPanel {
+public final class ViewListingDetailsView extends JPanel implements PropertyChangeListener {
     private static final long serialVersionUID = 1L;
     private static final int PHOTO_WIDTH = 360;
     private static final int PHOTO_HEIGHT = 250;
@@ -62,10 +65,16 @@ public final class ViewListingDetailsView extends JPanel {
     private final JLabel sellerRating = new JLabel();
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private final JPanel thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final ViewListingDetailsViewModel viewModel;
+    private final ViewListingDetailsController controller;
     private List<String> photos = List.of();
 
-    public ViewListingDetailsView(Runnable showHome) {
+    public ViewListingDetailsView(ViewListingDetailsViewModel viewModel,
+                                  ViewListingDetailsController controller, Runnable showHome) {
         super(new BorderLayout(0, 18));
+        this.viewModel = viewModel;
+        this.controller = controller;
+        viewModel.addPropertyChangeListener(this);
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
 
@@ -87,7 +96,19 @@ public final class ViewListingDetailsView extends JPanel {
         add(detail, BorderLayout.CENTER);
     }
 
-    public void setListing(ViewListingDetailsViewModel listing) {
+    /** Asks the controller for the listing; the page updates when the view model changes. */
+    public void load(int listingId) {
+        controller.execute(listingId);
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent event) {
+        if (viewModel.getErrorMessage() == null) {
+            showListing(viewModel);
+        }
+    }
+
+    private void showListing(ViewListingDetailsViewModel listing) {
         setStatus(listing.getStatusText());
         category.setText(String.join(", ", listing.getCategories()));
         title.setText(listing.getTitle());
