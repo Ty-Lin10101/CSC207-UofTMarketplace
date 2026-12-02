@@ -1,19 +1,16 @@
 package data_access;
 
-import Entities.Listing;
 import Entities.User;
-import profile.entity.ProfileDetails;
-import profile.entity.ProfileListing;
-import profile.entity.PublicProfile;
-import profile.use_case.ProfileReader;
-import profile.use_case.ProfileWriter;
+import Entities.UserProfile;
+import use_case.edit_profile.EditProfileDataAccessInterface;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.io.IOException;
 
-/** Presents the marketplace accounts and their actual listings to the profile use cases. */
-public final class MarketplaceProfiles implements ProfileReader, ProfileWriter {
+/**
+ * Presents the marketplace accounts to the View Profile and Edit Profile use cases.
+ */
+public final class MarketplaceProfiles implements ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
     private final InMemoryMarketplaceDataAccessObject store;
 
     public MarketplaceProfiles(InMemoryMarketplaceDataAccessObject store) {
@@ -21,33 +18,29 @@ public final class MarketplaceProfiles implements ProfileReader, ProfileWriter {
     }
 
     @Override
-    public Optional<PublicProfile> findById(String username) {
-        User user = store.getUser(username);
-        if (user == null) {
-            return Optional.empty();
-        }
-        List<ProfileListing> items = new ArrayList<>();
-        for (Listing item : user.getListings()) {
-            items.add(new ProfileListing(String.valueOf(item.getId()), item.getName(), item.getPrice(),
-                    item.getStatus() == Listing.Status.Active));
-        }
-        String name = (user.getFirstName() + " " + user.getLastName()).trim();
-        ProfileDetails details = new ProfileDetails(name, user.getProfileImage(), user.getBio(), user.getCampus());
-        return Optional.of(new PublicProfile(username, details, user.getUserRating(), items));
+    public String getCurrentUsername() {
+        return store.getCurrentUsername();
     }
 
     @Override
-    public Optional<PublicProfile> updateDetails(String username, ProfileDetails details) {
-        User user = store.getUser(username);
-        if (user == null || !username.equals(store.getCurrentUsername())) {
-            return Optional.empty();
+    public User getUser(String username) {
+        if (username == null) {
+            return null;
         }
-        String[] names = details.displayName.split(" ", 2);
-        user.setFirstName(names[0]);
-        user.setLastName(names.length == 2 ? names[1] : "");
-        user.setProfileImage(details.picture);
-        user.setBio(details.bio);
-        user.setCampus(details.campus);
-        return findById(username);
+        return store.getUser(username);
+    }
+
+    @Override
+    public boolean updateProfile(String username, UserProfile updated) throws IOException {
+        User user = store.getUser(username);
+        if (user == null || updated == null || !username.equals(store.getCurrentUsername())) {
+            return false;
+        }
+        user.setFirstName(updated.getFirstName());
+        user.setLastName(updated.getLastName());
+        user.setProfileImage(updated.getProfileImage());
+        user.setBio(updated.getBio());
+        user.setCampus(updated.getCampus());
+        return true;
     }
 }
