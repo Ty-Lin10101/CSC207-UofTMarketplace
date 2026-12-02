@@ -2,6 +2,8 @@ package use_case.signup;
 
 import Entities.User;
 
+import java.io.IOException;
+
 public class SignupInteractor implements SignupInputBoundary {
     private final SignupUserDataAccessInterface userDataAccess;
     private final SignupOutputBoundary signupPresenter;
@@ -15,9 +17,9 @@ public class SignupInteractor implements SignupInputBoundary {
 
     @Override
     public void execute(SignupInputData inputData) {
-        if (inputData.getFirstName().isBlank() || inputData.getLastName().isBlank()
-                || inputData.getUsername().isEmpty() || inputData.getEmail().isEmpty()
-                || inputData.getCampus().isBlank() || "Select a campus...".equals(inputData.getCampus())) {
+        if (isBlank(inputData.getFirstName()) || isBlank(inputData.getLastName())
+                || isBlank(inputData.getUsername()) || isBlank(inputData.getEmail())
+                || isBlank(inputData.getCampus()) || "Select a campus...".equals(inputData.getCampus())) {
             signupPresenter.prepareFailView("All fields are required.");
             return;
         }
@@ -47,13 +49,18 @@ public class SignupInteractor implements SignupInputBoundary {
             return;
         }
 
-        if (userDataAccess.existsByUsername(username)) {
-            signupPresenter.prepareFailView("Username is already taken.");
-            return;
+        try {
+            if (userDataAccess.existsByUsername(username)) {
+                signupPresenter.prepareFailView("Username is already taken.");
+                return;
+            }
+            if (userDataAccess.existsByEmail(email)) {
+                signupPresenter.prepareFailView("An account with this UofT email already exists.");
+                return;
+            }
         }
-
-        if (userDataAccess.existsByEmail(email)) {
-            signupPresenter.prepareFailView("An account with this UofT email already exists.");
+        catch (IOException exception) {
+            signupPresenter.prepareFailView("Unable to verify your account details. Please try again.");
             return;
         }
 
@@ -82,11 +89,20 @@ public class SignupInteractor implements SignupInputBoundary {
                 password, "", "",
                 inputData.getCampus().trim()
         );
-        userDataAccess.save(newUser);
-        userDataAccess.setCurrentUsername(newUser.getUsername());
+        try {
+            userDataAccess.createAccount(newUser, password);
+        }
+        catch (IOException exception) {
+            signupPresenter.prepareFailView(exception.getMessage());
+            return;
+        }
 
         SignupOutputData outputData = new SignupOutputData(newUser.getUsername(), newUser.getEmail());
         signupPresenter.prepareSuccessView(outputData);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     private boolean isUofTEmail(String email) {
