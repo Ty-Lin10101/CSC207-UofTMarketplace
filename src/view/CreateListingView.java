@@ -4,8 +4,6 @@ import Entities.ListingImages;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingViewModel;
 import use_case.create_listing.CreateListingOutputData;
-import use_case.create_listing.CreateListingInputData;
-import use_case.listing_drafts.ListingDraft;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -65,8 +63,6 @@ public final class CreateListingView extends JPanel {
     private final JButton removePhoto = new JButton("Remove Selected");
     private final JButton publish = new JButton("Publish");
     private final JButton cancel = new JButton("Cancel");
-    private final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    private final JButton saveDraft = new JButton("Save Draft");
     private boolean submitting;
 
     public CreateListingView(CreateListingController controller, CreateListingViewModel viewModel,
@@ -89,6 +85,7 @@ public final class CreateListingView extends JPanel {
         JPanel footer = new JPanel(new BorderLayout(0, 8));
         error.setForeground(new Color(166, 20, 30));
         footer.add(error, BorderLayout.CENTER);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.add(cancel);
         actions.add(publish);
         footer.add(actions, BorderLayout.SOUTH);
@@ -109,29 +106,6 @@ public final class CreateListingView extends JPanel {
                 showListing.accept((CreateListingOutputData) event.getNewValue());
             }
         }));
-    }
-
-    public void enableDraftSaving(ListingDraft draft, Consumer<CreateListingInputData> save) {
-        actions.add(saveDraft, 0);
-        saveDraft.addActionListener(event -> save.accept(readForm()));
-        if (draft != null) {
-            CreateListingInputData form = draft.getForm();
-            title.setText(form.getTitle());
-            description.setText(form.getDescription());
-            price.setText(form.getPrice());
-            category.setSelectedItem(form.getCategory());
-            condition.setSelectedItem(form.getCondition());
-            campus.setSelectedItem(form.getCampus());
-            for (String path : form.getImagePaths()) {
-                selectedPhotos.addElement(new File(path));
-            }
-            updatePhotoControls();
-            publish.setVisible(false);
-        }
-    }
-
-    public void showDraftError(String message) {
-        error.setText(message);
     }
 
     private JPanel buildPhotoPicker() {
@@ -187,27 +161,28 @@ public final class CreateListingView extends JPanel {
         updatePhotoControls();
     }
 
-    private CreateListingInputData readForm() {
-        List<String> paths = Collections.list(selectedPhotos.elements()).stream()
-                .map(File::getAbsolutePath)
-                .collect(Collectors.toList());
-        return new CreateListingInputData(title.getText(), description.getText(), price.getText(),
-                (String) category.getSelectedItem(), (String) condition.getSelectedItem(),
-                (String) campus.getSelectedItem(), paths);
-    }
-
     private void publishListing() {
         if (submitting) {
             return;
         }
-        CreateListingInputData form = readForm();
+
+        List<String> paths = Collections.list(selectedPhotos.elements()).stream()
+                .map(File::getAbsolutePath)
+                .collect(Collectors.toList());
+        String enteredTitle = title.getText();
+        String enteredDescription = description.getText();
+        String enteredPrice = price.getText();
+        String enteredCategory = (String) category.getSelectedItem();
+        String enteredCondition = (String) condition.getSelectedItem();
+        String enteredCampus = (String) campus.getSelectedItem();
+
         error.setText("Publishing...");
         setSubmitting(true);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                controller.execute(form.getTitle(), form.getDescription(), form.getPrice(), form.getCategory(),
-                        form.getCondition(), form.getCampus(), form.getImagePaths());
+                controller.execute(enteredTitle, enteredDescription, enteredPrice,
+                        enteredCategory, enteredCondition, enteredCampus, paths);
                 return null;
             }
 
@@ -231,7 +206,7 @@ public final class CreateListingView extends JPanel {
     private void setSubmitting(boolean submitting) {
         this.submitting = submitting;
         for (JComponent control : List.of(title, description, price, category, condition, campus,
-                photos, addPhotos, saveDraft, publish, cancel)) {
+                photos, addPhotos, publish, cancel)) {
             control.setEnabled(!submitting);
         }
         updatePhotoControls();

@@ -2,21 +2,22 @@ package interface_adapter.searchListings;
 
 import use_case.searchListings.searchListingInputBoundary;
 import use_case.searchListings.searchListingInputData;
+import use_case.searchListings.searchListingOutputData;
 import use_case.searchListings.SearchListingFilters;
 
-public final class searchListingsController {
+public class searchListingsController {
     private final searchListingInputBoundary searchListingsInteractor;
 
     public searchListingsController(searchListingInputBoundary searchListingsInteractor) {
         this.searchListingsInteractor = searchListingsInteractor;
     }
 
-    public void execute(String userInput) {
-        execute(userInput, SearchListingFilters.none());
+    public searchListingOutputData execute(String userInput) {
+        return execute(userInput, SearchListingFilters.none());
     }
 
-    public void execute(String userInput, SearchListingFilters filters) {
+    public searchListingOutputData execute(String userInput, SearchListingFilters filters) {
         searchListingInputData inputData = new searchListingInputData(userInput, filters);
-        searchListingsInteractor.execute(inputData);
+        return searchListingsInteractor.execute(inputData);
     }
 }
