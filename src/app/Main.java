@@ -10,6 +10,7 @@ import data_access.LogoutDataAccessObject;
 import data_access.SignupDataAccessObject;
 import database.SupabaseRestClient;
 import database.SupabaseUserSession;
+import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -19,6 +20,9 @@ import interface_adapter.bookmark_listing.BookmarkListingViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
+import interface_adapter.deleteListing.DeleteListingController;
+import interface_adapter.deleteListing.DeleteListingPresenter;
+import interface_adapter.deleteListing.DeleteListingViewModel;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.listing_drafts.ListingDraftController;
@@ -44,6 +48,7 @@ import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.deleteListing.DeleteListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInteractor;
@@ -122,7 +127,7 @@ public final class Main {
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
-                    store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
+                    store, new ListingDraftPresenter(draftModel)));
 
             Listing textbook = new Listing();
             textbook.setName("CSC207 textbook");

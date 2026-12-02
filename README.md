@@ -230,10 +230,26 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
   - **2b.** A bookmarked listing was deleted → system removes it from the bookmarks and presents the rest.
 - **Success Outcome:** The user sees all their saved listings.
 
+### User Story 7 — Listing management
+
+#### Use Case 12: Delete Own Listing
+- **Name:** Delete Own Listing
+- **Primary Actor:** User (seller)
+- **Precondition:** The user is logged in and owns the listing.
+- **Trigger:** The seller opens their listing and chooses **Delete listing**.
+- **Main Success Scenario:**
+  1. System shows the delete control only to the listing's owner.
+  2. Seller confirms the deletion.
+  3. System removes the listing and its bookmarks, then returns to the marketplace.
+- **Extensions:**
+  - **2a.** Seller cancels → the listing remains unchanged.
+  - **3a.** The listing is missing or the requester is not its owner → system reports the failure and keeps the seller on the listing.
+- **Success Outcome:** The listing no longer appears in search, seller listings, or bookmarks.
+
 ### Future Use Cases (if time allows)
 - **User:** log out, reset forgotten password, change password, delete account, verify account, report listing, report profile, rate a user, view conversation
 - **Buyer:** start a conversation
-- **Seller:** edit listing, delete listing, change listing status, save listing draft, publish listing draft
+- **Seller:** edit listing, change listing status
 
 ---
 
@@ -332,11 +348,13 @@ In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The mark
 2. Return to the marketplace and log out. Create a second Supabase account or log in with an existing account.
 3. Search for the seller's item by title or description. Try a price or category filter and select a sort order. Open the result and choose **Seller profile** to see who published it.
 4. From the item's details select **Bookmark**, then **My bookmarks**. Open the saved item, click **Bookmarked** to remove it, and open **My bookmarks** again to see the empty state.
-5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes.
+5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes. Open a listing you own to see its **Delete listing** control; canceling the confirmation leaves it untouched.
 
 Account authentication persists in Supabase. Listings, bookmarks, and profile edits in this demo still use in-memory storage and reset when the app restarts. Photo uploads use local temporary storage.
 
-For local Supabase configuration, create a `.env` file in the project root and add your project-specific settings. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
+The application currently uses the in-memory marketplace store for local development. Supabase is the planned production backend; the Supabase search and delete DAOs are not yet wired into application startup. For local Supabase connectivity or future integration, copy `.env.example` to `.env` in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
+
+The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 
 ---
 

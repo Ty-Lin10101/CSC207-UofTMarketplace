@@ -2,7 +2,9 @@ package data_access.supabase;
 
 import use_case.CurrentUserDataAccessInterface;
 
-/** The profile and user access token supplied by login. Make a new session on account changes. */
+/**
+ * The profile and user access token supplied by login. Make a new session on account changes.
+ */
 public final class MarketplaceSession implements CurrentUserDataAccessInterface {
     private final String profileId;
     private final String username;
@@ -27,11 +29,11 @@ public final class MarketplaceSession implements CurrentUserDataAccessInterface 
         return null;
     }
 
-    String getProfileId() {
+    public String getProfileId() {
         return profileId;
     }
 
-    String getAccessToken() {
+    public String getAccessToken() {
         return accessToken;
     }
 }
