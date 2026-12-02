@@ -123,9 +123,14 @@ public class EditProfileInteractor implements EditProfileInputBoundary {
             presenter.prepareFailView("You can only edit your own profile.");
         }
         else {
-            user = dataAccess.getUser(username);
-            if (user == null) {
-                presenter.prepareFailView(USER_UNAVAILABLE);
+            try {
+                user = dataAccess.getUser(username);
+                if (user == null) {
+                    presenter.prepareFailView(USER_UNAVAILABLE);
+                }
+            }
+            catch (IOException exception) {
+                presenter.prepareFailView("Unable to load profile. Please try again.");
             }
         }
         return user;

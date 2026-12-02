@@ -2,14 +2,15 @@ package use_case.view_profile;
 
 import Entities.Listing;
 import Entities.User;
-import data_access.InMemoryMarketplaceDataAccessObject;
 import interface_adapter.view_profile.ProfileState;
 import interface_adapter.view_profile.ProfileViewModel;
 import interface_adapter.view_profile.ViewProfileController;
 import interface_adapter.view_profile.ViewProfilePresenter;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Tests for Use Case 3, View Profile. Run main(); assertions don't depend on -ea.
@@ -68,47 +69,65 @@ public final class ViewProfileInteractorTest {
         });
         test("logged-out visitors can view others but have no own profile", () -> {
             Fixture f = new Fixture();
-            f.store.setCurrentUsername(null);
+            f.store.current = null;
             f.controller.execute("tony");
             check(!f.model.getState().isOwnProfile());
             f.controller.viewOwnProfile();
             check(f.model.getState().getMessage().equals("Log in to view your profile."));
         });
+        test("a database failure shows a retry message", () -> {
+            Fixture f = new Fixture();
+            f.store.offline = true;
+            f.controller.execute("other");
+            check(f.model.getState().getMessage().equals("Unable to load profile. Please try again."));
+        });
         System.out.println("Passed " + passed + " View Profile tests.");
+    }
+
+    /** Stands in for the Supabase DAO. */
+    static final class FakeProfiles implements ViewProfileDataAccessInterface {
+        final Map<String, User> users = new HashMap<>();
+        String current = "tony";
+        boolean offline;
+
+        @Override
+        public User getUser(String username) throws IOException {
+            if (offline) {
+                throw new IOException("offline");
+            }
+            return users.get(username);
+        }
+
+        @Override
+        public String getCurrentUsername() {
+            return current;
+        }
     }
 
     /** Two accounts; "other" has one active and one sold listing. Tony is signed in. */
     static final class Fixture {
-        final InMemoryMarketplaceDataAccessObject store;
+        final FakeProfiles store = new FakeProfiles();
         final ProfileViewModel model = new ProfileViewModel();
         final ViewProfileController controller;
 
         Fixture() {
-            User tony = new User("Tony", "Lin", "tony", "tony@utoronto.ca", "Password1!", "", "", "St. George");
-            store = new InMemoryMarketplaceDataAccessObject(tony);
-            User other = new User("Other", "Student", "other", "other@utoronto.ca", "Password1!",
+            store.users.put("tony", new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "", "St. George"));
+            User other = new User("Other", "Student", "other", "other@utoronto.ca", null,
                     "photo.png", "Books", "Scarborough");
-            store.save(other);
-            store.setCurrentUsername("other");
-            addListing(other, "Book", 20, Listing.Status.Active);
-            addListing(other, "Notebook", 5, Listing.Status.Sold);
-            store.setCurrentUsername("tony");
+            store.users.put("other", other);
+            addListing(other, 1, "Book", 20, Listing.Status.Active);
+            addListing(other, 2, "Notebook", 5, Listing.Status.Sold);
             controller = new ViewProfileController(new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
         }
 
-        private void addListing(User seller, String name, double price, Listing.Status status) {
+        private static void addListing(User seller, int id, String name, double price, Listing.Status status) {
             Listing listing = new Listing();
+            listing.setId(id);
             listing.setName(name);
-            listing.setDescription(name);
             listing.setPrice(price);
             listing.setSeller(seller);
-            try {
-                store.saveListing(listing);
-            }
-            catch (IOException error) {
-                throw new IllegalStateException(error);
-            }
             listing.setStatus(status);
+            seller.addListing(listing);
         }
     }
 
