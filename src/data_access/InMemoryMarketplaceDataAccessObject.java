@@ -11,19 +11,15 @@ import use_case.signup.SignupUserDataAccessInterface;
 import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.searchListings.searchListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
-        BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface {
+public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
+        implements CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -75,6 +71,15 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
     }
 
     @Override
+    public synchronized boolean updateProfile(String username, UserProfile profile) {
+        User user = users.get(username);
+        if (user == null) {
+            return false;
+        }
+        user.setProfile(profile);
+        return true;
+    }
+
     public User getByEmail(String email) {
         for (User user : users.values()) {
             if (email.equalsIgnoreCase(user.getEmail())) {
@@ -82,6 +87,12 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
             }
         }
         return null;
+    }
+
+    @Override
+    public User authenticate(String email, String password) {
+        User user = getByEmail(email);
+        return user != null && user.matchesPassword(password) ? user : null;
     }
 
     @Override

@@ -2,7 +2,7 @@ package use_case.login;
 
 import Entities.User;
 
-import java.util.Objects;
+import java.io.IOException;
 
 public class LoginInteractor implements LoginInputBoundary {
     private final LoginUserDataAccessInterface userDataAccess;
@@ -29,9 +29,15 @@ public class LoginInteractor implements LoginInputBoundary {
         String email = inputData.getEmail().trim().toLowerCase();
         String password = inputData.getPassword();
 
-        User user = userDataAccess.getByEmail(email);
-
-        if (user == null || !(Objects.equals(password, user.getPassword()))) {
+        final User user;
+        try {
+            user = userDataAccess.authenticate(email, password);
+        }
+        catch (IOException exception) {
+            loginPresenter.prepareFailView("Unable to log in. Please check your connection and try again.");
+            return;
+        }
+        if (user == null) {
             loginPresenter.prepareFailView("Incorrect email or password");
             return;
         }

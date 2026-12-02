@@ -20,4 +20,10 @@ public class LogoutPresenter implements LogoutOutputBoundary {
         loginState.setErrorMessage(null);
         loginViewModel.firePropertyChanged();
     }
+
+    @Override
+    public void prepareFailView(String errorMessage) {
+        loginViewModel.getState().setErrorMessage(errorMessage);
+        loginViewModel.firePropertyChanged();
+    }
 }

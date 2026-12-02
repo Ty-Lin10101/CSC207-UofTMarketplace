@@ -12,29 +12,44 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class LoginDataAccessObject implements LoginUserDataAccessInterface {
-    private final SupabaseTable usersTable;
+    private final SupabaseTable profilesTable;
     private final SupabaseUserSession session;
 
     public LoginDataAccessObject(SupabaseTableOperations operations, SupabaseUserSession session) {
-        this.usersTable = new SupabaseTable(operations, "users");
+        this.profilesTable = new SupabaseTable(operations, "profiles");
         this.session = session;
     }
 
     @Override
-    public User getByEmail(String email) {
+    public User authenticate(String email, String password) throws IOException {
+        session.signIn(email, password);
         try {
-            String json = usersTable.select(
-                    Map.of("select", "*", "email", "eq." + email.toLowerCase()),
-                    session.getAccessToken()
-            );
-            if (json == null || json.trim().equals("[]")) {
-                return null;
+            String userId = session.userId()
+                    .orElseThrow(() -> new IOException("Supabase Auth returned no user ID."));
+            String json = profilesTable.select(
+                    Map.of("select", "username,first_name,last_name,profile_image,bio,campus",
+                            "id", "eq." + userId),
+                    session.getAccessToken());
+            User user = json == null || json.trim().equals("[]")
+                    ? null
+                    : parseFirstUser(json, email);
+            if (user == null) {
+                session.signOut();
+            } else {
+                session.setCurrentUser(user);
             }
-            User user = parseFirstUser(json);
-            session.setCurrentUser(user);
             return user;
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to fetch user from Supabase.", e);
+        }
+        catch (IOException exception) {
+            if (session.isSignedIn()) {
+                try {
+                    session.signOut();
+                }
+                catch (IOException signOutException) {
+                    exception.addSuppressed(signOutException);
+                }
+            }
+            throw exception;
         }
     }
 
@@ -43,22 +58,16 @@ public class LoginDataAccessObject implements LoginUserDataAccessInterface {
         session.setCurrentUsername(username);
     }
 
-    private static User parseFirstUser(String jsonArray) {
+    private static User parseFirstUser(String jsonArray, String email) {
         String firstName = extractJsonString(jsonArray, "first_name");
         String lastName = extractJsonString(jsonArray, "last_name");
         String username = extractJsonString(jsonArray, "username");
-        String email = extractJsonString(jsonArray, "email");
-        String password = extractJsonString(jsonArray, "password");
         String campus = extractJsonString(jsonArray, "campus");
         String profileImage = extractJsonString(jsonArray, "profile_image");
         String bio = extractJsonString(jsonArray, "bio");
 
-        User user = new User(firstName, lastName, username, email, password,
-                profileImage != null ? profileImage : "", "", campus);
-        if (bio != null) {
-            user.setBio(bio);
-        }
-        return user;
+        return new User(firstName, lastName, username, email, null,
+                profileImage != null ? profileImage : "", bio, campus);
     }
 
     private static String extractJsonString(String json, String key) {

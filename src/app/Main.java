@@ -5,6 +5,12 @@ import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
+import data_access.LoginDataAccessObject;
+import data_access.LogoutDataAccessObject;
+import data_access.MarketplaceProfiles;
+import data_access.SignupDataAccessObject;
+import database.SupabaseRestClient;
+import database.SupabaseUserSession;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -14,50 +20,50 @@ import interface_adapter.bookmark_listing.BookmarkListingViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
-import interface_adapter.edit_profile.EditProfileController;
-import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.listing_drafts.ListingDraftController;
 import interface_adapter.listing_drafts.ListingDraftPresenter;
 import interface_adapter.listing_drafts.ListingDraftViewModel;
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.searchListings.searchListingsController;
-import interface_adapter.searchListings.searchListingsPresenter;
-import interface_adapter.searchListings.searchListingsViewModel;
 import interface_adapter.signup.SignupController;
 import interface_adapter.signup.SignupPresenter;
 import interface_adapter.signup.SignupViewModel;
 import interface_adapter.view_bookmarks.ViewBookmarksController;
 import interface_adapter.view_bookmarks.ViewBookmarksPresenter;
 import interface_adapter.view_bookmarks.ViewBookmarksViewModel;
-import interface_adapter.view_profile.ProfileViewModel;
-import interface_adapter.view_profile.ViewProfileController;
-import interface_adapter.view_profile.ViewProfilePresenter;
+import profile.interface_adapter.ProfileController;
+import profile.interface_adapter.ProfilePresenter;
+import profile.interface_adapter.ProfileViewModel;
+import profile.use_case.edit_profile.EditProfileInteractor;
+import profile.use_case.view_profile.ViewProfileInteractor;
+import profile.view.ProfilePanel;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
-import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInteractor;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.searchListings.searchListingsInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
-import use_case.view_profile.ViewProfileInteractor;
 import view.CreateListingView;
 import view.ListingDraftsView;
 import view.LoginView;
-import view.ProfileView;
 import view.PublishedListingView;
 import view.SignupView;
 import view.ViewBookmarksView;
-import view.searchListingsView;
+import view.SearchListingsView;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -74,7 +80,14 @@ public final class Main {
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("UofT Marketplace");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setContentPane(new Marketplace());
+            try {
+                frame.setContentPane(new Marketplace());
+            }
+            catch (IllegalStateException exception) {
+                JOptionPane.showMessageDialog(null, exception.getMessage(),
+                        "Supabase configuration error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             frame.setMinimumSize(new Dimension(780, 650));
             frame.pack();
             frame.setLocationRelativeTo(null);
@@ -84,6 +97,9 @@ public final class Main {
 
     static final class Marketplace extends JPanel {
         private final InMemoryMarketplaceDataAccessObject store;
+        private final SupabaseUserSession supabaseSession;
+        private final LoginDataAccessObject loginDataAccess;
+        private final SignupDataAccessObject signupDataAccess;
         private final LocalImageUploadGateway images = new LocalImageUploadGateway(
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
@@ -95,6 +111,10 @@ public final class Main {
 
         Marketplace(Path draftDirectory) {
             super(new BorderLayout(6, 8));
+            SupabaseRestClient supabase = SupabaseRestClient.fromEnvironment();
+            supabaseSession = supabase.createUserSession();
+            loginDataAccess = new LoginDataAccessObject(supabase, supabaseSession);
+            signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
@@ -151,27 +171,23 @@ public final class Main {
                 bar.add(button("My Drafts", this::showDrafts));
                 bar.add(button("My bookmarks", this::bookmarks));
                 bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
-                bar.add(button("Log out", () -> {
-                    store.setCurrentUsername(null);
-                    showHome();
-                }));
+                bar.add(button("Log out", this::logout));
             }
 
-            searchListingsView searchView = new searchListingsView(this::details);
-            searchListingsViewModel searchViewModel = new searchListingsViewModel();
-            searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
+            SearchListingsView searchView = new SearchListingsView(this::details);
             searchListingsController searchController = new searchListingsController(
-                    new searchListingsInteractor(store, searchPresenter));
-            searchView.connect(searchController, searchViewModel);
+                    new searchListingsInteractor(store, searchView::showResults));
+            searchView.connect(searchController);
             display(bar, searchView);
         }
 
         private void login(Runnable afterLogin) {
             LoginViewModel model = new LoginViewModel();
-            LoginController controller = new LoginController(new LoginInteractor(store, new LoginPresenter(model)));
+            LoginController controller = new LoginController(
+                    new LoginInteractor(loginDataAccess, new LoginPresenter(model)));
             LoginView view = new LoginView(model, controller);
             model.addPropertyChangeListener(event -> {
-                if (model.getState().getErrorMessage() == null) {
+                if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
                     afterLogin.run();
                 }
             });
@@ -181,13 +197,41 @@ public final class Main {
         private void signup() {
             SignupViewModel model = new SignupViewModel();
             SignupPresenter presenter = new SignupPresenter(model, new LoginViewModel());
-            SignupView view = new SignupView(model, new SignupController(new SignupInteractor(store, presenter)));
+            SignupView view = new SignupView(model,
+                    new SignupController(new SignupInteractor(signupDataAccess, presenter)));
             model.addPropertyChangeListener(event -> {
-                if (model.getState().getErrorMessage() == null) {
+                if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
                     showHome();
                 }
             });
             display(backBar(), view);
+        }
+
+        private boolean syncAuthenticatedUserToStore() {
+            User user = supabaseSession.getCurrentUser();
+            if (user == null) {
+                JOptionPane.showMessageDialog(this, "Supabase did not return an authenticated user.",
+                        "Authentication error", JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+            store.save(user);
+            store.setCurrentUsername(user.getUsername());
+            return true;
+        }
+
+        private void logout() {
+            LoginViewModel model = new LoginViewModel();
+            model.addPropertyChangeListener(event -> {
+                String error = model.getState().getErrorMessage();
+                store.setCurrentUsername(null);
+                showHome();
+                if (error != null) {
+                    JOptionPane.showMessageDialog(this, error, "Logout error", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+            LogoutController controller = new LogoutController(new LogoutInteractor(
+                    new LogoutDataAccessObject(supabaseSession), new LogoutPresenter(model)));
+            controller.execute(store.getCurrentUsername());
         }
 
         private void showDrafts() {
@@ -252,13 +296,14 @@ public final class Main {
         }
 
         private void profile(String username) {
+            MarketplaceProfiles profiles = new MarketplaceProfiles(store);
             ProfileViewModel model = new ProfileViewModel();
-            ViewProfileController viewController = new ViewProfileController(
-                    new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
-            EditProfileController editController = new EditProfileController(
-                    new EditProfileInteractor(store, new EditProfilePresenter(model)));
-            ProfileView view = new ProfileView(model, viewController, editController);
-            viewController.execute(username);
+            ProfilePresenter presenter = new ProfilePresenter(model);
+            ProfileController controller = new ProfileController(
+                    new ViewProfileInteractor(profiles, store::getCurrentUsername, presenter),
+                    new EditProfileInteractor(profiles, profiles, store::getCurrentUsername, presenter));
+            ProfilePanel view = new ProfilePanel(model, controller);
+            controller.viewProfile(username);
             display(backBar(), view);
         }
     }

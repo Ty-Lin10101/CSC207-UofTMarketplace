@@ -9,6 +9,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -77,12 +78,47 @@ public final class SupabaseUserSession {
             throw new IllegalArgumentException("A password is required.");
         }
 
+        clear();
         String body = "{\"email\":" + jsonString(email.trim())
                 + ",\"password\":" + jsonString(password) + "}";
         HttpResponse<String> response = send(
                 baseUrl + "/auth/v1/token?grant_type=password", body, null);
         requireSuccess(response);
 
+        establishSession(response);
+    }
+
+    public synchronized void signUp(String email, String password) throws IOException {
+        signUp(email, password, Map.of());
+    }
+
+    public synchronized void signUp(String email, String password, Map<String, String> userMetadata)
+            throws IOException {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("An email is required.");
+        }
+        if (password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("A password is required.");
+        }
+        if (userMetadata == null) {
+            throw new IllegalArgumentException("User metadata is required.");
+        }
+
+        clear();
+        String body = "{\"email\":" + jsonString(email.trim())
+                + ",\"password\":" + jsonString(password)
+                + ",\"data\":" + jsonObject(userMetadata) + "}";
+        HttpResponse<String> response = send(baseUrl + "/auth/v1/signup", body, null);
+        requireSuccess(response);
+
+        String newAccessToken = readStringField(response.body(), "access_token");
+        if (newAccessToken == null || newAccessToken.isBlank()) {
+            throw new IOException("Supabase email confirmation is enabled. Disable it to sign up in this app.");
+        }
+        establishSession(response);
+    }
+
+    private void establishSession(HttpResponse<String> response) throws IOException {
         String newAccessToken = readStringField(response.body(), "access_token");
         String newUserId = readStringField(response.body(), "id");
         String newEmail = readStringField(response.body(), "email");
@@ -278,5 +314,21 @@ public final class SupabaseUserSession {
             }
         }
         return escaped.append('"').toString();
+    }
+
+    private static String jsonObject(Map<String, String> values) {
+        StringBuilder json = new StringBuilder("{");
+        boolean first = true;
+        for (Map.Entry<String, String> entry : values.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null) {
+                throw new IllegalArgumentException("User metadata keys and values cannot be null.");
+            }
+            if (!first) {
+                json.append(',');
+            }
+            first = false;
+            json.append(jsonString(entry.getKey())).append(':').append(jsonString(entry.getValue()));
+        }
+        return json.append('}').toString();
     }
 }

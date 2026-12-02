@@ -3,6 +3,8 @@ package data_access;
 import database.SupabaseUserSession;
 import use_case.logout.LogoutUserDataAccessInterface;
 
+import java.io.IOException;
+
 public class LogoutDataAccessObject implements LogoutUserDataAccessInterface {
     private final SupabaseUserSession session;
 
@@ -22,5 +24,10 @@ public class LogoutDataAccessObject implements LogoutUserDataAccessInterface {
         } else {
             session.setCurrentUsername(username);
         }
+    }
+
+    @Override
+    public void logout() throws IOException {
+        session.signOut();
     }
 }
