@@ -2,27 +2,20 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
-import Entities.UserProfile;
 import use_case.create_listing.CreateListingDataAccessInterface;
-import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.searchListings.searchListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
-        BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository implements
+        CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
         searchListingDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();

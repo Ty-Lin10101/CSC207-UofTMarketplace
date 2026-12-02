@@ -5,6 +5,7 @@ import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
+import data_access.MarketplaceProfiles;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -52,7 +53,7 @@ import view.ProfileView;
 import view.PublishedListingView;
 import view.SignupView;
 import view.ViewBookmarksView;
-import view.searchListingsView;
+import view.SearchListingsView;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -84,6 +85,7 @@ public final class Main {
 
     static final class Marketplace extends JPanel {
         private final InMemoryMarketplaceDataAccessObject store;
+        private final MarketplaceProfiles profiles;
         private final LocalImageUploadGateway images = new LocalImageUploadGateway(
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
@@ -98,6 +100,7 @@ public final class Main {
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
+            profiles = new MarketplaceProfiles(store);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
                     store::getCurrentUsername, new ListingDraftPresenter(draftModel)));
 
@@ -157,7 +160,7 @@ public final class Main {
                 }));
             }
 
-            searchListingsView searchView = new searchListingsView(this::details);
+            SearchListingsView searchView = new SearchListingsView(this::details);
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(
@@ -254,9 +257,9 @@ public final class Main {
         private void profile(String username) {
             ProfileViewModel model = new ProfileViewModel();
             ViewProfileController viewController = new ViewProfileController(
-                    new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
+                    new ViewProfileInteractor(profiles, new ViewProfilePresenter(model)));
             EditProfileController editController = new EditProfileController(
-                    new EditProfileInteractor(store, new EditProfilePresenter(model)));
+                    new EditProfileInteractor(profiles, new EditProfilePresenter(model)));
             ProfileView view = new ProfileView(model, viewController, editController);
             viewController.execute(username);
             display(backBar(), view);

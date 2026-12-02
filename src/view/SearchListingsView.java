@@ -2,95 +2,205 @@ package view;
 
 import Entities.Listing;
 import interface_adapter.searchListings.searchListingsController;
+import interface_adapter.searchListings.searchListingsViewModel;
 import use_case.searchListings.SearchListingFilters;
-import use_case.searchListings.searchListingOutputData;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutionException;
 import java.util.function.IntConsumer;
 
+/**
+ * Search and filter listings, displaying the results returned by the use case.
+ */
 public final class SearchListingsView extends JPanel {
-    private final JTextField keyword = new JTextField(18);
-    private final JTextField category = new JTextField();
-    private final JTextField condition = new JTextField();
-    private final JTextField min = new JTextField();
-    private final JTextField max = new JTextField();
-    private final JComboBox<String> sort = new JComboBox<>(new String[]{"Newest", "Price: low to high", "Price: high to low"});
-    private final JPanel rows = new JPanel();
-    private final JLabel message = new JLabel(" ");
+    private final JTextField keyword = new JTextField();
+    private final JComboBox<String> category = new JComboBox<>(new String[]{
+            "Any category", "Books", "Electronics", "Furniture", "Clothing",
+            "Bikes & gear", "Home & kitchen", "Other"});
+    private final JComboBox<String> condition = new JComboBox<>(new String[]{
+            "Any condition", "New", "Like new", "Good", "Fair", "Poor"});
+    private final JComboBox<String> campus = new JComboBox<>(new String[]{
+            "Any campus", "St. George", "Mississauga", "Scarborough"});
+    private final JTextField minimumPrice = new JTextField();
+    private final JTextField maximumPrice = new JTextField();
+    private final JComboBox<String> sort = new JComboBox<>(new String[]{
+            "Newest", "Price: low to high", "Price: high to low"});
+    private final JPanel results = new JPanel();
+    private final JLabel message = new JLabel("Enter search terms or filters.");
     private final IntConsumer openListing;
     private searchListingsController controller;
+    private int sortOrder;
+
+    public SearchListingsView() {
+        this(null);
+    }
 
     public SearchListingsView(IntConsumer openListing) {
         super(new BorderLayout(8, 8));
         this.openListing = openListing;
-        rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        results.setLayout(new javax.swing.BoxLayout(results, javax.swing.BoxLayout.Y_AXIS));
+
         JPanel fields = new JPanel(new GridLayout(0, 2, 6, 4));
         addField(fields, "Keyword", keyword);
         addField(fields, "Category", category);
         addField(fields, "Condition", condition);
-        addField(fields, "Minimum price", min);
-        addField(fields, "Maximum price", max);
-        addField(fields, "Sort by", sort);
+        addField(fields, "Campus", campus);
+        addField(fields, "Minimum price", minimumPrice);
+        addField(fields, "Maximum price", maximumPrice);
+
         JButton search = new JButton("Search");
         fields.add(search);
+        fields.add(new JLabel());
+        addField(fields, "Sort by", sort);
+        fields.add(new JLabel("Results"));
         fields.add(message);
-        add(fields, BorderLayout.NORTH);
-        add(new JScrollPane(rows), BorderLayout.CENTER);
+
         search.addActionListener(event -> search());
         keyword.addActionListener(event -> search());
-        sort.addActionListener(event -> search());
+        category.addActionListener(event -> search());
+        condition.addActionListener(event -> search());
+        campus.addActionListener(event -> search());
+        sort.addActionListener(event -> {
+            sortOrder = sort.getSelectedIndex();
+            search();
+        });
+
+        add(fields, BorderLayout.NORTH);
+        add(new JScrollPane(results), BorderLayout.CENTER);
     }
 
-    public void connect(searchListingsController controller) {
+    public void connect(searchListingsController controller, searchListingsViewModel viewModel) {
+        if (controller == null || viewModel == null) {
+            throw new IllegalArgumentException("A search controller and view model are required.");
+        }
         this.controller = controller;
+        viewModel.addListener(event -> {
+            if (searchListingsViewModel.RESULTS.equals(event.getPropertyName())) {
+                searchListingsViewModel.SearchResults state =
+                        (searchListingsViewModel.SearchResults) event.getNewValue();
+                if (SwingUtilities.isEventDispatchThread()) {
+                    showResults(state.getListings());
+                } else {
+                    SwingUtilities.invokeLater(() -> showResults(state.getListings()));
+                }
+            }
+        });
         search();
     }
 
-    private static void addField(JPanel fields, String name, JComponent input) {
-        JLabel label = new JLabel(name);
-        label.setLabelFor(input);
-        fields.add(label);
-        fields.add(input);
-    }
+    private void showResults(List<Listing> searchResults) {
+        ArrayList<Listing> listings = new ArrayList<>(searchResults);
+        Comparator<Listing> ordering = sortOrder == 1
+                ? Comparator.comparingDouble(Listing::getPrice)
+                : sortOrder == 2
+                ? Comparator.comparingDouble(Listing::getPrice).reversed()
+                : Comparator.comparing(Listing::getTimePosted,
+                Comparator.nullsLast(Comparator.reverseOrder()));
+        listings.sort(ordering);
 
-    private static Double price(JTextField field) {
-        String value = field.getText().trim();
-        return value.isEmpty() ? null : Double.valueOf(value);
+        results.removeAll();
+        for (Listing listing : listings) {
+            JButton result = new JButton(String.format(Locale.CANADA, "%s — $%.2f",
+                    listing.getName(), listing.getPrice()));
+            result.setHorizontalAlignment(JButton.LEFT);
+            result.addActionListener(event -> {
+                if (openListing == null) {
+                    showListing(listing);
+                } else {
+                    openListing.accept(listing.getId());
+                }
+            });
+            results.add(result);
+        }
+        message.setText(listings.isEmpty() ? "No listings found." : listings.size() + " listing(s) found.");
+        results.revalidate();
+        results.repaint();
     }
 
     private void search() {
+        if (controller == null) {
+            return;
+        }
         try {
-            SearchListingFilters filters = new SearchListingFilters(price(min), price(max),
-                    category.getText(), condition.getText(), null);
-            controller.execute(keyword.getText(), filters);
-        } catch (NumberFormatException error) {
-            message.setText("Enter a number for the price.");
-        } catch (IllegalArgumentException error) {
-            message.setText(error.getMessage());
+            Double min = parsePrice(minimumPrice.getText());
+            Double max = parsePrice(maximumPrice.getText());
+            SearchListingFilters filters = new SearchListingFilters(
+                    min, max, selectedFilter(category, "Any category"),
+                    selectedFilter(condition, "Any condition"), selectedFilter(campus, "Any campus"));
+            String searchTerm = keyword.getText();
+            message.setText("Searching...");
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() {
+                    controller.execute(searchTerm, filters);
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        message.setText("Search was interrupted.");
+                    } catch (ExecutionException exception) {
+                        Throwable cause = exception.getCause();
+                        message.setText("Could not search listings: " + cause.getMessage());
+                    }
+                }
+            }.execute();
+        } catch (NumberFormatException exception) {
+            message.setText("Enter a valid number for each price.");
+        } catch (IllegalArgumentException exception) {
+            message.setText(exception.getMessage());
         }
     }
 
-    public void showResults(searchListingOutputData result) {
-        List<Listing> items = result.getListings();
-        Comparator<Listing> order = Comparator.comparing(Listing::getTimePosted).reversed();
-        if (sort.getSelectedIndex() == 1) {
-            order = Comparator.comparingDouble(Listing::getPrice);
-        } else if (sort.getSelectedIndex() == 2) {
-            order = Comparator.comparingDouble(Listing::getPrice).reversed();
-        }
-        items.sort(order);
-        rows.removeAll();
-        for (Listing item : items) {
-            JButton open = new JButton(String.format("%s — $%.2f", item.getName(), item.getPrice()));
-            open.addActionListener(event -> openListing.accept(item.getId()));
-            rows.add(open);
-        }
-        message.setText(items.isEmpty() ? "No listings found" : items.size() + " found");
-        rows.revalidate();
-        rows.repaint();
+    private void showListing(Listing listing) {
+        String details = listing.getName()
+                + "\n\n" + listing.getDescription()
+                + "\n\nPrice: " + NumberFormat.getCurrencyInstance(Locale.CANADA).format(listing.getPrice())
+                + "\nCategory: " + String.join(", ", listing.getCategories())
+                + "\nCondition: " + valueOrNotProvided(listing.getCondition())
+                + "\nCampus: " + valueOrNotProvided(listing.getCampus());
+        javax.swing.JOptionPane.showMessageDialog(this, details, "Listing details",
+                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static Double parsePrice(String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : Double.valueOf(trimmed);
+    }
+
+    private static String valueOrNotProvided(String value) {
+        return value == null || value.isBlank() ? "Not provided" : value;
+    }
+
+    private static String selectedFilter(JComboBox<String> selection, String noFilter) {
+        String value = (String) selection.getSelectedItem();
+        return value == null || noFilter.equals(value) ? null : value;
+    }
+
+    private static void addField(JPanel panel, String label, java.awt.Component input) {
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setLabelFor(input);
+        panel.add(fieldLabel);
+        panel.add(input);
     }
 }
