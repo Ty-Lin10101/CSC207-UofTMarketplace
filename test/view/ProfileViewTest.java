@@ -1,13 +1,15 @@
 package view;
 
 import Entities.User;
-import data_access.InMemoryMarketplaceDataAccessObject;
+import Entities.UserProfile;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.view_profile.ProfileViewModel;
 import interface_adapter.view_profile.ViewProfileController;
 import interface_adapter.view_profile.ViewProfilePresenter;
+import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.edit_profile.EditProfileInteractor;
+import use_case.view_profile.ViewProfileDataAccessInterface;
 import use_case.view_profile.ViewProfileInteractor;
 
 import javax.swing.JButton;
@@ -16,7 +18,9 @@ import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Clicks through the profile screen: an invalid save keeps the draft, cancel restores the
@@ -34,9 +38,10 @@ public final class ProfileViewTest {
     }
 
     private static void run() {
-        InMemoryMarketplaceDataAccessObject store = new InMemoryMarketplaceDataAccessObject(new User("Tony", "Lin",
-                "tony", "tony@utoronto.ca", "Password1!", "", "", "St. George"));
-        store.save(new User("Other", "Student", "other", "other@utoronto.ca", "Password1!", "", "", "Scarborough"));
+        Profiles store = new Profiles();
+        store.users.put("tony", new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "", "St. George"));
+        store.users.put("other", new User("Other", "Student", "other", "other@utoronto.ca", null, "", "",
+                "Scarborough"));
         ProfileViewModel model = new ProfileViewModel();
         ViewProfileController viewController = new ViewProfileController(
                 new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
@@ -56,9 +61,30 @@ public final class ProfileViewTest {
         button(view, "Edit profile").doClick();
         name.setText("Updated in Swing");
         button(view, "Save").doClick();
-        check("Updated".equals(store.getUser("tony").getFirstName()), "Save didn't update the account");
+        check("Updated".equals(store.users.get("tony").getFirstName()), "Save didn't update the account");
         viewController.execute("other");
         check(!button(view, "Edit profile").isEnabled() && !name.isEditable(), "Other profile should be read-only");
+    }
+
+    /** Stands in for both Supabase profile DAOs; Tony is signed in. */
+    private static final class Profiles implements ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+        private final Map<String, User> users = new HashMap<>();
+
+        @Override
+        public User getUser(String username) {
+            return users.get(username);
+        }
+
+        @Override
+        public String getCurrentUsername() {
+            return "tony";
+        }
+
+        @Override
+        public boolean updateProfile(String username, UserProfile profile) {
+            users.get(username).setProfile(profile);
+            return true;
+        }
     }
 
     private static JButton button(Container root, String text) {

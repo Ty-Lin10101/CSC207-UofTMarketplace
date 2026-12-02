@@ -4,11 +4,9 @@ import Entities.Listing;
 import Entities.User;
 import use_case.CurrentUserDataAccessInterface;
 import use_case.create_listing.CreateListingDataAccessInterface;
-import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,7 +18,7 @@ import java.util.Optional;
 public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
         implements CurrentUserDataAccessInterface, CreateListingDataAccessInterface,
         SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+        searchListingDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -106,15 +104,6 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
         save(user);
     }
 
-    @Override
-    public synchronized boolean updateProfile(String username, Entities.UserProfile profile) {
-        User user = users.get(username);
-        if (user == null || profile == null) {
-            return false;
-        }
-        user.setProfile(profile);
-        return true;
-    }
 
     @Override
     public Listing getListing(int id) {

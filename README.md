@@ -296,7 +296,7 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Marketplace listings, bookmarks, and profile edits in the demo remain in memory.
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4) also use Supabase. Marketplace listings and bookmarks in the demo remain in memory.
 
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
