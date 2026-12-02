@@ -62,7 +62,7 @@ import view.CreateListingView;
 import view.ListingDraftsView;
 import view.LoginView;
 import view.ProfileView;
-import view.PublishedListingView;
+import view.ViewListingDetailsView;
 import view.SignupView;
 import view.ViewBookmarksView;
 import view.SearchListingsView;
@@ -79,6 +79,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import data_access.ViewListingDetails.SupabaseViewListingDetailsDataAccessObject;
 
 public final class Main {
     private Main() {
@@ -112,6 +113,7 @@ public final class Main {
                 Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
         private final ListingDraftController drafts;
+        private final SupabaseViewListingDetailsDataAccessObject listingDetailsDao;
 
         Marketplace() {
             this(Path.of(System.getProperty("user.home"), ".uoft-marketplace", "demo-drafts"));
@@ -123,11 +125,14 @@ public final class Main {
             supabaseSession = supabase.createUserSession();
             loginDataAccess = new LoginDataAccessObject(supabase, supabaseSession);
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
+            listingDetailsDao = new SupabaseViewListingDetailsDataAccessObject(
+                    supabase, supabaseSession);
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
                     "CampusDemo1!", "", "", "St. George");
             store = new InMemoryMarketplaceDataAccessObject(seller);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
                     store, new ListingDraftPresenter(draftModel)));
+
 
             Listing textbook = new Listing();
             textbook.setName("CSC207 textbook");
@@ -270,9 +275,11 @@ public final class Main {
         }
 
         private void details(int id) {
+
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
             new ViewListingDetailsController(new ViewListingDetailsInteractor(
-                    new ViewListingDetailsPresenter(model), store::getListing)).execute(id);
+                    new ViewListingDetailsPresenter(model), listingDetailsDao))
+                    .execute(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
                 error.add(new JLabel(model.getErrorMessage()));
@@ -280,11 +287,11 @@ public final class Main {
                 return;
             }
 
-            PublishedListingView item = new PublishedListingView(this::showHome);
+            ViewListingDetailsView item = new ViewListingDetailsView(this::showHome);
             item.setListing(model);
             Listing listing = store.getListing(id);
             JPanel actions = new JPanel();
-            actions.add(button("Seller profile", () -> profile(listing.getSeller().getUsername())));
+            actions.add(button("Seller profile", () -> profile(model.getSellerUsername())));
             if (store.getCurrentUser().isPresent()) {
                 BookmarkListingViewModel bookmark = new BookmarkListingViewModel();
                 bookmark.setBookmarked(store.getCurrentUser().get().getBookmarks().contains(listing));

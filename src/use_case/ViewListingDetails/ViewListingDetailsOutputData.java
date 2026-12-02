@@ -14,12 +14,13 @@ public class ViewListingDetailsOutputData {
     private String campus;
     private Listing.Status status;
     private String sellerName;
+    private final String sellerUsername;
     private float sellerRating;
 
     private String mainImage;
     private List<String> imageGallery;
 
-    public ViewListingDetailsOutputData(int id, String title, String description, double price, String condition, List<String> categories, String campus, Listing.Status status, String sellerName, float sellerRating, String mainImage, List<String> imageGallery) {
+    public ViewListingDetailsOutputData(int id, String title, String description, double price, String condition, List<String> categories, String campus, Listing.Status status, String sellerName, String sellerUsername, float sellerRating, String mainImage, List<String> imageGallery) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -29,6 +30,7 @@ public class ViewListingDetailsOutputData {
         this.campus = campus;
         this.status = status;
         this.sellerName = sellerName;
+        this.sellerUsername = sellerUsername;
         this.sellerRating = sellerRating;
         this.mainImage = mainImage;
         this.imageGallery = imageGallery;
@@ -68,6 +70,10 @@ public class ViewListingDetailsOutputData {
 
     public String getSellerName() {
         return sellerName;
+    }
+
+    public String getSellerUsername() {
+        return sellerUsername;
     }
 
     public float getSellerRating() {

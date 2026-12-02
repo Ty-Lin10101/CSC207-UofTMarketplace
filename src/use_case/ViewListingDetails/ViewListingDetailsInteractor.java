@@ -16,7 +16,14 @@ public class ViewListingDetailsInteractor implements ViewListingDetailsInputBoun
     public void execute(ViewListingDetailsInputData inputData) {
 
         final int listingID = inputData.getListingID();
-        Listing listing = dao.getListingByID(listingID);
+        Listing listing;
+        try {
+            listing = dao.getListingByID(listingID);
+        } catch (IllegalStateException exception) {
+            presenter.prepareFailView(
+                    "Could not load listing details. Please try again.");
+            return;
+        }
 
         if (listing == null) {
             presenter.prepareFailView("This listing is no longer available.");
@@ -31,6 +38,7 @@ public class ViewListingDetailsInteractor implements ViewListingDetailsInputBoun
                     listing.getCampus(),
                     listing.getStatus(),
                     listing.getSeller().getFirstName() + " " + listing.getSeller().getLastName(),
+                    listing.getSeller().getUsername(),
                     listing.getSeller().getUserRating(),
                     listing.getImages().getMainImage(),
                     listing.getImages().getGallery()

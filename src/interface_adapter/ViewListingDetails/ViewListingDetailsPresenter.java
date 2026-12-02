@@ -24,6 +24,7 @@ public class ViewListingDetailsPresenter
         viewModel.setCampus(data.getCampus());
         viewModel.setStatusText(data.getStatus().name());
         viewModel.setSellerName(data.getSellerName());
+        viewModel.setSellerUsername(data.getSellerUsername());
         viewModel.setSellerRatingText(
                 String.format("%.1f / 5", data.getSellerRating()));
         viewModel.setMainImage(data.getMainImage());
