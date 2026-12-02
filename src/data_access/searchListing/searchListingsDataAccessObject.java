@@ -30,18 +30,9 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
     @Override
     public ArrayList<Listing> findListingsByKeyword(String keyword) {
         try {
-            Object response = new JsonReader(listings.select(Map.of("select", "*"), null)).read();
-            if (!(response instanceof List)) {
-                throw new IllegalStateException("Supabase returned an invalid listings response.");
-            }
-
             ArrayList<Listing> results = new ArrayList<>();
             String searchTerm = keyword == null ? "" : keyword.trim();
-            for (Object row : (List<?>) response) {
-                if (!(row instanceof Map)) {
-                    throw new IllegalStateException("Supabase returned an invalid listing row.");
-                }
-                Listing listing = mapListing((Map<?, ?>) row);
+            for (Listing listing : readListings(Map.of("select", "*"))) {
                 if (matchesAnyKeyword(listing, searchTerm)) {
                     results.add(listing);
                 }
@@ -51,6 +42,26 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
         catch (IOException exception) {
             throw new IllegalStateException("Could not retrieve listings from Supabase.", exception);
         }
+    }
+
+    public Listing getListing(int id) throws IOException {
+        List<Listing> matches = readListings(Map.of("select", "*", "id", "eq." + id));
+        return matches.isEmpty() ? null : matches.get(0);
+    }
+
+    private List<Listing> readListings(Map<String, String> query) throws IOException {
+        Object rows = new JsonReader(listings.select(query, null)).read();
+        if (!(rows instanceof List)) {
+            throw new IllegalStateException("Supabase returned an invalid listings response.");
+        }
+        List<Listing> result = new ArrayList<>();
+        for (Object row : (List<?>) rows) {
+            if (!(row instanceof Map)) {
+                throw new IllegalStateException("Supabase returned an invalid listing row.");
+            }
+            result.add(mapListing((Map<?, ?>) row));
+        }
+        return result;
     }
 
     private static Listing mapListing(Map<?, ?> row) {

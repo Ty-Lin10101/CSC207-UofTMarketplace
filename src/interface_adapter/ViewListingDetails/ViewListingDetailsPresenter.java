@@ -25,8 +25,8 @@ public class ViewListingDetailsPresenter
         viewModel.setStatusText(data.getStatus().name());
         viewModel.setSellerName(data.getSellerName());
         viewModel.setSellerUsername(data.getSellerUsername());
-        viewModel.setSellerRatingText(
-                String.format("%.1f / 5", data.getSellerRating()));
+        viewModel.setSellerRatingText(Float.isNaN(data.getSellerRating()) ? "Unavailable"
+                : String.format("%.1f / 5", data.getSellerRating()));
         viewModel.setMainImage(data.getMainImage());
         viewModel.setImageGallery(data.getImageGallery());
         viewModel.setErrorMessage(null);
