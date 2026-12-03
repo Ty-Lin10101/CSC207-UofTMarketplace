@@ -11,6 +11,9 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
@@ -21,13 +24,17 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -36,8 +43,9 @@ import java.util.List;
 /** Listing page styled after the detail screen in uoft-marketplace-prototype.html. */
 public final class ViewListingDetailsView extends JPanel implements PropertyChangeListener {
     private static final long serialVersionUID = 1L;
-    private static final int PHOTO_WIDTH = 360;
-    private static final int PHOTO_HEIGHT = 250;
+    // The photo column gets 1.28 parts of the width for every 1 part the card gets, like the prototype.
+    private static final double PHOTO_SHARE = 1.28;
+    private static final double PHOTO_ASPECT = 4.0 / 3.0;
     private static final int THUMB_WIDTH = 72;
     private static final int THUMB_HEIGHT = 55;
     private static final int RADIUS = 14;
@@ -65,6 +73,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private final JLabel sellerRating = new JLabel();
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private final JPanel thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final JPanel photoFrame = rounded(PHOTO_BACKGROUND, new BorderLayout());
+    private ImageIcon currentPhoto;
     private final ViewListingDetailsViewModel viewModel;
     private final ViewListingDetailsController controller;
     private List<String> photos = List.of();
@@ -89,11 +99,26 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         top.add(back);
         add(top, BorderLayout.NORTH);
 
-        JPanel detail = new JPanel(new BorderLayout(25, 0));
+        JPanel detail = new ScrollableWidth(new GridBagLayout());
         detail.setOpaque(false);
-        detail.add(galleryPanel(), BorderLayout.WEST);
-        detail.add(infoPanel(), BorderLayout.CENTER);
-        add(detail, BorderLayout.CENTER);
+        GridBagConstraints cell = new GridBagConstraints();
+        cell.fill = GridBagConstraints.HORIZONTAL;
+        cell.anchor = GridBagConstraints.NORTH;
+        cell.weighty = 1;
+        cell.weightx = PHOTO_SHARE;
+        cell.insets = new Insets(0, 0, 0, 25);
+        detail.add(widthByWeight(galleryPanel()), cell);
+        cell.weightx = 1;
+        cell.insets = new Insets(0, 0, 0, 0);
+        detail.add(widthByWeight(infoPanel()), cell);
+        // Scroll instead of squeezing: a too-short window makes GridBagLayout drop the column ratio.
+        JScrollPane scroll = new JScrollPane(detail, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(scroll, BorderLayout.CENTER);
     }
 
     /** Asks the controller for the listing; the page updates when the view model changes. */
@@ -129,6 +154,11 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     /** Shows buttons from other use cases (seller profile, bookmark) under the description. */
     public void setActions(JComponent buttons) {
         buttons.setOpaque(false);
+        for (Component part : buttons.getComponents()) {
+            if (part instanceof JPanel) {
+                ((JPanel) part).setOpaque(false);
+            }
+        }
         // One full-width button per row, so long labels aren't cut off in a narrow window.
         buttons.setLayout(new GridLayout(0, 1, 0, 8));
         actions.removeAll();
@@ -136,10 +166,22 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     }
 
     private JPanel galleryPanel() {
-        JPanel frame = rounded(PHOTO_BACKGROUND, new BorderLayout());
-        frame.setPreferredSize(new Dimension(PHOTO_WIDTH, PHOTO_HEIGHT));
+        JPanel frame = photoFrame;
+        frame.setPreferredSize(new Dimension(0, 300));
         photoPreview.setForeground(new Color(0x70819C));
         frame.add(photoPreview, BorderLayout.CENTER);
+        // The frame's width follows the window, so set its height from the width and refit the photo.
+        frame.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                int height = (int) (frame.getWidth() / PHOTO_ASPECT);
+                if (Math.abs(frame.getPreferredSize().height - height) > 1) {
+                    frame.setPreferredSize(new Dimension(0, height));
+                    frame.revalidate();
+                }
+                fitPhoto();
+            }
+        });
 
         thumbnails.setOpaque(false);
         JPanel gallery = new JPanel(new BorderLayout(0, 12));
@@ -258,18 +300,17 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
             ((JComponent) thumbnails.getComponent(i)).setBorder(BorderFactory.createLineBorder(
                     i == index ? BLUE : PAPER, 2));
         }
-        photoPreview.setIcon(null);
-        if (photos.isEmpty()) {
-            photoPreview.setText("No photos");
-            return;
-        }
-        ImageIcon image = load(photos.get(index));
-        if (image == null) {
-            photoPreview.setText("Photo unavailable");
-            return;
-        }
-        photoPreview.setText("");
-        photoPreview.setIcon(scaled(image, PHOTO_WIDTH, PHOTO_HEIGHT));
+        currentPhoto = photos.isEmpty() ? null : load(photos.get(index));
+        photoPreview.setText(photos.isEmpty() ? "No photos" : currentPhoto == null ? "Photo unavailable" : "");
+        fitPhoto();
+    }
+
+    /** Scales the current photo to fill the frame without cropping. */
+    private void fitPhoto() {
+        int width = photoFrame.getWidth() - 2;
+        int height = photoFrame.getHeight() - 2;
+        photoPreview.setIcon(currentPhoto == null || width <= 0 || height <= 0
+                ? null : scaled(currentPhoto, width, height));
     }
 
     /** Returns the photo, or null when it can't be read. */
@@ -289,11 +330,60 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         if (image == null) {
             return null;
         }
-        double scale = Math.min(1.0, Math.min((double) maxWidth / image.getIconWidth(),
-                (double) maxHeight / image.getIconHeight()));
+        double scale = Math.min((double) maxWidth / image.getIconWidth(),
+                (double) maxHeight / image.getIconHeight());
         int width = Math.max(1, (int) (scale * image.getIconWidth()));
         int height = Math.max(1, (int) (scale * image.getIconHeight()));
         return new ImageIcon(image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
+    }
+
+    /** A panel that always matches the scroll pane's width and only scrolls vertically. */
+    private static final class ScrollableWidth extends JPanel implements Scrollable {
+        private static final long serialVersionUID = 1L;
+
+        ScrollableWidth(LayoutManager layout) {
+            super(layout);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    /** Wraps a column so GridBagLayout splits the width by weight alone, ignoring content width. */
+    private static JPanel widthByWeight(JComponent content) {
+        JPanel column = new JPanel(new BorderLayout()) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(0, super.getPreferredSize().height);
+            }
+        };
+        column.setOpaque(false);
+        column.add(content, BorderLayout.NORTH);
+        return column;
     }
 
     /** A panel with a rounded background and a thin outline, like the prototype's .panel. */

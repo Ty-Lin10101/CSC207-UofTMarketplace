@@ -55,7 +55,6 @@ import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
-import use_case.create_listing.CreateListingOutputData;
 import use_case.deleteListing.DeleteListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
@@ -70,7 +69,6 @@ import view.CreateListingView;
 import view.ListingDraftsView;
 import view.LoginView;
 import view.ProfileView;
-import view.PublishedListingView;
 import view.ViewListingDetailsView;
 import view.SignupView;
 import view.ViewBookmarksView;
@@ -124,8 +122,6 @@ public final class Main {
         private final SupabaseCreateListingDataAccessObject listingWrites;
         private final SupabaseImageUploadGateway listingPhotos;
         private MarketplaceSession marketplaceSession;
-        private final LocalImageUploadGateway images = new LocalImageUploadGateway(
-                Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
         private final ListingDraftController drafts;
         private final SupabaseViewListingDetailsDataAccessObject listingDetailsDao;
@@ -294,7 +290,7 @@ public final class Main {
                         if (draft != null) {
                             drafts.published(store.getCurrentUsername(), draft.getId());
                         }
-                        showPublishedListing(result);
+                        details(result.getListingId(), false);
                     });
             view.enableDraftSaving(draft, form -> {
                 UUID id = draft == null ? null : draft.getId();
@@ -305,12 +301,6 @@ public final class Main {
                 }
             });
             display(null, view);
-        }
-
-        private void showPublishedListing(CreateListingOutputData result) {
-            PublishedListingView item = new PublishedListingView(this::showHome);
-            item.setListing(result);
-            display(null, item);
         }
 
         private void details(int id, boolean localDemo) {
