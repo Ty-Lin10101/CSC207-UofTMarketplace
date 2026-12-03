@@ -61,6 +61,7 @@ class SupabaseCreateListingTest {
         SupabaseUserSession session = client.createUserSession();
         session.signIn("seller@utoronto.ca", "test-password");
         seller.setUsername("seller");
+        seller.setCampus("Mississauga");
         session.setCurrentUser(seller);
         interactor = new CreateListingInteractor(new SupabaseCreateListingDataAccessObject(client, session),
                 new SupabaseImageUploadGateway(client, session), result);
@@ -89,6 +90,8 @@ class SupabaseCreateListingTest {
         assertEquals(List.of("Furniture"), values.get("categories"));
         assertEquals("Active", values.get("status"));
         assertEquals(SELLER_ID, values.get("seller_id"));
+        assertEquals("Mississauga", values.get("campus"));
+        assertEquals("Mississauga", result.listing.getCampus());
         Instant.parse((String) values.get("time_posted"));
         assertPhotoRow(requests.get(3), urls.get(0), true);
         assertPhotoRow(requests.get(4), urls.get(1), false);
@@ -104,6 +107,16 @@ class SupabaseCreateListingTest {
         assertEquals(List.of(), result.listing.getPhotos());
         assertEquals(1, requests.size());
         assertEquals(LISTINGS, requests.get(0).path);
+    }
+
+    @Test
+    void asksSellerToSetProfileCampusBeforeUploading() throws IOException {
+        seller.setCampus(" ");
+        publish(List.of(photo("desk.png")));
+
+        assertEquals("Set your campus in My profile before publishing.", result.error);
+        assertNull(result.listing);
+        assertTrue(requests.isEmpty());
     }
 
     @Test
@@ -168,7 +181,7 @@ class SupabaseCreateListingTest {
 
     private void publish(List<String> photos) {
         interactor.execute(new CreateListingInputData("Desk", "Wooden desk", "25.50",
-                "Furniture", "Used", "St. George", photos));
+                "Furniture", "Used", photos));
     }
 
     private String photo(String name) throws IOException {

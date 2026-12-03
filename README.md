@@ -144,9 +144,9 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Trigger:** The user chooses to create a new listing.
 - **Main Success Scenario:**
   1. System provides an empty listing form.
-  2. User provides a title, description, price, category, condition, campus, and up to 10 photos.
+  2. User provides a title, description, price, category, condition, and up to 10 photos.
   3. System validates the information and uploads the photos.
-  4. System saves the listing with status Active.
+  4. System saves the listing with status Active and uses the seller's profile campus.
   5. System presents the new listing page.
 - **Extensions:**
   - **2a.** User cancels → no listing is created → use case ends.
@@ -344,7 +344,7 @@ java -cp out app.Main
 
 Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. In IntelliJ, use the project root as the working directory and run `app.Main`.
 
-1. Sign in and choose **Create Listing**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**.
+1. Sign in and choose **Create Listing**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
 2. Confirm that the published screen shows a listing ID and that the photo preview loads. Return to the marketplace and open **My profile** to see the published listing.
 3. To try the draft flow, save a draft and choose **Publish Draft** from **My Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
 

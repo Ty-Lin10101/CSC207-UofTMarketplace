@@ -10,17 +10,15 @@ public final class CreateListingInputData {
     private final String price;
     private final String category;
     private final String condition;
-    private final String campus;
     private final List<String> imagePaths;
 
     public CreateListingInputData(String title, String description, String price, String category,
-                                  String condition, String campus, List<String> imagePaths) {
+                                  String condition, List<String> imagePaths) {
         this.title = title;
         this.description = description;
         this.price = price;
         this.category = category;
         this.condition = condition;
-        this.campus = campus;
         this.imagePaths = imagePaths == null
                 ? List.of() : Collections.unmodifiableList(new ArrayList<>(imagePaths));
     }
@@ -43,10 +41,6 @@ public final class CreateListingInputData {
 
     public String getCondition() {
         return condition;
-    }
-
-    public String getCampus() {
-        return campus;
     }
 
     public List<String> getImagePaths() {

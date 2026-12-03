@@ -55,8 +55,6 @@ public final class CreateListingView extends JPanel {
             "", "Books", "Electronics", "Furniture", "Clothing", "Bikes & gear", "Home & kitchen", "Other"});
     private final JComboBox<String> condition = new JComboBox<>(new String[]{
             "", "New", "Like new", "Good", "Fair", "Poor"});
-    private final JComboBox<String> campus = new JComboBox<>(new String[]{
-            "", "St. George", "Mississauga", "Scarborough"});
     private final DefaultListModel<File> selectedPhotos = new DefaultListModel<>();
     private final JList<File> photos = new JList<>(selectedPhotos);
     private final JLabel photoCount = new JLabel();
@@ -83,8 +81,7 @@ public final class CreateListingView extends JPanel {
         addField(form, 2, "Price (CAD)", price, price);
         addField(form, 3, "Category", category, category);
         addField(form, 4, "Condition", condition, condition);
-        addField(form, 5, "Campus", campus, campus);
-        addField(form, 6, "Photos", buildPhotoPicker(), photos);
+        addField(form, 5, "Photos", buildPhotoPicker(), photos);
 
         JPanel footer = new JPanel(new BorderLayout(0, 8));
         error.setForeground(new Color(166, 20, 30));
@@ -121,7 +118,6 @@ public final class CreateListingView extends JPanel {
             price.setText(form.getPrice());
             category.setSelectedItem(form.getCategory());
             condition.setSelectedItem(form.getCondition());
-            campus.setSelectedItem(form.getCampus());
             for (String path : form.getImagePaths()) {
                 selectedPhotos.addElement(new File(path));
             }
@@ -192,8 +188,7 @@ public final class CreateListingView extends JPanel {
                 .map(File::getAbsolutePath)
                 .collect(Collectors.toList());
         return new CreateListingInputData(title.getText(), description.getText(), price.getText(),
-                (String) category.getSelectedItem(), (String) condition.getSelectedItem(),
-                (String) campus.getSelectedItem(), paths);
+                (String) category.getSelectedItem(), (String) condition.getSelectedItem(), paths);
     }
 
     private void publishListing() {
@@ -207,7 +202,7 @@ public final class CreateListingView extends JPanel {
             @Override
             protected Void doInBackground() {
                 controller.execute(form.getTitle(), form.getDescription(), form.getPrice(), form.getCategory(),
-                        form.getCondition(), form.getCampus(), form.getImagePaths());
+                        form.getCondition(), form.getImagePaths());
                 return null;
             }
 
@@ -230,7 +225,7 @@ public final class CreateListingView extends JPanel {
 
     private void setSubmitting(boolean submitting) {
         this.submitting = submitting;
-        for (JComponent control : List.of(title, description, price, category, condition, campus,
+        for (JComponent control : List.of(title, description, price, category, condition,
                 photos, addPhotos, saveDraft, publish, cancel)) {
             control.setEnabled(!submitting);
         }
@@ -248,7 +243,6 @@ public final class CreateListingView extends JPanel {
         price.setText("");
         category.setSelectedIndex(0);
         condition.setSelectedIndex(0);
-        campus.setSelectedIndex(0);
         selectedPhotos.clear();
         error.setText(" ");
         updatePhotoControls();

@@ -30,9 +30,11 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
             return;
         }
 
+        String campus = seller.getCampus();
         double price;
         try {
             price = validate(inputData);
+            requireField(campus, "Set your campus in My profile before publishing.");
         } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
@@ -52,7 +54,7 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
                 .price(price)
                 .categories(List.of(inputData.getCategory().strip()))
                 .condition(inputData.getCondition().strip())
-                .campus(inputData.getCampus().strip())
+                .campus(campus.strip())
                 .status(Listing.Status.Active)
                 .seller(seller)
                 .imageGallery(uploadedImages)
@@ -78,7 +80,6 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
         requireField(input.getPrice(), "Enter a price.");
         requireField(input.getCategory(), "Choose a category.");
         requireField(input.getCondition(), "Choose a condition.");
-        requireField(input.getCampus(), "Choose a campus.");
 
         if (input.getImagePaths().size() > ListingImages.MAX_PHOTOS) {
             throw new IllegalArgumentException("Maximum " + ListingImages.MAX_PHOTOS + " photos.");
