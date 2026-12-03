@@ -296,7 +296,7 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4) also use Supabase. Create Listing (UC5) writes to Supabase. The marketplace search and bookmark screens on this branch still use the in-memory demo store.
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, and bookmarks use Supabase.
 
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
@@ -350,7 +350,7 @@ Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and
 
 UC5 writes an `Active` listing to `public.listings` and stores full public photo URLs in `public.listing_images.storage_path`. Apply [the UC5 migration](supabase/migrations/20261202000000_publish_marketplace_listing.sql) to the team's schema before testing publication. The project needs public read access to visible listings and a public `listing_images` bucket. The migration creates that bucket if absent and grants upload and cleanup access to the signed-in owner.
 
-The main search and bookmark screens still use the seeded demo store on this branch. To verify a newly published listing, use **My profile** or the database before the Supabase read flow lands.
+To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
 
 The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 
