@@ -63,8 +63,12 @@ public final class PublishedListingView extends JPanel {
                 + "\nSeller: " + listing.getSellerName() + "\n\n" + listing.getDescription());
         details.setCaretPosition(0);
 
+        setPhotos(listing.getPhotos());
+    }
+
+    private void setPhotos(List<String> gallery) {
         photoChoice.removeAllItems();
-        photos = listing.getPhotos();
+        photos = gallery;
         for (int index = 0; index < photos.size(); index++) {
             photoChoice.addItem("Photo " + (index + 1));
         }

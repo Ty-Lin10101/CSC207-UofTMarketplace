@@ -79,7 +79,11 @@ public class User {
     }
 
     public void setPassword(String password) {
-        this.password = password;
+        this.password = password == null ? null : PasswordHasher.hash(password);
+    }
+
+    public boolean matchesPassword(String candidate) {
+        return PasswordHasher.matches(candidate, password);
     }
 
     public String getProfileImage() {
@@ -153,6 +157,12 @@ public class User {
     public void addListing(Listing listing) {
         if (listing != null && !listings.contains(listing)) {
             listings.add(listing);
+        }
+    }
+
+    public void removeListing(Listing listing) {
+        if (listing != null) {
+            listings.remove(listing);
         }
     }
 
