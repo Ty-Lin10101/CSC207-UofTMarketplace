@@ -86,20 +86,28 @@ final class SupabaseUserSessionTest {
             assertFalse(session.isSignedIn());
 
             session.signIn(" student@utoronto.ca ", "pass\"word");
-            assertTrue(session.isSignedIn());
-            assertEquals("session-token", session.accessToken().orElseThrow());
-            assertEquals("user-123", session.userId().orElseThrow());
-            assertEquals("student@utoronto.ca", session.email().orElseThrow());
-            assertTrue(authRequestBody.get().contains("\"email\":\"student@utoronto.ca\""));
-            assertTrue(authRequestBody.get().contains("\"password\":\"pass\\\"word\""));
-            assertEquals("test-publishable-key", authApiKey.get());
+            check(session.isSignedIn(), "Successful sign-in should establish a session.");
+            check("session-token".equals(session.accessToken().orElse(null)),
+                    "Access token was not retained.");
+            check("user-123".equals(session.userId().orElse(null)),
+                    "Nested Supabase Auth user ID was not read.");
+            check("student@utoronto.ca".equals(session.email().orElse(null)),
+                    "Authenticated email was not read.");
+            check(authRequestBody.get().contains("\"email\":\"student@utoronto.ca\"")
+                            && authRequestBody.get().contains("\"password\":\"pass\\\"word\""),
+                    "Sign-in request JSON was not correctly normalized or escaped.");
+            check("test-publishable-key".equals(authApiKey.get()),
+                    "Auth request did not include the publishable key.");
 
             SupabaseRestClient restClient = new SupabaseRestClient(projectUrl, "test-publishable-key");
             SupabaseTable listings = new SupabaseTable(restClient, "listings");
             MockListingsDao dao = new MockListingsDao(listings, session);
-            assertEquals("[{\"id\":42}]", dao.findListings());
-            assertEquals("Bearer session-token", restAuthorization.get());
-            assertEquals("test-publishable-key", restApiKey.get());
+            check("[{\"id\":42}]".equals(dao.findListings()),
+                    "DAO did not return the mock PostgREST response.");
+            check("Bearer session-token".equals(restAuthorization.get()),
+                    "Session token was not forwarded through the DAO, table, and REST client.");
+            check("test-publishable-key".equals(restApiKey.get()),
+                    "PostgREST request did not include the publishable key.");
 
             session.signOut();
             assertFalse(session.isSignedIn());

@@ -1,9 +1,10 @@
-package app;
+﻿package app;
 
 import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalListingDraftStore;
+import data_access.deleteListing.DeleteListingDataAccessObject;
 import data_access.LoginDataAccessObject;
 import data_access.LogoutDataAccessObject;
 import data_access.SignupDataAccessObject;
@@ -17,7 +18,6 @@ import data_access.supabase.SupabaseBookmarkDataAccess;
 import database.SupabaseTable;
 import database.SupabaseRestClient;
 import database.SupabaseUserSession;
-import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
 import interface_adapter.ViewListingDetails.ViewListingDetailsController;
 import interface_adapter.ViewListingDetails.ViewListingDetailsPresenter;
 import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
@@ -123,6 +123,9 @@ public final class Main {
         private final SignupDataAccessObject signupDataAccess;
         private final SupabaseCreateListingDataAccessObject listingWrites;
         private final SupabaseImageUploadGateway listingPhotos;
+        private MarketplaceSession marketplaceSession;
+        private final LocalImageUploadGateway images = new LocalImageUploadGateway(
+                Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
         private final ListingDraftController drafts;
         private final SupabaseViewListingDetailsDataAccessObject listingDetailsDao;
@@ -249,8 +252,9 @@ public final class Main {
                         "Authentication error", JOptionPane.ERROR_MESSAGE);
                 return false;
             }
-            bookmarkData = new SupabaseBookmarkDataAccess(supabase, new MarketplaceSession(
-                    supabaseSession.userId().orElse(null), user.getUsername(), supabaseSession.getAccessToken()));
+            marketplaceSession = new MarketplaceSession(supabaseSession.userId().orElse(null),
+                    user.getUsername(), supabaseSession.getAccessToken());
+            bookmarkData = new SupabaseBookmarkDataAccess(supabase, marketplaceSession);
             store.save(user);
             store.setCurrentUsername(user.getUsername());
             return true;
@@ -262,6 +266,7 @@ public final class Main {
                 String error = model.getState().getErrorMessage();
                 if (error == null) {
                     bookmarkData = null;
+                    marketplaceSession = null;
                     store.setCurrentUsername(null);
                     showHome();
                 } else {
@@ -340,6 +345,14 @@ public final class Main {
                 actions.add(button("My bookmarks", this::bookmarks));
             } else {
                 actions.add(button("Log in to bookmark", () -> login(() -> details(id, false))));
+            }
+            if (!localDemo && marketplaceSession != null && model.getSellerUsername() != null
+                    && model.getSellerUsername().equals(store.getCurrentUsername())) {
+                DeleteListingViewModel deleteModel = new DeleteListingViewModel();
+                DeleteListingController deleteController = new DeleteListingController(new DeleteListingInteractor(
+                        new DeleteListingDataAccessObject(new SupabaseTable(supabase, "listings"), marketplaceSession),
+                        marketplaceSession, new DeleteListingPresenter(deleteModel)));
+                actions.add(new view.deleteListingView(id, deleteController, deleteModel, this::showHome));
             }
             item.setActions(actions);
             display(null, item);
