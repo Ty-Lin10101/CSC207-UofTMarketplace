@@ -3,6 +3,9 @@ package app;
 import Entities.User;
 import Entities.UserBuilder;
 import data_access.LocalImageUploadGateway;
+import data_access.searchListing.searchListingsDataAccessObject;
+import database.SupabaseRestClient;
+import database.SupabaseTable;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
@@ -61,7 +64,10 @@ public final class Main {
         searchListingsViewModel searchViewModel = new searchListingsViewModel();
         searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
         searchListingsController searchController = new searchListingsController(
-                new searchListingsInteractor(dataAccess.searchListingDataAccess(), searchPresenter));
+                new searchListingsInteractor(
+                        new searchListingsDataAccessObject(
+                                new SupabaseTable(SupabaseRestClient.fromEnvironment(), "listings")),
+                        searchPresenter));
         searchView.connect(searchController, searchViewModel);
 
         CardLayout navigation = new CardLayout();
