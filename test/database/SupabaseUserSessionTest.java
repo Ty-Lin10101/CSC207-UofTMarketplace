@@ -148,6 +148,10 @@ final class SupabaseUserSessionTest {
         exchange.close();
     }
 
+    private static void check(boolean condition, String message) {
+        assertTrue(condition, message);
+    }
+
     private static final class MockListingsDao {
         private final SupabaseTable table;
         private final SupabaseUserSession session;
