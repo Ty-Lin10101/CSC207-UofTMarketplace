@@ -11,7 +11,14 @@ public interface CreateListingDataAccessInterface {
 
     /**
      * Assigns an ID and saves the listing with its seller as one operation.
-     * A failed save leaves both the listing store and the seller unchanged.
+     * A confirmed failure leaves both the listing store and the seller unchanged.
      */
     void saveListing(Listing listing) throws IOException;
+
+    /** The save may have completed. Its uploaded photos may already belong to a listing. */
+    final class UnconfirmedSaveException extends IOException {
+        public UnconfirmedSaveException(Throwable cause) {
+            super("Couldn't confirm whether the listing was saved.", cause);
+        }
+    }
 }

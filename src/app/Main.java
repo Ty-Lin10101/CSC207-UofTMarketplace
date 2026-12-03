@@ -3,11 +3,12 @@ package app;
 import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
-import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
 import data_access.LoginDataAccessObject;
 import data_access.LogoutDataAccessObject;
 import data_access.SignupDataAccessObject;
+import data_access.SupabaseCreateListingDataAccessObject;
+import data_access.SupabaseImageUploadGateway;
 import data_access.edit_profile.EditProfileDataAccessObject;
 import data_access.view_profile.ViewProfileDataAccessObject;
 import database.SupabaseRestClient;
@@ -50,6 +51,7 @@ import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
 import use_case.create_listing.CreateListingInteractor;
+import use_case.create_listing.CreateListingOutputData;
 import use_case.deleteListing.DeleteListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
 import use_case.listing_drafts.ListingDraft;
@@ -111,8 +113,8 @@ public final class Main {
         private final SupabaseUserSession supabaseSession;
         private final LoginDataAccessObject loginDataAccess;
         private final SignupDataAccessObject signupDataAccess;
-        private final LocalImageUploadGateway images = new LocalImageUploadGateway(
-                Path.of(System.getProperty("java.io.tmpdir"), "uoft-marketplace-photos", UUID.randomUUID().toString()));
+        private final SupabaseCreateListingDataAccessObject listingWrites;
+        private final SupabaseImageUploadGateway listingPhotos;
         private final ListingDraftViewModel draftModel = new ListingDraftViewModel();
         private final ListingDraftController drafts;
 
@@ -124,6 +126,8 @@ public final class Main {
             super(new BorderLayout(6, 8));
             supabase = SupabaseRestClient.fromEnvironment();
             supabaseSession = supabase.createUserSession();
+            listingWrites = new SupabaseCreateListingDataAccessObject(supabase, supabaseSession);
+            listingPhotos = new SupabaseImageUploadGateway(supabase, supabaseSession);
             loginDataAccess = new LoginDataAccessObject(supabase, supabaseSession);
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
             User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
@@ -251,16 +255,21 @@ public final class Main {
         private void showDrafts() {
             drafts.list();
             display(null, new ListingDraftsView(draftModel, this::createListing,
-                    id -> drafts.publish(id, store, images), this::showHome));
+                    id -> drafts.publish(id, listingWrites, listingPhotos), this::showHome));
         }
 
         private void createListing(ListingDraft draft) {
             CreateListingViewModel model = new CreateListingViewModel();
             CreateListingController controller = new CreateListingController(new CreateListingInteractor(
-                    store, images, new CreateListingPresenter(model)));
+                    listingWrites, listingPhotos, new CreateListingPresenter(model)));
             CreateListingView view = new CreateListingView(controller, model,
                     draft == null ? this::showHome : this::showDrafts,
-                    result -> details(result.getListingId()));
+                    result -> {
+                        if (draft != null) {
+                            drafts.published(store.getCurrentUsername(), draft.getId());
+                        }
+                        showPublishedListing(result);
+                    });
             view.enableDraftSaving(draft, form -> {
                 UUID id = draft == null ? null : draft.getId();
                 if (drafts.save(id, form) != null) {
@@ -270,6 +279,12 @@ public final class Main {
                 }
             });
             display(null, view);
+        }
+
+        private void showPublishedListing(CreateListingOutputData result) {
+            PublishedListingView item = new PublishedListingView(this::showHome);
+            item.setListing(result);
+            display(null, item);
         }
 
         private void details(int id) {
