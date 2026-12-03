@@ -53,12 +53,20 @@ final class ProfileStateTest {
 
     @Test
     void listingsAreCopiedAndReadOnly() {
-        List<String> listings = new ArrayList<>(List.of("Lamp — $12.50"));
+        List<ProfileState.ListingRow> listings = new ArrayList<>(List.of(new ProfileState.ListingRow(7, "Lamp", "$12.50")));
         ProfileState state = new ProfileState();
         state.setListings(listings);
 
         listings.clear();
         assertEquals(1, state.getListings().size());
         assertThrows(UnsupportedOperationException.class, () -> state.getListings().clear());
+    }
+
+    @Test
+    void listingRowKeepsIdTitleAndPrice() {
+        ProfileState.ListingRow row = new ProfileState.ListingRow(7, "Lamp", "$12.50");
+        assertEquals(7, row.getId());
+        assertEquals("Lamp", row.getTitle());
+        assertEquals("$12.50", row.getPrice());
     }
 }

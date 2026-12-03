@@ -1,5 +1,6 @@
 package view;
 
+import Entities.Listing;
 import Entities.User;
 import Entities.UserProfile;
 import interface_adapter.edit_profile.EditProfileController;
@@ -21,6 +22,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Tony Lin
  */
 final class ProfileViewTest {
+    private final List<Integer> opened = new ArrayList<>();
     private Profiles store;
     private ProfileViewModel model;
     private ViewProfileController viewController;
@@ -44,7 +47,15 @@ final class ProfileViewTest {
     @BeforeEach
     void setUp() throws Exception {
         store = new Profiles();
-        store.users.put("tony", new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "Hi", "St. George"));
+        User tony = new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "Hi", "St. George");
+        Listing lamp = new Listing();
+        lamp.setId(42);
+        lamp.setName("Desk lamp");
+        lamp.setPrice(12.5);
+        lamp.setSeller(tony);
+        lamp.setStatus(Listing.Status.Active);
+        tony.addListing(lamp);
+        store.users.put("tony", tony);
         store.users.put("other", new User("Other", "Student", "other", "other@utoronto.ca", null, "", "",
                 "Scarborough"));
         onSwing(() -> {
@@ -52,7 +63,8 @@ final class ProfileViewTest {
             viewController = new ViewProfileController(
                     new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
             view = new ProfileView(model, viewController,
-                    new EditProfileController(new EditProfileInteractor(store, new EditProfilePresenter(model))));
+                    new EditProfileController(new EditProfileInteractor(store, new EditProfilePresenter(model))),
+                    opened::add);
             viewController.viewOwnProfile();
         });
     }
@@ -125,6 +137,28 @@ final class ProfileViewTest {
             assertFalse(nameField().isEditable());
             assertEquals("No bio yet.", bio().getText());
         });
+    }
+
+    @Test
+    void clickingAListingOpensIt() throws Exception {
+        onSwing(() -> {
+            JLabel title = label("Desk lamp");
+            assertTrue(labels().contains("$12.50   \u203A"));
+            Component row = title.getParent();
+            for (java.awt.event.MouseListener listener : row.getMouseListeners()) {
+                listener.mouseClicked(new MouseEvent(row, MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false));
+            }
+        });
+        assertEquals(List.of(42), opened);
+    }
+
+    private JLabel label(String text) {
+        for (Component component : descendants(view)) {
+            if (component instanceof JLabel && text.equals(((JLabel) component).getText())) {
+                return (JLabel) component;
+            }
+        }
+        throw new AssertionError("Missing label: " + text);
     }
 
     private JButton button(String text) {

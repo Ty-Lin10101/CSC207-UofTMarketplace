@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class EditProfilePresenterTest {
     private static final EditProfileOutputData PROFILE =
             new EditProfileOutputData("tony", "Tony Lin", "pic.png", "Hi", "St. George");
+    private static final ProfileState.ListingRow LAMP = new ProfileState.ListingRow(1, "Lamp", "$12.50");
 
     private ProfileViewModel viewModel;
     private List<String> events;
@@ -30,7 +31,7 @@ final class EditProfilePresenterTest {
     void setUp() {
         viewModel = new ProfileViewModel();
         viewModel.getState().setRating("Rating: 4.0 / 5");
-        viewModel.getState().setListings(List.of("Lamp — $12.50"));
+        viewModel.getState().setListings(List.of(LAMP));
         events = new ArrayList<>();
         viewModel.addPropertyChangeListener(event -> events.add(event.getPropertyName()));
         presenter = new EditProfilePresenter(viewModel);
@@ -63,7 +64,7 @@ final class EditProfilePresenterTest {
     void savingKeepsTheRatingAndListings() {
         presenter.prepareSuccessView(PROFILE);
         assertEquals("Rating: 4.0 / 5", viewModel.getState().getRating());
-        assertEquals(List.of("Lamp — $12.50"), viewModel.getState().getListings());
+        assertEquals(List.of(LAMP), viewModel.getState().getListings());
     }
 
     @Test
