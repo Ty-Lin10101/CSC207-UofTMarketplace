@@ -14,11 +14,11 @@ import use_case.deleteListing.DeleteListingDataAccessInterface;
  * Deletes only rows authorized by Supabase RLS. The listings table must have an owner-delete policy,
  * and bookmark rows should reference listings with ON DELETE CASCADE.
  */
-public final class SupabaseDeleteListingDataAccessObject implements DeleteListingDataAccessInterface {
+public final class DeleteListingDataAccessObject implements DeleteListingDataAccessInterface {
     private final SupabaseTable listings;
     private final MarketplaceSession session;
 
-    public SupabaseDeleteListingDataAccessObject(SupabaseTable listings, MarketplaceSession session) {
+    public DeleteListingDataAccessObject(SupabaseTable listings, MarketplaceSession session) {
         if (listings == null || session == null) {
             throw new IllegalArgumentException("The listings table and user session are required.");
         }
