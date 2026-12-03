@@ -78,6 +78,10 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
         return fromEnvironment(System.getenv(), Path.of(".env"));
     }
 
+    public SupabaseUserSession createUserSession() {
+        return new SupabaseUserSession(baseUrl, publishableKey);
+    }
+
     static SupabaseRestClient fromEnvironment(Map<String, String> environment, Path dotEnvFile) {
         String url = environment.get("SUPABASE_URL");
         String key = environment.get("SUPABASE_KEY");

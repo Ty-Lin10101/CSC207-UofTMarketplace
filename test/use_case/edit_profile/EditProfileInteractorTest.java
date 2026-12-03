@@ -2,13 +2,14 @@ package use_case.edit_profile;
 
 import Entities.User;
 import Entities.UserProfile;
-import data_access.InMemoryMarketplaceDataAccessObject;
 import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.edit_profile.EditProfilePresenter;
 import interface_adapter.view_profile.ProfileState;
 import interface_adapter.view_profile.ProfileViewModel;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Tests for Use Case 4, Edit Profile. Run main(); assertions don't depend on -ea.
@@ -33,7 +34,7 @@ public final class EditProfileInteractorTest {
             Fixture f = new Fixture();
             f.controller.startEditing("tony");
             f.controller.execute("tony", "  New  Name  ", "new.png", " New bio ", "Mississauga");
-            User tony = f.store.getUser("tony");
+            User tony = f.store.users.get("tony");
             check(tony.getFirstName().equals("New") && tony.getLastName().equals("Name"));
             check(tony.getProfileImage().equals("new.png") && tony.getBio().equals("New bio"));
             check(tony.getCampus().equals("Mississauga") && tony.getEmail().equals("tony@utoronto.ca"));
@@ -42,11 +43,11 @@ public final class EditProfileInteractorTest {
         });
         test("3a: cancel leaves the profile unchanged", () -> {
             Fixture f = new Fixture();
-            UserProfile before = f.store.getUser("tony").getProfile();
+            UserProfile before = f.store.users.get("tony").getProfile();
             f.controller.startEditing("tony");
             f.controller.cancel("tony");
             check(!f.model.getState().isEditing());
-            check(f.store.getUser("tony").getProfile() == before);
+            check(f.store.users.get("tony").getProfile() == before);
         });
         test("4a: invalid input shows an error, saves nothing and stays in edit", () -> {
             String[][] invalid = {{" ", "", "", "St. George"}, {"x".repeat(81), "", "", "St. George"},
@@ -56,9 +57,9 @@ public final class EditProfileInteractorTest {
             for (String[] values : invalid) {
                 Fixture f = new Fixture();
                 f.controller.startEditing("tony");
-                UserProfile before = f.store.getUser("tony").getProfile();
+                UserProfile before = f.store.users.get("tony").getProfile();
                 f.controller.execute("tony", values[0], values[1], values[2], values[3]);
-                check(f.store.getUser("tony").getProfile() == before);
+                check(f.store.users.get("tony").getProfile() == before);
                 check(f.model.getState().isEditing() && !f.model.getState().getMessage().isEmpty());
             }
         });
@@ -74,33 +75,33 @@ public final class EditProfileInteractorTest {
             check(f.model.getState().getDisplayName().length() == 80);
             check(f.model.getState().getProfileImage().isEmpty());
             f.controller.execute("tony", "Tony", "", null, "Scarborough");
-            check(f.store.getUser("tony").getBio().isEmpty());
+            check(f.store.users.get("tony").getBio().isEmpty());
         });
         test("another account can't be edited, even with a forged request", () -> {
             Fixture f = new Fixture();
-            UserProfile before = f.store.getUser("other").getProfile();
+            UserProfile before = f.store.users.get("other").getProfile();
             f.controller.startEditing("other");
             check(f.model.getState().getMessage().contains("own profile"));
             f.controller.execute("other", "Hacked", "", "", "St. George");
-            check(f.store.getUser("other").getProfile() == before);
+            check(f.store.users.get("other").getProfile() == before);
             f.controller.cancel("other");
             check(f.model.getState().getMessage().contains("own profile"));
         });
         test("logged-out users can't edit", () -> {
             Fixture f = new Fixture();
-            f.store.setCurrentUsername(null);
+            f.store.current = null;
             f.controller.startEditing("tony");
             check(f.model.getState().getMessage().contains("Log in"));
             f.controller.execute("tony", "Changed", "", "", "St. George");
-            check(f.store.getUser("tony").getFirstName().equals("Tony"));
+            check(f.store.users.get("tony").getFirstName().equals("Tony"));
         });
         test("a stale form is rejected after the session changes", () -> {
             Fixture f = new Fixture();
             f.controller.startEditing("tony");
-            f.store.setCurrentUsername("other");
+            f.store.current = "other";
             f.controller.execute("tony", "Changed", "", "", "St. George");
             check(f.model.getState().getMessage().contains("own profile"));
-            check(f.store.getUser("tony").getFirstName().equals("Tony"));
+            check(f.store.users.get("tony").getFirstName().equals("Tony"));
         });
         test("a deleted account isn't recreated", () -> {
             Fixture f = new Fixture();
@@ -126,26 +127,62 @@ public final class EditProfileInteractorTest {
             edit.startEditing("tony");
             edit.execute(new EditProfileInputData("tony", "New", "", "", "St. George"));
             check(model.getState().getMessage().startsWith("Unable to save") && model.getState().isEditing());
-            check(f.store.getUser("tony").getFirstName().equals("Tony"));
+            check(f.store.users.get("tony").getFirstName().equals("Tony"));
         });
         test("a null request gets a useful error", () -> {
             Fixture f = new Fixture();
             new EditProfileInteractor(f.store, new EditProfilePresenter(f.model)).execute(null);
             check(f.model.getState().getMessage().equals("Provide profile details."));
         });
+        test("a database failure while loading shows a retry message", () -> {
+            Fixture f = new Fixture();
+            f.store.offline = true;
+            f.controller.startEditing("tony");
+            check(f.model.getState().getMessage().equals("Unable to load profile. Please try again."));
+        });
         System.out.println("Passed " + passed + " Edit Profile tests.");
     }
 
-    /** Delegates to the in-memory store, so a test can replace one method. */
-    private static class Storage implements EditProfileDataAccessInterface {
-        private final InMemoryMarketplaceDataAccessObject store;
+    /** Stands in for the Supabase DAO. */
+    static class FakeProfiles implements EditProfileDataAccessInterface {
+        final Map<String, User> users = new HashMap<>();
+        String current = "tony";
+        boolean offline;
 
-        Storage(InMemoryMarketplaceDataAccessObject store) {
+        @Override
+        public User getUser(String username) throws IOException {
+            if (offline) {
+                throw new IOException("offline");
+            }
+            return users.get(username);
+        }
+
+        @Override
+        public String getCurrentUsername() {
+            return current;
+        }
+
+        @Override
+        public boolean updateProfile(String username, UserProfile profile) throws IOException {
+            User user = users.get(username);
+            if (user == null) {
+                return false;
+            }
+            user.setProfile(profile);
+            return true;
+        }
+    }
+
+    /** Delegates to the fake, so a test can replace one method. */
+    private static class Storage extends FakeProfiles {
+        private final FakeProfiles store;
+
+        Storage(FakeProfiles store) {
             this.store = store;
         }
 
         @Override
-        public User getUser(String username) {
+        public User getUser(String username) throws IOException {
             return store.getUser(username);
         }
 
@@ -153,23 +190,18 @@ public final class EditProfileInteractorTest {
         public String getCurrentUsername() {
             return store.getCurrentUsername();
         }
-
-        @Override
-        public boolean updateProfile(String username, UserProfile profile) throws IOException {
-            return store.updateProfile(username, profile);
-        }
     }
 
     /** Tony (signed in) and another student. */
     private static final class Fixture {
-        final InMemoryMarketplaceDataAccessObject store;
+        final FakeProfiles store = new FakeProfiles();
         final ProfileViewModel model = new ProfileViewModel();
         final EditProfileController controller;
 
         Fixture() {
-            store = new InMemoryMarketplaceDataAccessObject(new User("Tony", "Lin", "tony", "tony@utoronto.ca",
-                    "Password1!", "", "UofT student", "St. George"));
-            store.save(new User("Other", "Student", "other", "other@utoronto.ca", "Password1!", "", "Books",
+            store.users.put("tony", new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "UofT student",
+                    "St. George"));
+            store.users.put("other", new User("Other", "Student", "other", "other@utoronto.ca", null, "", "Books",
                     "Scarborough"));
             controller = new EditProfileController(new EditProfileInteractor(store, new EditProfilePresenter(model)));
         }

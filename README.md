@@ -294,11 +294,10 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **Documentation:** [https://supabase.com/docs](https://supabase.com/docs)
 
-**How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` to call Supabase's PostgREST API. It supports table reads and PostgreSQL RPC functions without adding an SDK or JDBC driver.
+**How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The application currently uses its in-memory marketplace store. Supabase REST and DAO support is available for future integration; the app does not currently select Supabase at startup.
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4) also use Supabase. Marketplace listings and bookmarks in the demo remain in memory.
 
-Keep project-specific configuration in a local, untracked file; do not add real credentials to documentation or source control.
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
 
@@ -345,13 +344,13 @@ java -cp out app.Main
 
 In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The marketplace opens in guest mode with a sample textbook. For a two-account walkthrough:
 
-1. Select **Sign up**, create a seller account, and choose **Create Listing**. Fill in the listing, optionally attach a JPG or PNG, and select **Publish** to open its details.
-2. Return to the marketplace and log out. Sign up as a buyer, or log in with the local demo account (`demo@utoronto.ca`, password `CampusDemo1!`).
+1. Select **Sign up** and create a Supabase-backed account, then choose **Create Listing**. Fill in the listing, optionally attach a JPG or PNG, and select **Publish** to open its details.
+2. Return to the marketplace and log out. Create a second Supabase account or log in with an existing account.
 3. Search for the seller's item by title or description. Try a price or category filter and select a sort order. Open the result and choose **Seller profile** to see who published it.
 4. From the item's details select **Bookmark**, then **My bookmarks**. Open the saved item, click **Bookmarked** to remove it, and open **My bookmarks** again to see the empty state.
 5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes. Open a listing you own to see its **Delete listing** control; canceling the confirmation leaves it untouched.
 
-Accounts, listings, and bookmarks are shared across screens and accounts for one app run. Restarting resets the demo. Photo uploads use local temporary storage. This flow runs offline.
+Account authentication persists in Supabase. Listings, bookmarks, and profile edits in this demo still use in-memory storage and reset when the app restarts. Photo uploads use local temporary storage.
 
 The application currently uses the in-memory marketplace store for local development. Supabase is the planned production backend; the Supabase search and delete DAOs are not yet wired into application startup. For local Supabase connectivity or future integration, copy `.env.example` to `.env` in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
 

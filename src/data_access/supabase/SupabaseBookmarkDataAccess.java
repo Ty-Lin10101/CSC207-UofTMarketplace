@@ -37,14 +37,19 @@ public final class SupabaseBookmarkDataAccess implements BookmarkRepository {
         if (rows(listings.select(Map.of("select", "id", "id", "eq." + listingId), token)).isEmpty()) {
             return null;
         }
-        Map<String, String> lookup = new HashMap<>(match);
-        lookup.put("select", "listing_id");
-        if (!rows(bookmarks.select(lookup, token)).isEmpty()) {
+        if (isBookmarked(listingId)) {
             requireOneRow(bookmarks.delete(match, token));
             return false;
         }
         requireOneRow(bookmarks.insert(Map.of("user_id", profileId, "listing_id", listingId), token));
         return true;
+    }
+
+    public boolean isBookmarked(int listingId) throws IOException {
+        String token = requireAccessToken();
+        Map<String, String> query = Map.of("select", "listing_id",
+                "user_id", "eq." + session.getProfileId(), "listing_id", "eq." + listingId);
+        return !rows(bookmarks.select(query, token)).isEmpty();
     }
 
     @Override

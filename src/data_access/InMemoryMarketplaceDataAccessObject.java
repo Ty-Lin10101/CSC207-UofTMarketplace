@@ -2,6 +2,7 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
+import use_case.CurrentUserDataAccessInterface;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
 import use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface;
@@ -9,7 +10,6 @@ import use_case.CurrentUserDataAccessInterface;
 import use_case.login.LoginUserDataAccessInterface;
 import use_case.searchListings.searchListingDataAccessInterface;
 import use_case.signup.SignupUserDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -19,9 +19,9 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
-        implements CreateListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface,
-        ViewListingDetailsDataAccessInterface, CurrentUserDataAccessInterface {
+        implements CurrentUserDataAccessInterface, CreateListingDataAccessInterface,
+        SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -72,7 +72,6 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
         return users.get(username);
     }
 
-    @Override
     public User getByEmail(String email) {
         for (User user : users.values()) {
             if (email.equalsIgnoreCase(user.getEmail())) {
@@ -80,6 +79,12 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
             }
         }
         return null;
+    }
+
+    @Override
+    public User authenticate(String email, String password) {
+        User user = getByEmail(email);
+        return user != null && user.matchesPassword(password) ? user : null;
     }
 
     @Override
@@ -102,15 +107,6 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
         save(user);
     }
 
-    @Override
-    public synchronized boolean updateProfile(String username, Entities.UserProfile profile) {
-        User user = users.get(username);
-        if (user == null || profile == null) {
-            return false;
-        }
-        user.setProfile(profile);
-        return true;
-    }
 
     @Override
     public Listing getListing(int id) {
@@ -122,12 +118,13 @@ public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepos
     }
 
     @Override
-    public synchronized ArrayList<Listing> findListingsByKeyword(String userInput) {
-        String keyword = userInput == null ? "" : userInput.trim().toLowerCase(Locale.ROOT);
+    public synchronized ArrayList<Listing> findListingsByKeyword(String keyword) {
+        String term = keyword.toLowerCase(Locale.ROOT);
         ArrayList<Listing> matches = new ArrayList<>();
-        for (Listing listing : listings.values()) {
-            if (matchesKeyword(listing, keyword)) {
-                matches.add(listing);
+        for (Listing item : listings.values()) {
+            if (item.getName().toLowerCase(Locale.ROOT).contains(term)
+                    || item.getDescription().toLowerCase(Locale.ROOT).contains(term)) {
+                matches.add(item);
             }
         }
         return matches;

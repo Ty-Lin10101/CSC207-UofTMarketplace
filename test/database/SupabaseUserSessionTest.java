@@ -1,5 +1,6 @@
 package database;
 
+import data_access.LoginDataAccessObject;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,12 +22,15 @@ final class SupabaseUserSessionTest {
     void managesSignInSignOutAndProtectedDaoRequests() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         AtomicReference<String> authRequestBody = new AtomicReference<>();
+        AtomicReference<String> signupRequestBody = new AtomicReference<>();
         AtomicReference<String> authApiKey = new AtomicReference<>();
         AtomicReference<String> restAuthorization = new AtomicReference<>();
         AtomicReference<String> restApiKey = new AtomicReference<>();
         AtomicReference<String> logoutAuthorization = new AtomicReference<>();
         AtomicReference<Integer> loginStatus = new AtomicReference<>(200);
         AtomicReference<Integer> logoutStatus = new AtomicReference<>(204);
+        AtomicReference<String> signupResponse = new AtomicReference<>(
+                "{\"access_token\":\"signup-token\",\"user\":{\"id\":\"new-user\",\"email\":\"new@utoronto.ca\"}}");
 
         server.createContext("/auth/v1/token", exchange -> {
             authRequestBody.set(readBody(exchange));
@@ -45,6 +50,10 @@ final class SupabaseUserSessionTest {
             exchange.sendResponseHeaders(logoutStatus.get(), -1);
             exchange.close();
         });
+        server.createContext("/auth/v1/signup", exchange -> {
+            signupRequestBody.set(readBody(exchange));
+            respond(exchange, 200, signupResponse.get());
+        });
         server.createContext("/rest/v1/listings", exchange -> {
             restAuthorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
             restApiKey.set(exchange.getRequestHeaders().getFirst("apikey"));
@@ -55,6 +64,26 @@ final class SupabaseUserSessionTest {
         try {
             String projectUrl = "http://127.0.0.1:" + server.getAddress().getPort();
             SupabaseUserSession session = new SupabaseUserSession(projectUrl, "test-publishable-key");
+
+            session.signUp(" new@utoronto.ca ", "Strong\"Pass1!",
+                    Map.of("username", "new_user", "first_name", "New", "bio", "Buyer"));
+            assertTrue(session.isSignedIn());
+            assertEquals("signup-token", session.accessToken().orElseThrow());
+            assertEquals("new-user", session.userId().orElseThrow());
+            assertEquals("new@utoronto.ca", session.email().orElseThrow());
+            assertTrue(signupRequestBody.get().contains("\"email\":\"new@utoronto.ca\""));
+            assertTrue(signupRequestBody.get().contains("\"password\":\"Strong\\\"Pass1!\""));
+            assertTrue(signupRequestBody.get().contains("\"data\":{"));
+            assertTrue(signupRequestBody.get().contains("\"username\":\"new_user\""));
+            assertTrue(signupRequestBody.get().contains("\"first_name\":\"New\""));
+            assertTrue(signupRequestBody.get().contains("\"bio\":\"Buyer\""));
+            session.signOut();
+
+            signupResponse.set("{\"user\":{\"id\":\"pending-user\",\"email\":\"pending@utoronto.ca\"}}");
+            IOException confirmationRequired = assertThrows(IOException.class,
+                    () -> session.signUp("pending@utoronto.ca", "StrongPass1!"));
+            assertTrue(confirmationRequired.getMessage().contains("email confirmation is enabled"));
+            assertFalse(session.isSignedIn());
 
             session.signIn(" student@utoronto.ca ", "pass\"word");
             assertTrue(session.isSignedIn());
@@ -83,6 +112,9 @@ final class SupabaseUserSessionTest {
             loginStatus.set(400);
             assertThrows(IOException.class, () -> session.signIn("student@utoronto.ca", "incorrect"));
             assertFalse(session.isSignedIn());
+            LoginDataAccessObject loginDataAccess =
+                    new LoginDataAccessObject(new SupabaseRestClient(projectUrl, "test-publishable-key"), session);
+            assertNull(loginDataAccess.authenticate("student@utoronto.ca", "incorrect"));
 
             loginStatus.set(200);
             session.signIn("student@utoronto.ca", "correct");
