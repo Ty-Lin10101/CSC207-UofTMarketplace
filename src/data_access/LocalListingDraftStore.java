@@ -51,8 +51,7 @@ public final class LocalListingDraftStore implements ListingDraftStore {
                 UUID id = UUID.fromString(name.substring(0, name.length() - ".draft".length()));
                 CreateListingInputData form = new CreateListingInputData(fields.getProperty("title", ""),
                         fields.getProperty("description", ""), fields.getProperty("price", ""),
-                        fields.getProperty("category", ""), fields.getProperty("condition", ""),
-                        fields.getProperty("campus", ""), photos);
+                        fields.getProperty("category", ""), fields.getProperty("condition", ""), photos);
                 drafts.add(new ListingDraft(id, form));
             }
         }
@@ -73,7 +72,6 @@ public final class LocalListingDraftStore implements ListingDraftStore {
         fields.setProperty("price", form.getPrice());
         fields.setProperty("category", form.getCategory());
         fields.setProperty("condition", form.getCondition());
-        fields.setProperty("campus", form.getCampus());
         for (int i = 0; i < form.getImagePaths().size(); i++) {
             fields.setProperty("photo." + i, form.getImagePaths().get(i));
         }

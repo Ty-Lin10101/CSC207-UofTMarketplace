@@ -144,9 +144,9 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Trigger:** The user chooses to create a new listing.
 - **Main Success Scenario:**
   1. System provides an empty listing form.
-  2. User provides a title, description, price, category, condition, campus, and up to 10 photos.
+  2. User provides a title, description, price, category, condition, and up to 10 photos.
   3. System validates the information and uploads the photos.
-  4. System saves the listing with status Active.
+  4. System saves the listing with status Active and uses the seller's profile campus.
   5. System presents the new listing page.
 - **Extensions:**
   - **2a.** User cancels → no listing is created → use case ends.
@@ -296,7 +296,7 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4) also use Supabase. Marketplace listings and bookmarks in the demo remain in memory.
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, and bookmarks use Supabase.
 
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
@@ -340,19 +340,17 @@ javac -d out $sources
 java -cp out app.Main
 ```
 
-### Run the end-to-end demo
+### Run the Create Listing demo
 
-In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The marketplace opens in guest mode with a sample textbook. For a two-account walkthrough:
+Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. In IntelliJ, use the project root as the working directory and run `app.Main`.
 
-1. Select **Sign up** and create a Supabase-backed account, then choose **Create Listing**. Fill in the listing, optionally attach a JPG or PNG, and select **Publish** to open its details.
-2. Return to the marketplace and log out. Create a second Supabase account or log in with an existing account.
-3. Search for the seller's item by title or description. Try a price or category filter and select a sort order. Open the result and choose **Seller profile** to see who published it.
-4. From the item's details select **Bookmark**, then **My bookmarks**. Open the saved item, click **Bookmarked** to remove it, and open **My bookmarks** again to see the empty state.
-5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes. Open a listing you own to see its **Delete listing** control; canceling the confirmation leaves it untouched.
+1. Sign in and choose **Create Listing**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
+2. Confirm that the published screen shows a listing ID and that the photo preview loads. Return to the marketplace and open **My profile** to see the published listing.
+3. To try the draft flow, save a draft and choose **Publish Draft** from **My Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
 
-Account authentication persists in Supabase. Listings, bookmarks, and profile edits in this demo still use in-memory storage and reset when the app restarts. Photo uploads use local temporary storage.
+UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 
-The application currently uses the in-memory marketplace store for local development. Supabase is the planned production backend; the Supabase search and delete DAOs are not yet wired into application startup. For local Supabase connectivity or future integration, copy `.env.example` to `.env` in the project root and add your project-specific configuration. `.env` is ignored by Git, so each teammate keeps their configuration local. In an IDE, set the working directory to the project root.
+To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
 
 The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 

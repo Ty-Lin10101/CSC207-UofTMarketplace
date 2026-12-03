@@ -30,9 +30,11 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
             return;
         }
 
+        String campus = seller.getCampus();
         double price;
         try {
             price = validate(inputData);
+            requireField(campus, "Set your campus in My profile before publishing.");
         } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;
@@ -42,7 +44,7 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
         try {
             uploadedImages = imageUploader.uploadImages(inputData.getImagePaths());
         } catch (IOException exception) {
-            presenter.prepareFailView("Couldn't upload photos. Check that each photo is a readable JPG or PNG and try again.");
+            presenter.prepareFailView("Couldn't upload photos. Check your connection and use readable JPG or PNG files.");
             return;
         }
 
@@ -52,7 +54,7 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
                 .price(price)
                 .categories(List.of(inputData.getCategory().strip()))
                 .condition(inputData.getCondition().strip())
-                .campus(inputData.getCampus().strip())
+                .campus(campus.strip())
                 .status(Listing.Status.Active)
                 .seller(seller)
                 .imageGallery(uploadedImages)
@@ -60,6 +62,9 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
 
         try {
             dataAccess.saveListing(listing);
+        } catch (CreateListingDataAccessInterface.UnconfirmedSaveException exception) {
+            presenter.prepareFailView("Couldn't confirm publication. Check your listings before trying again.");
+            return;
         } catch (IOException exception) {
             imageUploader.discardImages(uploadedImages);
             presenter.prepareFailView("Couldn't save the listing. Please try again.");
@@ -75,7 +80,6 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
         requireField(input.getPrice(), "Enter a price.");
         requireField(input.getCategory(), "Choose a category.");
         requireField(input.getCondition(), "Choose a condition.");
-        requireField(input.getCampus(), "Choose a campus.");
 
         if (input.getImagePaths().size() > ListingImages.MAX_PHOTOS) {
             throw new IllegalArgumentException("Maximum " + ListingImages.MAX_PHOTOS + " photos.");

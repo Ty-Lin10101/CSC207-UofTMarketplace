@@ -8,6 +8,7 @@ import data_access.LocalListingDraftStore;
 import data_access.supabase.MarketplaceSession;
 import database.SupabaseTableOperations;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -63,7 +64,7 @@ public final class SavedListingFeaturesTest {
         setup.seller.drafts.list();
         check(setup.seller.draftsState.getDrafts().get(0).getId().equals(id), "Expected the saved draft");
 
-        CreateListingInputData edit = new CreateListingInputData("Updated desk", "", "2.", "", "", "", List.of());
+        CreateListingInputData edit = new CreateListingInputData("Updated desk", "", "2.", "", "", List.of());
         setup.seller.drafts.save(id, edit);
         SavedListingFeatures reopened = setup.reopenSellerFeatures();
         reopened.drafts.list();
@@ -138,6 +139,11 @@ public final class SavedListingFeaturesTest {
         TestSetup setup = new TestSetup();
         UUID id = setup.seller.drafts.save(null, completeDesk());
         UUID otherDraft = setup.seller.drafts.save(null, incompleteDesk());
+        UUID sellerFolder = UUID.nameUUIDFromBytes("seller".getBytes(StandardCharsets.UTF_8));
+        Path legacyDraft = setup.directory.resolve(sellerFolder.toString()).resolve(id + ".draft");
+        Files.writeString(legacyDraft, Files.readString(legacyDraft)
+                .replace("</properties>", "<entry key=\"campus\">St. George</entry>\n</properties>"));
+        setup.sellerAccount.setCampus("Scarborough");
         SavedListingFeatures reopened = setup.reopenSellerFeatures();
 
         reopened.drafts.publish(id, setup.listings, setup.images);
@@ -148,17 +154,19 @@ public final class SavedListingFeaturesTest {
         check(setup.sellerAccount.getListings().size() == 1, "Expected one published listing for the seller");
         int listingId = setup.sellerAccount.getListings().get(0).getId();
         check(setup.listings.getListing(listingId).getPrice() == 25.50, "Expected UC5 to save the draft's price");
+        check("Scarborough".equals(setup.listings.getListing(listingId).getCampus()),
+                "Expected an older draft to use the seller's current campus");
 
         reopened.drafts.publish(id, setup.listings, setup.images);
         check(setup.sellerAccount.getListings().size() == 1, "A second click cannot publish a removed draft again");
     }
 
     private static CreateListingInputData incompleteDesk() {
-        return new CreateListingInputData("Desk", "", "", "", "", "", List.of());
+        return new CreateListingInputData("Desk", "", "", "", "", List.of());
     }
 
     private static CreateListingInputData completeDesk() {
-        return new CreateListingInputData("Desk", "Wooden desk", "25.50", "Furniture", "Used", "St. George", List.of());
+        return new CreateListingInputData("Desk", "Wooden desk", "25.50", "Furniture", "Used", List.of());
     }
 
     private static final class TestSetup {
@@ -179,6 +187,7 @@ public final class SavedListingFeaturesTest {
             MarketplaceSession buyerSession = new MarketplaceSession("profile-b", "buyer", "token-b");
             buyer = new SavedListingFeatures(tables, buyerSession, files);
             sellerAccount.setUsername("seller");
+            sellerAccount.setCampus("Mississauga");
             listings = new InMemoryMarketplaceDataAccessObject(sellerAccount);
             images = new LocalImageUploadGateway(directory.resolve("images"));
         }

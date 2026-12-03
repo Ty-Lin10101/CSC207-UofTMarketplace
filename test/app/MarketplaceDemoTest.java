@@ -45,7 +45,6 @@ public final class MarketplaceDemoTest {
         field("Price (CAD)", "25");
         choose("Category", "Bikes & gear");
         choose("Condition", "Good");
-        choose("Campus", "St. George");
         click("Publish");
     }
 

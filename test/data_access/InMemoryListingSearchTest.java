@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 final class InMemoryListingSearchTest {
     @Test
     void createdListingIsImmediatelyAvailableToSearch() {
-        User seller = new UserBuilder().username("demo-seller").build();
+        User seller = new UserBuilder().username("demo-seller").campus("St. George").build();
         InMemoryMarketplaceDataAccessObject dataAccess = new InMemoryMarketplaceDataAccessObject(seller);
         AtomicReference<CreateListingOutputData> created = new AtomicReference<>();
 
@@ -41,7 +41,7 @@ final class InMemoryListingSearchTest {
                 });
         createInteractor.execute(new CreateListingInputData(
                 "Physics Textbook", "Introductory physics course book", "25.50",
-                "Books", "Good", "St. George", List.of()));
+                "Books", "Good", List.of()));
 
         assertEquals(1, created.get().getListingId());
         AtomicReference<searchListingOutputData> results = new AtomicReference<>();

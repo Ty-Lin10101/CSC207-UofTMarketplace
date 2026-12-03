@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 
 /**
- * Small, dependency-free client for Supabase's PostgREST API.
+ * Small, dependency-free client for Supabase's table, RPC, and Storage APIs.
  * The publishable key identifies the application; user access tokens enforce RLS policies.
  */
 public final class SupabaseRestClient implements SupabaseTableOperations {
@@ -221,6 +221,34 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
         return request(baseUrl + "/rest/v1/rpc/" + function, "POST", toJson(arguments), accessToken, null);
     }
 
+    public void uploadStorageObject(String bucket, String path, byte[] content, String contentType,
+                                    String accessToken) throws IOException {
+        send(storageUrl(bucket) + "/" + encodeStoragePath(path), "POST",
+                HttpRequest.BodyPublishers.ofByteArray(content), contentType, accessToken, null);
+    }
+
+    public String publicStorageUrl(String bucket, String path) {
+        requireIdentifier(bucket.replace('-', '_'), "bucket");
+        return baseUrl + "/storage/v1/object/public/" + bucket + "/" + encodeStoragePath(path);
+    }
+
+    public void deleteStorageObjects(String bucket, List<String> paths, String accessToken) throws IOException {
+        request(storageUrl(bucket), "DELETE", toJson(Map.of("prefixes", paths)), accessToken, null);
+    }
+
+    private String storageUrl(String bucket) {
+        requireIdentifier(bucket.replace('-', '_'), "bucket");
+        return baseUrl + "/storage/v1/object/" + bucket;
+    }
+
+    private static String encodeStoragePath(String path) {
+        StringJoiner encoded = new StringJoiner("/");
+        for (String segment : path.split("/", -1)) {
+            encoded.add(encode(segment));
+        }
+        return encoded.toString();
+    }
+
     private String tableUrl(String table, Map<String, String> queryParameters) {
         requireIdentifier(table, "table");
         final StringBuilder url = new StringBuilder(baseUrl).append("/rest/v1/").append(table);
@@ -251,6 +279,13 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
 
     private String request(String url, String method, String jsonBody, String accessToken, String prefer)
             throws IOException {
+        return send(url, method, jsonBody == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8),
+                jsonBody == null ? null : "application/json", accessToken, prefer);
+    }
+
+    private String send(String url, String method, HttpRequest.BodyPublisher body, String contentType,
+                        String accessToken, String prefer) throws IOException {
         final HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(REQUEST_TIMEOUT)
                 .header("apikey", publishableKey)
@@ -261,16 +296,10 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
         if (prefer != null) {
             request.header("Prefer", prefer);
         }
-        if ("GET".equals(method)) {
-            request.GET();
+        if (contentType != null) {
+            request.header("Content-Type", contentType);
         }
-        else if (jsonBody == null) {
-            request.method(method, HttpRequest.BodyPublishers.noBody());
-        }
-        else {
-            request.header("Content-Type", "application/json")
-                    .method(method, HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8));
-        }
+        request.method(method, body);
 
         final HttpResponse<String> response;
         try {
@@ -281,9 +310,22 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
             throw new IOException("Supabase request was interrupted.", exception);
         }
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IOException("Supabase returned HTTP " + response.statusCode() + ": " + response.body());
+            throw new RequestException(response.statusCode(), response.body());
         }
         return response.body();
+    }
+
+    public static final class RequestException extends IOException {
+        private final int statusCode;
+
+        private RequestException(int statusCode, String response) {
+            super("Supabase returned HTTP " + statusCode + ": " + response);
+            this.statusCode = statusCode;
+        }
+
+        public int getStatusCode() {
+            return statusCode;
+        }
     }
 
     private static void requireIdentifier(String value, String kind) {
