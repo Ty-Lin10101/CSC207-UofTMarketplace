@@ -184,6 +184,10 @@ public final class SearchListingsView extends JPanel {
     }
 
     private void showListing(Listing listing) {
+        if (onSelectListing != null) {
+            onSelectListing.accept(listing.getId());
+            return;
+        }
         String details = listing.getName()
                 + "\n\n" + listing.getDescription()
                 + "\n\nPrice: " + NumberFormat.getCurrencyInstance(Locale.CANADA).format(listing.getPrice())
