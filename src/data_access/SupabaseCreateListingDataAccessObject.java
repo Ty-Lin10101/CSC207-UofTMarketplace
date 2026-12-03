@@ -4,21 +4,27 @@ import Entities.Listing;
 import Entities.User;
 import data_access.supabase.Json;
 import database.SupabaseRestClient;
+import database.SupabaseTable;
+import database.SupabaseTableOperations;
 import database.SupabaseUserSession;
 import use_case.create_listing.CreateListingDataAccessInterface;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Saves a listing and its photo references in one authenticated database transaction. */
+/** Publishes listings and their photo references through the team's Supabase tables. */
 public final class SupabaseCreateListingDataAccessObject implements CreateListingDataAccessInterface {
-    private final SupabaseRestClient client;
+    private final SupabaseTable listings;
+    private final SupabaseTable images;
     private final SupabaseUserSession session;
 
-    public SupabaseCreateListingDataAccessObject(SupabaseRestClient client, SupabaseUserSession session) {
-        this.client = client;
+    public SupabaseCreateListingDataAccessObject(SupabaseTableOperations operations, SupabaseUserSession session) {
+        this.listings = new SupabaseTable(operations, "listings");
+        this.images = new SupabaseTable(operations, "listing_images");
         this.session = session;
     }
 
@@ -32,48 +38,90 @@ public final class SupabaseCreateListingDataAccessObject implements CreateListin
     @Override
     public void saveListing(Listing listing) throws IOException {
         final String token;
+        final String sellerId;
         synchronized (session) {
             User seller = getCurrentUser().orElse(null);
             if (listing.getId() != 0 || seller == null || seller != listing.getSeller()) {
                 throw new IOException("Only the signed-in seller can publish a new listing.");
             }
+            sellerId = session.userId().orElseThrow(() -> new IOException("Sign in to publish a new listing."));
             token = session.getAccessToken();
         }
 
-        final String response;
+        int listingId = insertListing(listing, sellerId, token);
         try {
-            response = client.rpc("publish_marketplace_listing", Map.of(
-                    "p_name", listing.getName(),
-                    "p_description", listing.getDescription(),
-                    "p_price", BigDecimal.valueOf(listing.getPrice()),
-                    "p_categories", listing.getCategories(),
-                    "p_condition", listing.getCondition(),
-                    "p_campus", listing.getCampus(),
-                    "p_photo_urls", listing.getImageGallery()), token);
+            List<String> photoUrls = listing.getImageGallery();
+            for (int index = 0; index < photoUrls.size(); index++) {
+                images.insert(Map.of("listing_id", listingId, "storage_path", photoUrls.get(index),
+                        "is_main", index == 0), token);
+            }
+        } catch (IOException exception) {
+            rollbackListing(listingId, sellerId, token, exception);
+            throw exception;
+        }
+
+        listing.setId(listingId);
+        listing.getSeller().addListing(listing);
+    }
+
+    private int insertListing(Listing listing, String sellerId, String token) throws IOException {
+        try {
+            String response = listings.insert(Map.of(
+                    "name", listing.getName(),
+                    "description", listing.getDescription(),
+                    "price", BigDecimal.valueOf(listing.getPrice()),
+                    "categories", listing.getCategories(),
+                    "condition", listing.getCondition(),
+                    "campus", listing.getCampus(),
+                    "status", Listing.Status.Active.name(),
+                    "seller_id", sellerId,
+                    "time_posted", Instant.now().toString()), token);
+            return readListingId(response);
         } catch (SupabaseRestClient.RequestException exception) {
             int status = exception.getStatusCode();
-            if (status < 400 || status >= 500 || status == 408) {
-                throw new UnconfirmedSaveException(exception);
+            if (status >= 400 && status < 500 && status != 408) {
+                throw exception;
             }
-            throw exception;
+            throw new UnconfirmedSaveException(exception);
         } catch (IOException exception) {
             throw new UnconfirmedSaveException(exception);
         }
+    }
 
-        final int id;
+    private void rollbackListing(int listingId, String sellerId, String token, IOException saveFailure)
+            throws UnconfirmedSaveException {
+        try {
+            String response = listings.delete(Map.of("id", "eq." + listingId, "seller_id", "eq." + sellerId), token);
+            if (readListingId(response) != listingId) {
+                throw new IOException("Supabase did not confirm deletion of the new listing.");
+            }
+        } catch (IOException cleanupFailure) {
+            saveFailure.addSuppressed(cleanupFailure);
+            throw new UnconfirmedSaveException(saveFailure);
+        }
+    }
+
+    private static int readListingId(String response) throws IOException {
         try {
             Object parsed = Json.parse(response);
-            if (!(parsed instanceof Number)) {
+            if (!(parsed instanceof List)) {
+                throw new IllegalArgumentException("Expected listing rows.");
+            }
+            List<?> rows = (List<?>) parsed;
+            if (rows.size() != 1 || !(rows.get(0) instanceof Map)) {
+                throw new IllegalArgumentException("Expected exactly one listing row.");
+            }
+            Object value = ((Map<?, ?>) rows.get(0)).get("id");
+            if (!(value instanceof Number)) {
                 throw new IllegalArgumentException("Expected a numeric listing ID.");
             }
-            id = new BigDecimal(parsed.toString()).intValueExact();
+            int id = new BigDecimal(value.toString()).intValueExact();
             if (id <= 0) {
                 throw new IllegalArgumentException("Expected a positive listing ID.");
             }
+            return id;
         } catch (IllegalArgumentException | ArithmeticException exception) {
-            throw new UnconfirmedSaveException(exception);
+            throw new IOException("Supabase returned an invalid listing ID.", exception);
         }
-        listing.setId(id);
-        listing.getSeller().addListing(listing);
     }
 }

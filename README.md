@@ -348,7 +348,7 @@ Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and
 2. Confirm that the published screen shows a listing ID and that the photo preview loads. Return to the marketplace and open **My profile** to see the published listing.
 3. To try the draft flow, save a draft and choose **Publish Draft** from **My Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
 
-UC5 writes an `Active` listing to `public.listings` and stores full public photo URLs in `public.listing_images.storage_path`. Apply [the UC5 migration](supabase/migrations/20261202000000_publish_marketplace_listing.sql) to the team's schema before testing publication. The project needs public read access to visible listings and a public `listing_images` bucket. The migration creates that bucket if absent and grants upload and cleanup access to the signed-in owner.
+UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 
 To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
 

@@ -10,7 +10,7 @@ public interface CreateListingDataAccessInterface {
     Optional<User> getCurrentUser();
 
     /**
-     * Assigns an ID and saves the listing with its seller as one operation.
+     * Assigns an ID and records the listing on its seller after saving the listing and photo references.
      * A confirmed failure leaves both the listing store and the seller unchanged.
      */
     void saveListing(Listing listing) throws IOException;

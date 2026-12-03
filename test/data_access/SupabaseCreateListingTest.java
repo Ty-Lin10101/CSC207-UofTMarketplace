@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -33,15 +34,19 @@ class SupabaseCreateListingTest {
     private static final String SELLER_ID = "68d2e6d5-a0a4-4bac-9a60-ef411a2058b4";
     private static final String OBJECT_ROOT = "/storage/v1/object/listing_images";
     private static final String PUBLIC_ROOT = "/storage/v1/object/public/listing_images";
-    private static final String PUBLISH_RPC = "/rest/v1/rpc/publish_marketplace_listing";
+    private static final String LISTINGS = "/rest/v1/listings";
+    private static final String LISTING_IMAGES = "/rest/v1/listing_images";
     private final List<Request> requests = new CopyOnWriteArrayList<>();
     private final User seller = new User();
     private final Result result = new Result();
     private HttpServer server;
     private String baseUrl;
     private CreateListingInteractor interactor;
-    private int publishStatus = 200;
+    private int listingInsertStatus = 201;
     private int failUploadNumber;
+    private int failPhotoInsertNumber;
+    private int photoInsertCount;
+    private boolean denyListingDelete;
 
     @TempDir Path tempDirectory;
 
@@ -73,15 +78,20 @@ class SupabaseCreateListingTest {
         assertNull(result.error);
         assertEquals(42, result.listing.getListingId());
         assertEquals(42, seller.getListings().get(0).getId());
-        assertEquals(3, requests.size());
+        assertEquals(5, requests.size());
         List<String> urls = List.of(publicUrl(requests.get(0)), publicUrl(requests.get(1)));
         assertEquals(urls, result.listing.getPhotos());
         Request publication = requests.get(2);
-        assertEquals(PUBLISH_RPC, publication.path);
-        Map<?, ?> arguments = (Map<?, ?>) Json.parse(publication.body);
-        assertEquals("Desk", arguments.get("p_name"));
-        assertEquals(List.of("Furniture"), arguments.get("p_categories"));
-        assertEquals(urls, arguments.get("p_photo_urls"));
+        assertEquals(LISTINGS, publication.path);
+        assertEquals("POST", publication.method);
+        Map<?, ?> values = (Map<?, ?>) Json.parse(publication.body);
+        assertEquals("Desk", values.get("name"));
+        assertEquals(List.of("Furniture"), values.get("categories"));
+        assertEquals("Active", values.get("status"));
+        assertEquals(SELLER_ID, values.get("seller_id"));
+        Instant.parse((String) values.get("time_posted"));
+        assertPhotoRow(requests.get(3), urls.get(0), true);
+        assertPhotoRow(requests.get(4), urls.get(1), false);
         assertTrue(requests.stream().allMatch(request -> "Bearer seller-token".equals(request.authorization)));
         assertEquals("image/png", requests.get(0).contentType);
     }
@@ -93,12 +103,12 @@ class SupabaseCreateListingTest {
         assertNull(result.error);
         assertEquals(List.of(), result.listing.getPhotos());
         assertEquals(1, requests.size());
-        assertEquals(PUBLISH_RPC, requests.get(0).path);
+        assertEquals(LISTINGS, requests.get(0).path);
     }
 
     @Test
     void discardsUploadedPhotosAfterAConfirmedDatabaseRejection() throws IOException {
-        publishStatus = 403;
+        listingInsertStatus = 403;
         publish(List.of(photo("desk.png")));
 
         assertEquals("Couldn't save the listing. Please try again.", result.error);
@@ -121,13 +131,39 @@ class SupabaseCreateListingTest {
 
     @Test
     void retainsPhotosWhenPublicationMayHaveCompleted() throws IOException {
-        publishStatus = 503;
+        listingInsertStatus = 503;
         publish(List.of(photo("desk.png")));
 
         assertTrue(result.error.startsWith("Couldn't confirm publication."));
         assertNull(result.listing);
         assertEquals(2, requests.size());
-        assertEquals(PUBLISH_RPC, requests.get(1).path);
+        assertEquals(LISTINGS, requests.get(1).path);
+    }
+
+    @Test
+    void removesTheNewListingAndUploadsWhenTheSecondPhotoRowFails() throws IOException {
+        failPhotoInsertNumber = 2;
+        publish(List.of(photo("first.png"), photo("second.png")));
+
+        assertEquals("Couldn't save the listing. Please try again.", result.error);
+        assertNull(result.listing);
+        assertTrue(seller.getListings().isEmpty());
+        assertEquals(7, requests.size());
+        assertListingDelete(requests.get(5));
+        assertCleanup(requests.get(6), List.of(objectPath(requests.get(0)), objectPath(requests.get(1))));
+    }
+
+    @Test
+    void retainsTheUploadedFileWhenTheListingDeleteAffectsNoRows() throws IOException {
+        failPhotoInsertNumber = 1;
+        denyListingDelete = true;
+        publish(List.of(photo("desk.png")));
+
+        assertTrue(result.error.startsWith("Couldn't confirm publication."));
+        assertNull(result.listing);
+        assertTrue(seller.getListings().isEmpty());
+        assertEquals(4, requests.size());
+        assertListingDelete(requests.get(3));
     }
 
     private void publish(List<String> photos) {
@@ -159,6 +195,23 @@ class SupabaseCreateListingTest {
         assertEquals(Map.of("prefixes", paths), Json.parse(request.body));
     }
 
+    private static void assertPhotoRow(Request request, String url, boolean main) {
+        assertEquals(LISTING_IMAGES, request.path);
+        assertEquals("POST", request.method);
+        Map<?, ?> values = (Map<?, ?>) Json.parse(request.body);
+        assertEquals(42, ((Number) values.get("listing_id")).intValue());
+        assertEquals(url, values.get("storage_path"));
+        assertEquals(main, values.get("is_main"));
+    }
+
+    private static void assertListingDelete(Request request) {
+        assertEquals(LISTINGS, request.path);
+        assertEquals("DELETE", request.method);
+        assertEquals("Bearer seller-token", request.authorization);
+        assertTrue(request.query.contains("id=eq.42"));
+        assertTrue(request.query.contains("seller_id=eq." + SELLER_ID));
+    }
+
     private void handle(HttpExchange exchange) throws IOException {
         try {
             Request request = new Request(exchange);
@@ -167,8 +220,17 @@ class SupabaseCreateListingTest {
                 return;
             }
             requests.add(request);
-            if (request.path.equals(PUBLISH_RPC)) {
-                respond(exchange, publishStatus, publishStatus == 200 ? "42" : "{}");
+            if (request.path.equals(LISTINGS) && request.method.equals("POST")) {
+                respond(exchange, listingInsertStatus, listingInsertStatus == 201 ? "[{\"id\":42}]" : "{}");
+            } else if (request.path.equals(LISTINGS) && request.method.equals("DELETE")) {
+                respond(exchange, 200, denyListingDelete ? "[]" : "[{\"id\":42}]");
+            } else if (request.path.equals(LISTING_IMAGES) && request.method.equals("POST")) {
+                photoInsertCount++;
+                if (photoInsertCount == failPhotoInsertNumber) {
+                    respond(exchange, 403, "{}");
+                } else {
+                    respond(exchange, 201, "[" + request.body + "]");
+                }
             } else if (request.path.startsWith(OBJECT_ROOT + "/") && request.method.equals("POST")) {
                 respond(exchange, requests.size() == failUploadNumber ? 400 : 200, "{}");
             } else if (request.path.equals(OBJECT_ROOT) && request.method.equals("DELETE")) {
@@ -190,6 +252,7 @@ class SupabaseCreateListingTest {
     private static final class Request {
         private final String method;
         private final String path;
+        private final String query;
         private final String authorization;
         private final String contentType;
         private final String body;
@@ -197,6 +260,7 @@ class SupabaseCreateListingTest {
         private Request(HttpExchange exchange) throws IOException {
             method = exchange.getRequestMethod();
             path = exchange.getRequestURI().getPath();
+            query = exchange.getRequestURI().getQuery();
             authorization = exchange.getRequestHeaders().getFirst("Authorization");
             contentType = exchange.getRequestHeaders().getFirst("Content-Type");
             body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
