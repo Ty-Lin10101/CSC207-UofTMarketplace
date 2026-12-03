@@ -22,11 +22,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
-import java.util.function.IntConsumer;
+import java.util.function.Consumer;
 
-/**
- * Search and filter listings, displaying the results returned by the use case.
- */
+/** Search and filter listings, displaying the results returned by the use case. */
 public final class SearchListingsView extends JPanel {
     private final JTextField keyword = new JTextField();
     private final JComboBox<String> category = new JComboBox<>(new String[]{
@@ -38,21 +36,20 @@ public final class SearchListingsView extends JPanel {
             "Any campus", "St. George", "Mississauga", "Scarborough"});
     private final JTextField minimumPrice = new JTextField();
     private final JTextField maximumPrice = new JTextField();
-    private final JComboBox<String> sort = new JComboBox<>(new String[]{
-            "Newest", "Price: low to high", "Price: high to low"});
     private final JPanel results = new JPanel();
     private final JLabel message = new JLabel("Enter search terms or filters.");
-    private final IntConsumer openListing;
+    private final Consumer<Integer> onSelectListing;
     private searchListingsController controller;
     private int sortOrder;
+
 
     public SearchListingsView() {
         this(null);
     }
 
-    public SearchListingsView(IntConsumer openListing) {
+    public SearchListingsView(Consumer<Integer> onSelectListing) {
         super(new BorderLayout(8, 8));
-        this.openListing = openListing;
+        this.onSelectListing = onSelectListing;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         results.setLayout(new javax.swing.BoxLayout(results, javax.swing.BoxLayout.Y_AXIS));
 
@@ -65,9 +62,16 @@ public final class SearchListingsView extends JPanel {
         addField(fields, "Maximum price", maximumPrice);
 
         JButton search = new JButton("Search");
-        fields.add(search);
-        fields.add(new JLabel());
-        addField(fields, "Sort by", sort);
+        JButton newest = new JButton("Newest");
+        JButton lowestPrice = new JButton("Price: low to high");
+        JButton highestPrice = new JButton("Price: high to low");
+        JPanel actions = new JPanel();
+        actions.add(search);
+        actions.add(newest);
+        actions.add(lowestPrice);
+        actions.add(highestPrice);
+        fields.add(new JLabel("Sort results"));
+        fields.add(actions);
         fields.add(new JLabel("Results"));
         fields.add(message);
 
@@ -76,8 +80,16 @@ public final class SearchListingsView extends JPanel {
         category.addActionListener(event -> search());
         condition.addActionListener(event -> search());
         campus.addActionListener(event -> search());
-        sort.addActionListener(event -> {
-            sortOrder = sort.getSelectedIndex();
+        newest.addActionListener(event -> {
+            sortOrder = 0;
+            search();
+        });
+        lowestPrice.addActionListener(event -> {
+            sortOrder = 1;
+            search();
+        });
+        highestPrice.addActionListener(event -> {
+            sortOrder = 2;
             search();
         });
 
@@ -96,7 +108,8 @@ public final class SearchListingsView extends JPanel {
                         (searchListingsViewModel.SearchResults) event.getNewValue();
                 if (SwingUtilities.isEventDispatchThread()) {
                     showResults(state.getListings());
-                } else {
+                }
+                else {
                     SwingUtilities.invokeLater(() -> showResults(state.getListings()));
                 }
             }
@@ -116,16 +129,10 @@ public final class SearchListingsView extends JPanel {
 
         results.removeAll();
         for (Listing listing : listings) {
-            JButton result = new JButton(String.format(Locale.CANADA, "%s — $%.2f",
-                    listing.getName(), listing.getPrice()));
+            JButton result = new JButton(listing.getName() + "  —  "
+                    + NumberFormat.getCurrencyInstance(Locale.CANADA).format(listing.getPrice()));
             result.setHorizontalAlignment(JButton.LEFT);
-            result.addActionListener(event -> {
-                if (openListing == null) {
-                    showListing(listing);
-                } else {
-                    openListing.accept(listing.getId());
-                }
-            });
+            result.addActionListener(event -> showListing(listing));
             results.add(result);
         }
         message.setText(listings.isEmpty() ? "No listings found." : listings.size() + " listing(s) found.");
@@ -156,18 +163,22 @@ public final class SearchListingsView extends JPanel {
                 protected void done() {
                     try {
                         get();
-                    } catch (InterruptedException exception) {
+                    }
+                    catch (InterruptedException exception) {
                         Thread.currentThread().interrupt();
                         message.setText("Search was interrupted.");
-                    } catch (ExecutionException exception) {
+                    }
+                    catch (ExecutionException exception) {
                         Throwable cause = exception.getCause();
                         message.setText("Could not search listings: " + cause.getMessage());
                     }
                 }
             }.execute();
-        } catch (NumberFormatException exception) {
+        }
+        catch (NumberFormatException exception) {
             message.setText("Enter a valid number for each price.");
-        } catch (IllegalArgumentException exception) {
+        }
+        catch (IllegalArgumentException exception) {
             message.setText(exception.getMessage());
         }
     }
@@ -198,9 +209,7 @@ public final class SearchListingsView extends JPanel {
     }
 
     private static void addField(JPanel panel, String label, java.awt.Component input) {
-        JLabel fieldLabel = new JLabel(label);
-        fieldLabel.setLabelFor(input);
-        panel.add(fieldLabel);
+        panel.add(new JLabel(label));
         panel.add(input);
     }
 }
