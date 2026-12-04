@@ -107,9 +107,7 @@ public final class SearchListingsView extends JPanel {
     private JPanel hero() {
         JPanel banner = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.TINT, MarketplaceStyle.LINE, 26);
         JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
-        copy.add(MarketplaceStyle.label("ST. GEORGE  ·  MISSISSAUGA  ·  SCARBOROUGH",
-                11, Font.BOLD, MarketplaceStyle.BLUE), BorderLayout.NORTH);
-        JLabel title = MarketplaceStyle.label("Find it on campus.", 45, Font.BOLD, MarketplaceStyle.NAVY);
+        JLabel title = MarketplaceStyle.label("Find it on campus.", 56, Font.BOLD, MarketplaceStyle.NAVY);
         Font headline = new Font("Garamond", Font.BOLD, title.getFont().getSize());
         if (!"Garamond".equals(headline.getFamily(Locale.ROOT))) {
             headline = new Font(Font.SERIF, Font.BOLD, headline.getSize());
