@@ -1,14 +1,14 @@
-package interface_adapter.review;
+package interface_adapter.add_review;
 
-import use_case.review.ReviewInputBoundary;
-import use_case.review.ReviewStatus;
+import use_case.add_review.AddReviewInputBoundary;
+import use_case.add_review.ReviewStatus;
 
 import java.io.IOException;
 
-public final class ReviewController {
-    private final ReviewInputBoundary reviews;
+public final class AddReviewController {
+    private final AddReviewInputBoundary reviews;
 
-    public ReviewController(ReviewInputBoundary reviews) {
+    public AddReviewController(AddReviewInputBoundary reviews) {
         this.reviews = reviews;
     }
 

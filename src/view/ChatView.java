@@ -2,7 +2,7 @@ package view;
 
 import interface_adapter.chat.ChatController;
 import interface_adapter.chat.ChatViewModel;
-import interface_adapter.review.ReviewController;
+import interface_adapter.add_review.AddReviewController;
 import use_case.chat.ChatMessage;
 import use_case.chat.Conversation;
 
@@ -57,11 +57,11 @@ public final class ChatView extends JPanel {
     private boolean sending;
     private boolean updatingInbox;
 
-    public ChatView(ChatController controller, ChatViewModel model, ReviewController reviews) {
+    public ChatView(ChatController controller, ChatViewModel model, AddReviewController addReview) {
         super(new BorderLayout(0, 8));
         this.controller = controller;
         this.model = model;
-        this.reviewPanel = new ConversationReviewPanel(reviews);
+        this.reviewPanel = new ConversationReviewPanel(addReview);
         setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
 
         inbox.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

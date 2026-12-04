@@ -1,4 +1,4 @@
-package use_case.review;
+package use_case.add_review;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,13 +9,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-final class ReviewInteractorTest {
+final class AddReviewInteractorTest {
     @Test
     void validatesStarsAndCommentBeforeSaving() throws Exception {
         ReviewStore store = new ReviewStore();
         store.turns.addAll(List.of(new ReviewTurn(1, "buyer"), new ReviewTurn(2, "seller"),
                 new ReviewTurn(3, "buyer"), new ReviewTurn(4, "seller")));
-        ReviewInteractor interactor = new ReviewInteractor(store);
+        AddReviewInteractor interactor = new AddReviewInteractor(store);
 
         assertThrows(IllegalArgumentException.class, () -> interactor.submit(12, 0, "Hi"));
         assertThrows(IllegalArgumentException.class, () -> interactor.submit(12, 6, "Hi"));
@@ -34,18 +34,18 @@ final class ReviewInteractorTest {
         }
         store.turns.add(new ReviewTurn(111, "seller"));
         store.turns.add(new ReviewTurn(112, "buyer"));
-        ReviewInteractor interactor = new ReviewInteractor(store);
+        AddReviewInteractor interactor = new AddReviewInteractor(store);
 
         assertEquals(ReviewStatus.WAITING, interactor.submit(12, 5, "Too early"));
         assertNull(store.saved);
         store.turns.add(new ReviewTurn(113, "seller"));
         assertEquals(ReviewStatus.AVAILABLE, interactor.getStatus(12));
         assertEquals(ReviewStatus.SUBMITTED, interactor.submit(12, 5, "Great"));
-        assertEquals(ReviewStatus.SUBMITTED, new ReviewInteractor(store).submit(13, 5, "Duplicate"));
+        assertEquals(ReviewStatus.SUBMITTED, new AddReviewInteractor(store).submit(13, 5, "Duplicate"));
         assertEquals("Great", store.saved);
     }
 
-    private static final class ReviewStore implements ReviewDataAccess {
+    private static final class ReviewStore implements AddReviewDataAccess {
         private final List<ReviewTurn> turns = new ArrayList<>();
         private String saved;
 

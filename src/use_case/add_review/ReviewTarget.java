@@ -1,4 +1,4 @@
-package use_case.review;
+package use_case.add_review;
 
 /** The listing and participants resolved from the selected conversation. */
 public final class ReviewTarget {

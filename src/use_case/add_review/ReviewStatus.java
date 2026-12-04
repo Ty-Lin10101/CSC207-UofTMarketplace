@@ -1,4 +1,4 @@
-package use_case.review;
+package use_case.add_review;
 
 public enum ReviewStatus {
     WAITING,

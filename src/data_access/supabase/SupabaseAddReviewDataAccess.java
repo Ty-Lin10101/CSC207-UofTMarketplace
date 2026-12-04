@@ -3,9 +3,9 @@ package data_access.supabase;
 import database.SupabaseRestClient;
 import database.SupabaseTable;
 import database.SupabaseTableOperations;
-import use_case.review.ReviewDataAccess;
-import use_case.review.ReviewTarget;
-import use_case.review.ReviewTurn;
+import use_case.add_review.AddReviewDataAccess;
+import use_case.add_review.ReviewTarget;
+import use_case.add_review.ReviewTurn;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -16,13 +16,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Uses the same table API as listing publication. Supabase RLS checks every review insert. */
-public final class SupabaseReviewDataAccess implements ReviewDataAccess {
+public final class SupabaseAddReviewDataAccess implements AddReviewDataAccess {
     private final SupabaseTable conversations;
     private final SupabaseTable messages;
     private final SupabaseTable reviews;
     private final MarketplaceSession session;
 
-    public SupabaseReviewDataAccess(SupabaseTableOperations operations, MarketplaceSession session) {
+    public SupabaseAddReviewDataAccess(SupabaseTableOperations operations, MarketplaceSession session) {
         this.conversations = new SupabaseTable(operations, "conversations");
         this.messages = new SupabaseTable(operations, "messages");
         this.reviews = new SupabaseTable(operations, "reviews");

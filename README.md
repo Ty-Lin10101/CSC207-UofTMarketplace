@@ -358,7 +358,7 @@ Use the shared Supabase `conversations` and `messages` tables with the team's pa
 
 Deleting a listing also removes its conversations and their messages through the database's cascade rules.
 
-### Rate someone from chat
+### Add a review from chat
 
 Both participants get a **Rate** panel after four alternating turns, two from each account. Consecutive messages by the same person count as one turn. The panel stays available in that thread until a review is submitted. Each account can review the other account once across all their conversations.
 

@@ -1,4 +1,4 @@
-package use_case.review;
+package use_case.add_review;
 
 /** The first message in an alternating turn. */
 public final class ReviewTurn {

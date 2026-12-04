@@ -1,8 +1,8 @@
 package view;
 
 import Entities.Review;
-import interface_adapter.review.ReviewController;
-import use_case.review.ReviewStatus;
+import interface_adapter.add_review.AddReviewController;
+import use_case.add_review.ReviewStatus;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutionException;
 
 /** Stays with the selected conversation until the signed-in user submits their review. */
 final class ConversationReviewPanel extends JPanel {
-    private final ReviewController controller;
+    private final AddReviewController controller;
     private final JLabel prompt = new JLabel();
     private final JButton rate = new JButton("Rate");
     private final JPanel form = new JPanel(new BorderLayout(0, 6));
@@ -32,7 +32,7 @@ final class ConversationReviewPanel extends JPanel {
     private boolean submitting;
     private boolean submitted;
 
-    ConversationReviewPanel(ReviewController controller) {
+    ConversationReviewPanel(AddReviewController controller) {
         super(new BorderLayout(0, 6));
         this.controller = controller;
         setBorder(BorderFactory.createEmptyBorder(4, 0, 6, 0));

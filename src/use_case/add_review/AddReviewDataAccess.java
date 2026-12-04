@@ -1,8 +1,8 @@
-package use_case.review;
+package use_case.add_review;
 
 import java.io.IOException;
 
-public interface ReviewDataAccess {
+public interface AddReviewDataAccess {
     ReviewTarget findTarget(long conversationId) throws IOException;
 
     boolean hasReviewed(ReviewTarget target) throws IOException;

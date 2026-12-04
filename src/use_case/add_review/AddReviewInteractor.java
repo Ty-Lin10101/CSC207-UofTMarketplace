@@ -1,4 +1,4 @@
-package use_case.review;
+package use_case.add_review;
 
 import Entities.Review;
 
@@ -6,13 +6,13 @@ import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
-public final class ReviewInteractor implements ReviewInputBoundary {
+public final class AddReviewInteractor implements AddReviewInputBoundary {
     private static final int REQUIRED_TURNS = 4;
 
-    private final ReviewDataAccess dataAccess;
+    private final AddReviewDataAccess dataAccess;
     private final Set<Long> qualifiedConversations = new HashSet<>();
 
-    public ReviewInteractor(ReviewDataAccess dataAccess) {
+    public AddReviewInteractor(AddReviewDataAccess dataAccess) {
         this.dataAccess = dataAccess;
     }
 
