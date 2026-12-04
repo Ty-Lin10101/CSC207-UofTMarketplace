@@ -69,8 +69,13 @@ public final class SearchListingsView extends JPanel {
     }
 
     public SearchListingsView(Consumer<Integer> onSelectListing) {
+        this(onSelectListing, null);
+    }
+
+    public SearchListingsView(Consumer<Integer> onSelectListing, String defaultCampus) {
         super(new BorderLayout());
         this.onSelectListing = onSelectListing;
+        selectDefaultCampus(defaultCampus);
         setBackground(MarketplaceStyle.PAPER);
 
         JPanel page = MarketplaceStyle.page(new BorderLayout(0, 24));
@@ -84,6 +89,19 @@ public final class SearchListingsView extends JPanel {
         catalog.add(listingResults(), BorderLayout.CENTER);
         page.add(catalog, BorderLayout.CENTER);
         add(MarketplaceStyle.scroll(page), BorderLayout.CENTER);
+    }
+
+    private void selectDefaultCampus(String defaultCampus) {
+        if (defaultCampus == null) {
+            return;
+        }
+        String name = defaultCampus.strip();
+        for (int index = 1; index < campus.getItemCount(); index++) {
+            if (name.equalsIgnoreCase(campus.getItemAt(index))) {
+                campus.setSelectedIndex(index);
+                return;
+            }
+        }
     }
 
     private JPanel hero() {

@@ -215,7 +215,9 @@ public final class Main {
         }
 
         private void showHome() {
-            SearchListingsView searchView = new SearchListingsView(this::details);
+            User user = supabaseSession.getCurrentUser();
+            String campus = user == null ? null : user.getCampus();
+            SearchListingsView searchView = new SearchListingsView(this::details, campus);
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(

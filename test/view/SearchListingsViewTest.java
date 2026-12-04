@@ -5,8 +5,12 @@ import interface_adapter.searchListings.searchListingsController;
 import interface_adapter.searchListings.searchListingsPresenter;
 import interface_adapter.searchListings.searchListingsViewModel;
 import org.junit.jupiter.api.Test;
+import use_case.searchListings.SearchListingFilters;
 import use_case.searchListings.searchListingOutputData;
 
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
@@ -15,10 +19,13 @@ import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class SearchListingsViewTest {
@@ -83,6 +90,42 @@ final class SearchListingsViewTest {
             releaseInitial.countDown();
             releaseLatest.countDown();
         }
+    }
+
+    @Test
+    void usesTheProfileCampusInTheFirstSearchAndLetsTheUserClearIt() throws Exception {
+        LinkedBlockingQueue<SearchListingFilters> searches = new LinkedBlockingQueue<>();
+        searchListingsViewModel model = new searchListingsViewModel();
+        searchListingsPresenter presenter = new searchListingsPresenter(model);
+        searchListingsController controller = new searchListingsController(input -> {
+            searches.add(input.getFilters());
+            searchListingOutputData result = new searchListingOutputData(input.getUserInput(), List.of());
+            presenter.prepareSuccessView(result);
+            return result;
+        });
+        SearchListingsView[] view = new SearchListingsView[1];
+
+        SwingUtilities.invokeAndWait(() -> {
+            view[0] = new SearchListingsView(null, "  scarborough  ");
+            assertEquals("Scarborough", campusFilter(view[0]).getSelectedItem());
+            view[0].connect(controller, model);
+        });
+
+        SearchListingFilters initial = searches.poll(5, TimeUnit.SECONDS);
+        assertNotNull(initial);
+        assertEquals("Scarborough", initial.getCampus());
+
+        SwingUtilities.invokeAndWait(() -> {
+            component(view[0], JButton.class, "Clear all").doClick(0);
+            assertEquals("Any campus", campusFilter(view[0]).getSelectedItem());
+        });
+        SearchListingFilters cleared = searches.poll(5, TimeUnit.SECONDS);
+        assertNotNull(cleared);
+        assertNull(cleared.getCampus());
+    }
+
+    private static JComboBox<?> campusFilter(SearchListingsView view) {
+        return (JComboBox<?>) component(view, JLabel.class, "Campus").getLabelFor();
     }
 
     private static void await(CountDownLatch latch) {
