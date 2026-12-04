@@ -79,6 +79,8 @@ import view.ListingDraftsView;
 import view.LoginView;
 import view.MarketplaceShell;
 import view.MarketplaceShell.Destination;
+import view.MarketplaceStyle;
+import view.MarketplaceStyle.ButtonKind;
 import view.ProfileView;
 import view.ViewListingDetailsView;
 import view.SignupView;
@@ -179,8 +181,8 @@ public final class Main {
             showHome();
         }
 
-        private static JButton button(String name, Runnable action) {
-            JButton button = new JButton(name);
+        private static JButton button(String name, ButtonKind kind, Runnable action) {
+            JButton button = MarketplaceStyle.button(name, kind);
             button.addActionListener(event -> action.run());
             return button;
         }
@@ -351,7 +353,8 @@ public final class Main {
             }
 
             JPanel actions = new JPanel();
-            actions.add(button("Seller profile", () -> profile(model.getSellerUsername())));
+            actions.add(button("Seller profile", ButtonKind.SECONDARY,
+                    () -> profile(model.getSellerUsername())));
             if (localDemo) {
                 actions.add(new JLabel("Bookmarks are available on marketplace listings."));
             } else if (bookmarkData != null) {
@@ -364,17 +367,19 @@ public final class Main {
                 } catch (IOException exception) {
                     actions.add(new JLabel("Could not load bookmark status."));
                 }
-                actions.add(button("My bookmarks", this::bookmarks));
+                actions.add(button("My bookmarks", ButtonKind.SECONDARY, this::bookmarks));
             } else {
-                actions.add(button("Log in to bookmark", () -> login(() -> details(id, false))));
+                actions.add(button("Log in to bookmark", ButtonKind.SECONDARY,
+                        () -> login(() -> details(id, false))));
             }
             boolean ownListing = marketplaceSession != null && model.getSellerUsername() != null
                     && model.getSellerUsername().equals(store.getCurrentUsername());
             if (!localDemo && !ownListing) {
                 if (marketplaceSession == null) {
-                    actions.add(button("Log in to message seller", () -> login(() -> chat(id))));
+                    actions.add(button("Log in to message seller", ButtonKind.PRIMARY,
+                            () -> login(() -> chat(id))));
                 } else {
-                    actions.add(button("Message seller", () -> chat(id)));
+                    actions.add(button("Message seller", ButtonKind.PRIMARY, () -> chat(id)));
                 }
             }
             if (!localDemo && ownListing) {

@@ -42,11 +42,12 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 import static view.MarketplaceStyle.BLUE;
 import static view.MarketplaceStyle.INK;
 import static view.MarketplaceStyle.LINE;
 import static view.MarketplaceStyle.MUTED;
-import static view.MarketplaceStyle.NAVY;
 import static view.MarketplaceStyle.PAPER;
 
 /**
@@ -90,12 +91,12 @@ public class ProfileView extends JPanel {
     private final JPanel listingRows = stack();
     private final JPanel reviewRows = stack();
     private final JPanel buttons = new JPanel(new GridLayout(1, 0, 10, 0));
-    private final JButton edit = new JButton("Edit profile");
-    private final JButton save = new JButton("Save");
-    private final JButton cancel = new JButton("Cancel");
-    private final JButton myProfile = new JButton("My profile");
-    private final JButton choosePicture = new JButton("Choose picture");
-    private final JButton clearPicture = new JButton("Remove picture");
+    private final JButton edit = MarketplaceStyle.button("Edit profile", PRIMARY);
+    private final JButton save = MarketplaceStyle.button("Save", PRIMARY);
+    private final JButton cancel = MarketplaceStyle.button("Cancel", SECONDARY);
+    private final JButton myProfile = MarketplaceStyle.button("My profile", SECONDARY);
+    private final JButton choosePicture = MarketplaceStyle.button("Choose picture", SECONDARY);
+    private final JButton clearPicture = MarketplaceStyle.button("Remove picture", SECONDARY);
     private String picturePath = "";
 
     /**
@@ -167,8 +168,6 @@ public class ProfileView extends JPanel {
         bio.setLineWrap(true);
         bio.setWrapStyleWord(true);
         bio.setFont(bio.getFont().deriveFont(14f));
-        styleSecondaryButton(choosePicture);
-        styleSecondaryButton(clearPicture);
         pictureStatus.setForeground(MUTED);
         pictureStatus.setFont(pictureStatus.getFont().deriveFont(12f));
         final JPanel nameAndCampus = new JPanel(new GridLayout(1, 2, 12, 0));
@@ -192,10 +191,6 @@ public class ProfileView extends JPanel {
                 14, subhead("Reviews"), 8, reviewRows);
 
         message.setFont(message.getFont().deriveFont(Font.BOLD, 12f));
-        stylePrimaryButton(edit);
-        stylePrimaryButton(save);
-        styleSecondaryButton(cancel);
-        styleSecondaryButton(myProfile);
         buttons.setOpaque(false);
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
@@ -573,28 +568,6 @@ public class ProfileView extends JPanel {
         MarketplaceStyle.field(box);
         box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         box.setPreferredSize(new Dimension(200, 38));
-    }
-
-    private static void stylePrimaryButton(JButton button) {
-        button.setBackground(NAVY);
-        button.setForeground(Color.WHITE);
-        button.setFont(button.getFont().deriveFont(Font.BOLD, 13f));
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setOpaque(true);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setPreferredSize(new Dimension(140, 38));
-    }
-
-    private static void styleSecondaryButton(JButton button) {
-        button.setBackground(Color.WHITE);
-        button.setForeground(INK);
-        button.setFont(button.getFont().deriveFont(Font.BOLD, 13f));
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setBorder(BorderFactory.createLineBorder(LINE, 1));
-        button.setPreferredSize(new Dimension(140, 38));
     }
 
     private static JPanel row(int gap, JComponent... parts) {

@@ -28,7 +28,7 @@ import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
 
 /** The prototype's shared Swing palette and components. */
-final class MarketplaceStyle {
+public final class MarketplaceStyle {
     static final Color PAPER = new Color(0xF8F7F3);
     static final Color SURFACE = Color.WHITE;
     static final Color NAVY = new Color(0x10264A);
@@ -40,11 +40,13 @@ final class MarketplaceStyle {
     static final Color MEDIA = new Color(0xE9EDF4);
     static final Color FIELD = new Color(0xFBFDFF);
     static final Color ERROR = new Color(0xA6141E);
+    private static final Color ERROR_TINT = new Color(0xFFF0F1);
+    private static final Color ERROR_LINE = new Color(0xE8C5CA);
     private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
     private static final Color FOCUS = new Color(0x5579C7);
     static final int CORNER = 10;
 
-    enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION }
+    public enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION, DANGER }
 
     private MarketplaceStyle() {
     }
@@ -62,7 +64,7 @@ final class MarketplaceStyle {
         return label;
     }
 
-    static JButton button(String text, ButtonKind kind) {
+    public static JButton button(String text, ButtonKind kind) {
         return new ActionButton(text, kind);
     }
 
@@ -258,7 +260,8 @@ final class MarketplaceStyle {
             this.kind = kind;
             putClientProperty("html.disable", true);
             setFont(font(13, Font.BOLD));
-            setForeground(kind == ButtonKind.PRIMARY ? SURFACE : NAVY);
+            setForeground(kind == ButtonKind.PRIMARY ? SURFACE
+                    : kind == ButtonKind.DANGER ? MarketplaceStyle.ERROR : NAVY);
             setOpaque(false);
             setContentAreaFilled(false);
             setFocusPainted(false);
@@ -270,7 +273,8 @@ final class MarketplaceStyle {
 
         @Override
         protected void paintComponent(Graphics graphics) {
-            boolean highlighted = getModel().isRollover() || getModel().isSelected() || getModel().isPressed();
+            boolean highlighted = isEnabled()
+                    && (getModel().isRollover() || getModel().isSelected() || getModel().isPressed());
             Color fill;
             Color line = null;
             switch (kind) {
@@ -279,7 +283,11 @@ final class MarketplaceStyle {
                     break;
                 case SECONDARY:
                     fill = highlighted ? TINT : SURFACE;
-                    line = LINE;
+                    line = getModel().isSelected() ? BLUE : LINE;
+                    break;
+                case DANGER:
+                    fill = highlighted ? ERROR_TINT : SURFACE;
+                    line = ERROR_LINE;
                     break;
                 default:
                     fill = highlighted ? TINT : SURFACE;

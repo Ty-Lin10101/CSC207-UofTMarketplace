@@ -83,11 +83,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
 
-        JButton back = new JButton("Back to Marketplace");
-        back.setForeground(BLUE);
-        back.setFont(back.getFont().deriveFont(Font.BOLD));
-        back.setBorderPainted(false);
-        back.setContentAreaFilled(false);
+        JButton back = MarketplaceStyle.button("Back to Marketplace", MarketplaceStyle.ButtonKind.NAVIGATION);
         back.addActionListener(event -> showHome.run());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         top.setOpaque(false);
@@ -273,10 +269,11 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         if (photos.size() > 1) {
             for (int index = 0; index < photos.size(); index++) {
                 int chosen = index;
-                JButton thumbnail = new JButton(scaled(load(photos.get(index)), THUMB_WIDTH, THUMB_HEIGHT));
+                JButton thumbnail = MarketplaceStyle.button("", MarketplaceStyle.ButtonKind.SECONDARY);
+                thumbnail.setIcon(scaled(load(photos.get(index)), THUMB_WIDTH - 8, THUMB_HEIGHT - 8));
+                thumbnail.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
                 thumbnail.setPreferredSize(new Dimension(THUMB_WIDTH, THUMB_HEIGHT));
-                thumbnail.setContentAreaFilled(false);
-                thumbnail.setFocusPainted(false);
+                thumbnail.getAccessibleContext().setAccessibleName("Photo " + (index + 1));
                 thumbnail.addActionListener(event -> showPhoto(chosen));
                 thumbnails.add(thumbnail);
             }
@@ -286,7 +283,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
     private void showPhoto(int index) {
         for (int i = 0; i < thumbnails.getComponentCount(); i++) {
-            ((JComponent) thumbnails.getComponent(i)).setBorder(MarketplaceStyle.outline(i == index ? BLUE : LINE));
+            ((JButton) thumbnails.getComponent(i)).setSelected(i == index);
         }
         currentPhoto = photos.isEmpty() ? null : load(photos.get(index));
         photoPreview.setText(photos.isEmpty() ? "No photos" : currentPhoto == null ? "Photo unavailable" : "");

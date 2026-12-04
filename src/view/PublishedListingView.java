@@ -58,7 +58,7 @@ public final class PublishedListingView extends JPanel {
         content.add(gallery, BorderLayout.SOUTH);
         add(content, BorderLayout.CENTER);
 
-        JButton back = new JButton("Back to Marketplace");
+        JButton back = MarketplaceStyle.button("Back to Marketplace", MarketplaceStyle.ButtonKind.NAVIGATION);
         back.addActionListener(event -> showHome.run());
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         actions.add(back);
