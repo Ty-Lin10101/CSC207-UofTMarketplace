@@ -281,9 +281,7 @@ public final class ChatView extends JPanel {
             protected void done() {
                 busy = false;
                 sending = false;
-                if (getParent() == null) {
-                    return;
-                }
+                // Finish updating the chat even when it is waiting in navigation history.
                 try {
                     get();
                     if (model.getError() == null) {

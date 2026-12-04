@@ -35,10 +35,10 @@ public class ViewBookmarksView extends JPanel {
 
         JPanel header = MarketplaceStyle.clear(new BorderLayout(10, 6));
         if (back != null) {
-            JButton browse = MarketplaceStyle.button("Back to marketplace", NAVIGATION);
-            browse.addActionListener(event -> back.run());
+            JButton backButton = MarketplaceStyle.button("Back", NAVIGATION);
+            backButton.addActionListener(event -> back.run());
             JPanel navigation = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            navigation.add(browse);
+            navigation.add(backButton);
             header.add(navigation, BorderLayout.NORTH);
         }
 

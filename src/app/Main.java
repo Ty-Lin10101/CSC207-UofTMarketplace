@@ -172,6 +172,12 @@ public final class Main {
             shell.showPage(destination, content, store.getCurrentUsername());
         }
 
+        private void goBack() {
+            if (!shell.goBack()) {
+                showHome();
+            }
+        }
+
         private void navigate(Destination destination) {
             switch (destination) {
                 case BROWSE:
@@ -288,8 +294,12 @@ public final class Main {
 
         private void showDrafts() {
             drafts.list();
-            display(Destination.DRAFTS, new ListingDraftsView(draftModel, this::createListing,
-                    id -> drafts.publish(id, listingWrites, listingPhotos), this::showHome));
+            ListingDraftsView view = new ListingDraftsView(draftModel, this::createListing,
+                    id -> drafts.publish(id, listingWrites, listingPhotos), this::goBack);
+            shell.showPage(Destination.DRAFTS, view, store.getCurrentUsername(), () -> {
+                drafts.list();
+                view.refresh();
+            });
         }
 
         private void createListing(ListingDraft draft) {
@@ -297,7 +307,7 @@ public final class Main {
             CreateListingController controller = new CreateListingController(new CreateListingInteractor(
                     listingWrites, listingPhotos, new CreateListingPresenter(model)));
             CreateListingView view = new CreateListingView(controller, model,
-                    draft == null ? this::showHome : this::showDrafts,
+                    this::goBack,
                     result -> {
                         if (draft != null) {
                             drafts.published(store.getCurrentUsername(), draft.getId());
@@ -307,7 +317,11 @@ public final class Main {
             view.enableDraftSaving(draft, form -> {
                 UUID id = draft == null ? null : draft.getId();
                 if (drafts.save(id, form) != null) {
-                    showDrafts();
+                    if (draft == null) {
+                        showDrafts();
+                    } else {
+                        goBack();
+                    }
                 } else {
                     view.showDraftError(draftModel.getMessage());
                 }
@@ -319,11 +333,12 @@ public final class Main {
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
             ViewListingDetailsController controller = new ViewListingDetailsController(
                     new ViewListingDetailsInteractor(new ViewListingDetailsPresenter(model), listingDetailsDao));
-            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::showHome,
+            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::goBack,
                     () -> profile(model.getSellerUsername()));
             item.load(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
+                error.add(button("Back", ButtonKind.NAVIGATION, this::goBack));
                 error.add(new JLabel(model.getErrorMessage()));
                 display(Destination.DETAIL, error);
                 return;
@@ -370,7 +385,8 @@ public final class Main {
             ViewBookmarksViewModel model = new ViewBookmarksViewModel();
             ViewBookmarksController controller = new ViewBookmarksController(new ViewBookmarksInteractor(
                     bookmarkData, new ViewBookmarksPresenter(model)));
-            display(Destination.SAVED, new ViewBookmarksView(controller, model, this::details));
+            ViewBookmarksView view = new ViewBookmarksView(controller, model, this::details, this::goBack);
+            shell.showPage(Destination.SAVED, view, store.getCurrentUsername(), controller::execute);
             controller.execute();
         }
 
@@ -399,7 +415,7 @@ public final class Main {
                     new EditProfileInteractor(new EditProfileDataAccessObject(supabase, supabaseSession),
                             new EditProfilePresenter(model)));
             ProfileView view = new ProfileView(model, viewController, editController,
-                    this::details);
+                    this::details, this::goBack);
             viewController.execute(username);
             boolean ownProfile = username != null && username.equals(store.getCurrentUsername());
             display(ownProfile ? Destination.PROFILE : Destination.DETAIL, view);

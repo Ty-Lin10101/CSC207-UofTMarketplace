@@ -42,6 +42,7 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
+import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
 import static view.MarketplaceStyle.ButtonKind.PRIMARY;
 import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 import static view.MarketplaceStyle.BLUE;
@@ -108,13 +109,18 @@ public class ProfileView extends JPanel {
      */
     public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
                        EditProfileController editController, IntConsumer openListing) {
+        this(viewModel, viewController, editController, openListing, null);
+    }
+
+    public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
+                       EditProfileController editController, IntConsumer openListing, Runnable goBack) {
         super(new BorderLayout());
         this.viewModel = viewModel;
         this.openListing = openListing;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(6, 24, 6, 24));
 
-        add(scrolling(buildCard()), BorderLayout.CENTER);
+        add(scrolling(buildCard(goBack)), BorderLayout.CENTER);
 
         myProfile.addActionListener(event -> viewController.viewOwnProfile());
         edit.addActionListener(event -> editController.startEditing(viewModel.getState().getUsername()));
@@ -145,7 +151,7 @@ public class ProfileView extends JPanel {
         edit.setEnabled(false);
     }
 
-    private JComponent buildCard() {
+    private JComponent buildCard(Runnable goBack) {
         final JLabel badge = new JLabel("UOFT MARKETPLACE · PROFILE");
         badge.setForeground(BLUE);
         badge.setFont(MarketplaceStyle.font(11, Font.BOLD));
@@ -197,6 +203,11 @@ public class ProfileView extends JPanel {
         top.add(badge, BorderLayout.WEST);
         top.add(myProfile, BorderLayout.EAST);
         top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        if (goBack != null) {
+            JButton back = MarketplaceStyle.button("Back", NAVIGATION);
+            back.addActionListener(event -> goBack.run());
+            addAll(card, row(0, back), 8);
+        }
         addAll(card, top, 8, header, 14, details, 12, message, 10, buttons);
         return card;
     }

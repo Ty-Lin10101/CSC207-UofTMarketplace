@@ -73,7 +73,7 @@ public final class CreateListingView extends JPanel {
     private boolean submitting;
 
     public CreateListingView(CreateListingController controller, CreateListingViewModel viewModel,
-                             Runnable showHome, Consumer<CreateListingOutputData> showListing) {
+                             Runnable goBack, Consumer<CreateListingOutputData> showListing) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
         setBackground(MarketplaceStyle.PAPER);
@@ -111,7 +111,7 @@ public final class CreateListingView extends JPanel {
 
         cancel.addActionListener(event -> {
             reset();
-            showHome.run();
+            goBack.run();
         });
         publish.addActionListener(event -> publishListing());
         viewModel.addListener(event -> SwingUtilities.invokeLater(() -> {

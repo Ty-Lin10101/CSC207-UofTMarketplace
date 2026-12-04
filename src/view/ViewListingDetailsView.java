@@ -75,7 +75,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private List<String> photos = List.of();
 
     public ViewListingDetailsView(ViewListingDetailsViewModel viewModel,
-                                  ViewListingDetailsController controller, Runnable showHome,
+                                  ViewListingDetailsController controller, Runnable goBack,
                                   Runnable showSellerProfile) {
         super(new BorderLayout(0, 18));
         this.viewModel = viewModel;
@@ -84,8 +84,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
 
-        JButton back = MarketplaceStyle.button("Back to Marketplace", MarketplaceStyle.ButtonKind.NAVIGATION);
-        back.addActionListener(event -> showHome.run());
+        JButton back = MarketplaceStyle.button("Back", MarketplaceStyle.ButtonKind.NAVIGATION);
+        back.addActionListener(event -> goBack.run());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         top.setOpaque(false);
         top.add(back);

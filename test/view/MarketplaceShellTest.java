@@ -1,9 +1,11 @@
 package view;
 
+import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.JButton;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static view.MarketplaceShell.Destination.BROWSE;
+import static view.MarketplaceShell.Destination.DETAIL;
 import static view.MarketplaceShell.Destination.MESSAGES;
 import static view.MarketplaceShell.Destination.SAVED;
 import static view.MarketplaceShell.Destination.SELL;
@@ -84,6 +87,55 @@ final class MarketplaceShellTest {
                 assertTrue(control.getHeight() > 0 && control.getY() + control.getHeight() <= row.getHeight(), text);
                 assertTrue(Math.abs(centerY(shell, control) - centerY) <= 1, text + " should be vertically centered");
             }
+        });
+    }
+
+    @Test
+    void backRestoresPriorPagesInOrderWithTheirState() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MarketplaceShell shell = new MarketplaceShell(ignored -> { });
+            JPanel messages = new JPanel();
+            JTextField draft = new JTextField("I can pick it up tomorrow");
+            messages.add(draft);
+            List<String> restored = new ArrayList<>();
+            shell.showPage(MESSAGES, messages, "buyer", () -> restored.add("messages"));
+            Container body = messages.getParent();
+            ViewListingDetailsView listing = new ViewListingDetailsView(
+                    new ViewListingDetailsViewModel(), null, shell::goBack,
+                    () -> shell.showPage(DETAIL, new JPanel(), "buyer"));
+            shell.showPage(DETAIL, listing, "buyer");
+
+            button(shell, "View profile").doClick(0);
+            assertNull(listing.getParent());
+            assertTrue(shell.goBack());
+            assertSame(body, listing.getParent());
+            button(shell, "Back").doClick(0);
+            assertSame(body, messages.getParent());
+            assertEquals("I can pick it up tomorrow", draft.getText());
+            assertEquals(List.of("messages"), restored);
+            assertTrue(button(shell, "Messages").isSelected());
+            assertFalse(shell.goBack());
+        });
+    }
+
+    @Test
+    void accountChangesClearHistoryAndLoginScreensAreSkipped() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MarketplaceShell shell = new MarketplaceShell(ignored -> { });
+            JPanel browse = new JPanel();
+            shell.showPage(BROWSE, browse, null);
+            Container body = browse.getParent();
+            shell.showPage(SIGN_IN, new JPanel(), null);
+            shell.showPage(DETAIL, new JPanel(), null);
+            assertTrue(shell.goBack());
+            assertSame(body, browse.getParent());
+
+            JPanel messages = new JPanel();
+            shell.showPage(MESSAGES, messages, "buyer");
+            shell.showPage(DETAIL, new JPanel(), "buyer");
+            shell.showPage(BROWSE, new JPanel(), null);
+            assertFalse(shell.goBack());
+            assertNull(messages.getParent());
         });
     }
 

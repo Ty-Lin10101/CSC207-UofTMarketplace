@@ -22,11 +22,11 @@ public final class ListingDraftsView extends JPanel {
     private final Consumer<UUID> publishDraft;
     private final JPanel rows = new JPanel();
     private final List<JButton> draftButtons = new ArrayList<>();
-    private final JButton back = MarketplaceStyle.button("Back to marketplace", NAVIGATION);
+    private final JButton back = MarketplaceStyle.button("Back", NAVIGATION);
     private final JLabel message = new JLabel();
 
     public ListingDraftsView(ListingDraftViewModel model, Consumer<ListingDraft> editDraft,
-                             Consumer<UUID> publishDraft, Runnable showHome) {
+                             Consumer<UUID> publishDraft, Runnable goBack) {
         super(new BorderLayout(0, 16));
         this.model = model;
         this.editDraft = editDraft;
@@ -38,7 +38,7 @@ public final class ListingDraftsView extends JPanel {
         header.setOpaque(false);
         JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         navigation.setOpaque(false);
-        back.addActionListener(event -> showHome.run());
+        back.addActionListener(event -> goBack.run());
         navigation.add(back);
         header.add(navigation, BorderLayout.NORTH);
         JLabel heading = MarketplaceStyle.label("My drafts", 34, Font.BOLD, MarketplaceStyle.NAVY);
@@ -55,7 +55,7 @@ public final class ListingDraftsView extends JPanel {
         refresh();
     }
 
-    private void refresh() {
+    public void refresh() {
         rows.removeAll();
         draftButtons.clear();
         for (ListingDraft draft : model.getDrafts()) {

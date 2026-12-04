@@ -13,7 +13,9 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.beans.PropertyChangeListener;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -32,11 +34,14 @@ public final class MarketplaceShell extends JPanel {
 
     static final String NAVIGATION_LOCKED = "marketplace.navigationLocked";
     private static final int HEADER_BUTTON_GAP = 12;
+    private static final int HISTORY_LIMIT = 32;
 
     private final Consumer<Destination> navigate;
     private final List<JButton> navigationButtons = new ArrayList<>();
     private final PropertyChangeListener lockListener = event -> refreshNavigationLock();
-    private JComponent currentPage;
+    private final Deque<Page> history = new ArrayDeque<>();
+    private Page currentPage;
+    private String currentUsername;
     private final JPanel header = new JPanel(new GridBagLayout());
     private final JPanel body = new JPanel(new BorderLayout());
 
@@ -56,6 +61,35 @@ public final class MarketplaceShell extends JPanel {
     }
 
     public void showPage(Destination active, JComponent page, String username) {
+        showPage(active, page, username, () -> { });
+    }
+
+    public void showPage(Destination active, JComponent page, String username, Runnable onReturn) {
+        if (!Objects.equals(currentUsername, username)) {
+            history.clear();
+        } else if (currentPage != null && currentPage.content != page
+                && currentPage.destination != Destination.SIGN_IN && currentPage.destination != Destination.SIGN_UP) {
+            history.addLast(currentPage);
+            if (history.size() > HISTORY_LIMIT) {
+                history.removeFirst();
+            }
+        }
+        currentUsername = username;
+        display(new Page(active, page, onReturn));
+    }
+
+    public boolean goBack() {
+        Page previous = history.pollLast();
+        if (previous == null) {
+            return false;
+        }
+        display(previous);
+        previous.onReturn.run();
+        return true;
+    }
+
+    private void display(Page nextPage) {
+        Destination active = nextPage.destination;
         header.removeAll();
         navigationButtons.clear();
 
@@ -78,7 +112,7 @@ public final class MarketplaceShell extends JPanel {
         JPanel account = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, HEADER_BUTTON_GAP, 0));
         JButton sell = navigationButton("Sell an item", PRIMARY, Destination.SELL);
         account.add(sell);
-        if (username == null) {
+        if (currentUsername == null) {
             account.add(navigationButton("Sign in", SECONDARY, Destination.SIGN_IN));
             account.add(navigationButton("Sign up", GREEN, Destination.SIGN_UP));
         } else {
@@ -91,19 +125,19 @@ public final class MarketplaceShell extends JPanel {
         header.add(account, position);
 
         if (currentPage != null) {
-            currentPage.removePropertyChangeListener(NAVIGATION_LOCKED, lockListener);
+            currentPage.content.removePropertyChangeListener(NAVIGATION_LOCKED, lockListener);
         }
-        currentPage = page;
-        page.addPropertyChangeListener(NAVIGATION_LOCKED, lockListener);
+        currentPage = nextPage;
+        nextPage.content.addPropertyChangeListener(NAVIGATION_LOCKED, lockListener);
         body.removeAll();
-        body.add(page, BorderLayout.CENTER);
+        body.add(nextPage.content, BorderLayout.CENTER);
         refreshNavigationLock();
         revalidate();
         repaint();
     }
 
     private void refreshNavigationLock() {
-        boolean enabled = !Boolean.TRUE.equals(currentPage.getClientProperty(NAVIGATION_LOCKED));
+        boolean enabled = !Boolean.TRUE.equals(currentPage.content.getClientProperty(NAVIGATION_LOCKED));
         navigationButtons.forEach(button -> button.setEnabled(enabled));
     }
 
@@ -121,6 +155,18 @@ public final class MarketplaceShell extends JPanel {
         button.addActionListener(event -> navigate.accept(destination));
         navigationButtons.add(button);
         return button;
+    }
+
+    private static final class Page {
+        private final Destination destination;
+        private final JComponent content;
+        private final Runnable onReturn;
+
+        private Page(Destination destination, JComponent content, Runnable onReturn) {
+            this.destination = destination;
+            this.content = content;
+            this.onReturn = onReturn;
+        }
     }
 
     private static JPanel footer() {
