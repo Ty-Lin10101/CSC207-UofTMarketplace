@@ -110,6 +110,11 @@ public final class SearchListingsView extends JPanel {
         copy.add(MarketplaceStyle.label("ST. GEORGE  ·  MISSISSAUGA  ·  SCARBOROUGH",
                 11, Font.BOLD, MarketplaceStyle.BLUE), BorderLayout.NORTH);
         JLabel title = MarketplaceStyle.label("Find it on campus.", 45, Font.BOLD, MarketplaceStyle.NAVY);
+        Font headline = new Font("Times New Roman", Font.BOLD, title.getFont().getSize());
+        if (!"Times New Roman".equals(headline.getFamily(Locale.ROOT))) {
+            headline = new Font(Font.SERIF, Font.BOLD, headline.getSize());
+        }
+        title.setFont(headline);
         copy.add(title, BorderLayout.CENTER);
         copy.add(MarketplaceStyle.label("Buy and sell secondhand with U of T students.",
                 15, Font.PLAIN, MarketplaceStyle.MUTED), BorderLayout.SOUTH);
