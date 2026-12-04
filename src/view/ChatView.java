@@ -5,6 +5,7 @@ import interface_adapter.chat.ChatViewModel;
 import use_case.chat.ChatMessage;
 import use_case.chat.Conversation;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -15,11 +16,16 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import javax.swing.text.DefaultEditorKit;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -82,6 +88,16 @@ public final class ChatView extends JPanel {
         draft.setLineWrap(true);
         draft.setWrapStyleWord(true);
         draft.getAccessibleContext().setAccessibleName("Message text");
+        draft.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "sendMessage");
+        draft.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK),
+                DefaultEditorKit.insertBreakAction);
+        draft.getActionMap().put("sendMessage", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                send.doClick(0);
+            }
+        });
+        send.setToolTipText("Enter to send, Shift+Enter for a new line");
         JPanel compose = new JPanel(new BorderLayout(8, 0));
         compose.add(new JScrollPane(draft), BorderLayout.CENTER);
         compose.add(send, BorderLayout.EAST);
