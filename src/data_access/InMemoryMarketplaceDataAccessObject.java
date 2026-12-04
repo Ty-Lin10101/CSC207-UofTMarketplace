@@ -2,25 +2,26 @@ package data_access;
 
 import Entities.Listing;
 import Entities.User;
-import Entities.UserProfile;
+import use_case.CurrentUserDataAccessInterface;
 import use_case.create_listing.CreateListingDataAccessInterface;
 import use_case.edit_profile.EditProfileDataAccessInterface;
-import use_case.view_profile.ViewProfileDataAccessInterface;
+import use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface;
+import use_case.CurrentUserDataAccessInterface;
+import use_case.login.LoginUserDataAccessInterface;
+import use_case.searchListings.searchListingDataAccessInterface;
+import use_case.signup.SignupUserDataAccessInterface;
 
 import java.io.IOException;
-import use_case.bookmark_listing.BookmarkListingDataAccessInterface;
-import use_case.login.LoginUserDataAccessInterface;
-import use_case.signup.SignupUserDataAccessInterface;
-import use_case.searchListings.searchListingDataAccessInterface;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-public final class InMemoryMarketplaceDataAccessObject implements CreateListingDataAccessInterface,
-        BookmarkListingDataAccessInterface, SignupUserDataAccessInterface, LoginUserDataAccessInterface,
-        searchListingDataAccessInterface, ViewProfileDataAccessInterface, EditProfileDataAccessInterface {
+public final class InMemoryMarketplaceDataAccessObject extends UserBookmarkRepository
+        implements CurrentUserDataAccessInterface, CreateListingDataAccessInterface,
+        SignupUserDataAccessInterface, LoginUserDataAccessInterface,
+        searchListingDataAccessInterface {
     private User currentUser;
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<Integer, Listing> listings = new LinkedHashMap<>();
@@ -34,7 +35,7 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
     }
 
     @Override
-    public Optional<User> getCurrentUser() {
+    public synchronized Optional<User> getCurrentUser() {
         return Optional.ofNullable(currentUser);
     }
 
@@ -57,21 +58,20 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
     }
 
     @Override
-    public String getCurrentUsername() {
+    public synchronized String getCurrentUsername() {
         return currentUser == null ? null : currentUser.getUsername();
     }
 
     @Override
-    public void setCurrentUsername(String username) {
-        currentUser = users.get(username);
+    public synchronized void setCurrentUsername(String username) {
+        currentUser = username == null ? null : users.get(username);
     }
 
     @Override
-    public User getUser(String username) {
+    public synchronized User getUser(String username) {
         return users.get(username);
     }
 
-    @Override
     public User getByEmail(String email) {
         for (User user : users.values()) {
             if (email.equalsIgnoreCase(user.getEmail())) {
@@ -79,6 +79,12 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
             }
         }
         return null;
+    }
+
+    @Override
+    public User authenticate(String email, String password) {
+        User user = getByEmail(email);
+        return user != null && user.matchesPassword(password) ? user : null;
     }
 
     @Override
@@ -101,19 +107,14 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
         save(user);
     }
 
-    @Override
-    public synchronized boolean updateProfile(String username, UserProfile profile) {
-        User user = users.get(username);
-        if (user == null) {
-            return false;
-        }
-        user.setProfile(profile);
-        return true;
-    }
 
     @Override
     public Listing getListing(int id) {
         return findListing(id).orElse(null);
+    }
+
+    public synchronized Listing getListingByID(int listingId) {
+        return listings.get(listingId);
     }
 
     @Override
@@ -127,5 +128,40 @@ public final class InMemoryMarketplaceDataAccessObject implements CreateListingD
             }
         }
         return matches;
+    }
+
+    private static boolean matchesKeyword(Listing listing, String keyword) {
+        if (keyword.isEmpty()) {
+            return true;
+        }
+        String name = listing.getName() == null ? "" : listing.getName().toLowerCase(Locale.ROOT);
+        String description = listing.getDescription() == null
+                ? "" : listing.getDescription().toLowerCase(Locale.ROOT);
+        for (String term : keyword.split("\\s+")) {
+            if (name.contains(term) || description.contains(term)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    public synchronized boolean deleteListingForCurrentUser(int listingId) {
+        Listing listing = listings.get(listingId);
+        if (currentUser == null || listing == null || listing.getSeller() == null
+                || !currentUser.getUsername().equals(listing.getSeller().getUsername())) {
+            return false;
+        }
+
+        listings.remove(listingId);
+        listing.getSeller().removeListing(listing);
+        for (User user : users.values()) {
+            for (Listing bookmarked : new ArrayList<>(user.getBookmarks())) {
+                if (bookmarked.getId() == listingId) {
+                    user.removeBookmark(bookmarked);
+                }
+            }
+        }
+        return true;
     }
 }

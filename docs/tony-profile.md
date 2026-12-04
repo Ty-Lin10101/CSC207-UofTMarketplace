@@ -24,8 +24,8 @@ and `Entities.Listing` classes, with no profile-only copies.
 | UC4 Edit Profile | `use_case/edit_profile`: `EditProfileInteractor`, `EditProfileInputBoundary`, `EditProfileInputData`, `EditProfileOutputBoundary`, `EditProfileOutputData`, `EditProfileDataAccessInterface` |
 | Adapters | `interface_adapter/view_profile`: `ViewProfileController`, `ViewProfilePresenter`, `ProfileViewModel`, `ProfileState`; `interface_adapter/edit_profile`: `EditProfileController`, `EditProfilePresenter` |
 | Screen | `view/ProfileView` |
-| Storage | `InMemoryMarketplaceDataAccessObject` implements both data access interfaces |
-| Tests | `test/use_case/view_profile`, `test/use_case/edit_profile`, `test/view/ProfileViewTest` |
+| Storage (Supabase) | `data_access/view_profile/ViewProfileDataAccessObject`, `data_access/edit_profile/EditProfileDataAccessObject` |
+| Tests | `test/use_case/view_profile`, `test/use_case/edit_profile`, `test/data_access/view_profile`, `test/data_access/edit_profile`, `test/view/ProfileViewTest` |
 
 Both presenters update the same `ProfileViewModel`, because viewing and editing happen on
 one screen (the same way `SignupPresenter` updates the `LoginViewModel`).
@@ -46,3 +46,33 @@ Validation: display name 1–80 characters after trimming, bio at most 1000 char
 picture path at most 2048 characters, and campus one of St. George, Scarborough or
 Mississauga. The first word of the display name is stored as the first name and the
 rest as the last name.
+
+## Supabase
+
+Both use cases read and write Supabase only; neither uses the in-memory store.
+
+- **View Profile** reads `profiles` by `username`, then the seller's rows from `listings`
+  where `seller_id` is their `profiles.id`, and their `reviews` where `reviewee_id` is
+  their id. Only `Active` listings are shown; the rating is the average `star_rating`.
+  Profiles are public, so this works signed in or out.
+- **Edit Profile** updates `first_name`, `last_name`, `profile_image`, `bio` and `campus`
+  in `profiles`, with the user's access token and filtered on their own `id` and
+  `username`. No other column can change.
+- With no reviews yet, the rating shows "No ratings yet".
+
+To check the live connection (read-only), run `database.ProfileConnectionCheck` from
+the `test` folder with the team's `.env` in the project folder. It prints the `demo`
+profile, or pass another username.
+
+The database needs these policies (skip any that already exist):
+
+```sql
+create policy "Profiles are public" on public.profiles
+  for select to anon, authenticated using (true);
+create policy "Users edit their own profile" on public.profiles
+  for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+create policy "Listings are public" on public.listings
+  for select to anon, authenticated using (true);
+create policy "Reviews are public" on public.reviews
+  for select to anon, authenticated using (true);
+```

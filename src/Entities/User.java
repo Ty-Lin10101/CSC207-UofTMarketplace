@@ -160,6 +160,12 @@ public class User {
         }
     }
 
+    public void removeListing(Listing listing) {
+        if (listing != null) {
+            listings.remove(listing);
+        }
+    }
+
     public void addBookmark(Listing listing) {
         if (listing != null && !bookmarks.contains(listing)) {
             bookmarks.add(listing);

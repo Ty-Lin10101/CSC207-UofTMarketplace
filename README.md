@@ -144,9 +144,9 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Trigger:** The user chooses to create a new listing.
 - **Main Success Scenario:**
   1. System provides an empty listing form.
-  2. User provides a title, description, price, category, condition, campus, and up to 10 photos.
+  2. User provides a title, description, price, category, condition, and up to 10 photos.
   3. System validates the information and uploads the photos.
-  4. System saves the listing with status Active.
+  4. System saves the listing with status Active and uses the seller's profile campus.
   5. System presents the new listing page.
 - **Extensions:**
   - **2a.** User cancels → no listing is created → use case ends.
@@ -230,10 +230,26 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
   - **2b.** A bookmarked listing was deleted → system removes it from the bookmarks and presents the rest.
 - **Success Outcome:** The user sees all their saved listings.
 
+### User Story 7 — Listing management
+
+#### Use Case 12: Delete Own Listing
+- **Name:** Delete Own Listing
+- **Primary Actor:** User (seller)
+- **Precondition:** The user is logged in and owns the listing.
+- **Trigger:** The seller opens their listing and chooses **Delete listing**.
+- **Main Success Scenario:**
+  1. System shows the delete control only to the listing's owner.
+  2. Seller confirms the deletion.
+  3. System removes the listing and its bookmarks, then returns to the marketplace.
+- **Extensions:**
+  - **2a.** Seller cancels → the listing remains unchanged.
+  - **3a.** The listing is missing or the requester is not its owner → system reports the failure and keeps the seller on the listing.
+- **Success Outcome:** The listing no longer appears in search, seller listings, or bookmarks.
+
 ### Future Use Cases (if time allows)
 - **User:** log out, reset forgotten password, change password, delete account, verify account, report listing, report profile, rate a user, view conversation
 - **Buyer:** start a conversation
-- **Seller:** edit listing, delete listing, change listing status, save listing draft, publish listing draft
+- **Seller:** edit listing, change listing status
 
 ---
 
@@ -268,7 +284,7 @@ The reviewer reviews the reviewee.
 - **Fields:** `id` (unique), `reviewer: User`, `reviewee: User`, `listingId`, `starRating` (1–5), `description`, `isItemBought`, `timeReviewed`
 - **Methods:** getters
 
-Not in MVP: `Conversation` / `Message` (for chat), `Report`.
+Text-only chat uses `conversations` and `messages`. Reporting remains outside the MVP.
 
 ---
 
@@ -278,10 +294,20 @@ Not in MVP: `Conversation` / `Message` (for chat), `Report`.
 
 **Documentation:** [https://supabase.com/docs](https://supabase.com/docs)
 
-**How it is used in the program:** Sign up / log in, storing users and listings (PostgreSQL), and storing listing data.
+**How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** Not called yet
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, and bookmarks use Supabase.
 
+
+For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
+
+```java
+SupabaseRestClient client = SupabaseRestClient.fromEnvironment();
+SupabaseTable listings = new SupabaseTable(client, "listings");
+String rows = listings.select(
+        Map.of("select", "id,title,price", "category", "eq.Books"),
+        null);
+```
 
 ### **API Name:** Imgur
 
@@ -314,17 +340,33 @@ javac -d out $sources
 java -cp out app.Main
 ```
 
-### Run the end-to-end demo
+### Run the Create Listing demo
 
-In IntelliJ, run the green arrow next to `main` in `src/app/Main.java`. The marketplace opens in guest mode with a sample textbook. For a two-account walkthrough:
+Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. In IntelliJ, use the project root as the working directory and run `app.Main`.
 
-1. Select **Sign up**, create a seller account, and choose **Create Listing**. Fill in the listing, optionally attach a JPG or PNG, and select **Publish** to open its details.
-2. Return to the marketplace and log out. Sign up as a buyer, or log in with the local demo account (`demo@utoronto.ca`, password `CampusDemo1!`).
-3. Search for the seller's item by title or description. Try a price or category filter and select a sort order. Open the result and choose **Seller profile** to see who published it.
-4. From the item's details select **Bookmark**, then **My bookmarks**. Open the saved item, click **Bookmarked** to remove it, and open **My bookmarks** again to see the empty state.
-5. From the marketplace open **My profile**, edit the profile, and save. Log out and back in to the same account to see the changes.
+1. Sign in and choose **Create Listing**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
+2. Confirm that the published screen shows a listing ID and that the photo preview loads. Return to the marketplace and open **My profile** to see the published listing.
+3. To try the draft flow, save a draft and choose **Publish Draft** from **My Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
 
-Accounts, listings, and bookmarks are shared across screens and accounts for one app run. Restarting resets the demo. Photo uploads use local temporary storage. This flow runs offline.
+UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
+
+To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
+
+### Try marketplace chat
+
+Use the shared Supabase `conversations` and `messages` tables with the team's participant-only policies. Sign in as a buyer, open another user's marketplace listing, and click **Message seller**. Send a message, then sign in as the seller and open **Messages** to reply. The app shows the latest 100 messages per thread and checks for new messages every few seconds while the thread is open. Use a third account to check that the thread stays private.
+
+Deleting a listing also removes its conversations and their messages through the database's cascade rules.
+
+### Add a review from chat
+
+Both participants get a **Rate** panel after four alternating turns, two from each account. Consecutive messages by the same person count as one turn. The panel stays available in that thread until a review is submitted. Each account can review the other account once across all their conversations.
+
+Choose 1–5 stars and enter an optional public comment. The review appears immediately on the recipient's profile and counts toward their average rating.
+
+The app uses the shared `reviews` table directly. Supabase needs public review reads, a unique index on `(reviewer_id, reviewee_id)`, and an authenticated insert policy that verifies the reviewer, chat partner, listing, and four alternating turns. To keep reviews after a listing is deleted, set the nullable review listing foreign key to `ON DELETE SET NULL`.
+
+The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 
 ---
 

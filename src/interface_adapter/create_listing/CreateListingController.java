@@ -13,8 +13,8 @@ public final class CreateListingController {
     }
 
     public void execute(String title, String description, String price, String category,
-                        String condition, String campus, List<String> imagePaths) {
+                        String condition, List<String> imagePaths) {
         interactor.execute(new CreateListingInputData(
-                title, description, price, category, condition, campus, imagePaths));
+                title, description, price, category, condition, imagePaths));
     }
 }
