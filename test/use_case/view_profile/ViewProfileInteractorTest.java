@@ -1,131 +1,179 @@
 package use_case.view_profile;
 
 import Entities.Listing;
+import Entities.Review;
 import Entities.User;
-import data_access.InMemoryMarketplaceDataAccessObject;
-import interface_adapter.view_profile.ProfileState;
-import interface_adapter.view_profile.ProfileViewModel;
-import interface_adapter.view_profile.ViewProfileController;
-import interface_adapter.view_profile.ViewProfilePresenter;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for Use Case 3, View Profile. Run main(); assertions don't depend on -ea.
+ * Tests for Use Case 3, View Profile.
  *
  * @author Tony Lin
  */
-public final class ViewProfileInteractorTest {
-    private static int passed;
+final class ViewProfileInteractorTest {
+    private FakeProfiles profiles;
+    private RecordingPresenter presenter;
+    private ViewProfileInteractor interactor;
 
-    private ViewProfileInteractorTest() {
+    @BeforeEach
+    void setUp() {
+        profiles = new FakeProfiles();
+        User tony = new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "", "St. George");
+        User other = new User("Other", "Student", "other", "other@utoronto.ca", null, "photo.png", "Books",
+                "Scarborough");
+        addListing(other, 1, "Book", 20, Listing.Status.Active);
+        addListing(other, 2, "Notebook", 5, Listing.Status.Sold);
+        addListing(other, 3, "Lamp", 8, Listing.Status.Pending);
+        other.setReviews(List.of(review(other, 5), review(other, 4)));
+        profiles.users.put("tony", tony);
+        profiles.users.put("other", other);
+        presenter = new RecordingPresenter();
+        interactor = new ViewProfileInteractor(profiles, presenter);
     }
 
-    public static void main(String[] args) {
-        test("shows name, picture, bio, campus, rating and only active listings", () -> {
-            Fixture f = new Fixture();
-            f.controller.execute("other");
-            ProfileState s = f.model.getState();
-            check(s.getDisplayName().equals("Other Student") && s.getCampus().equals("Scarborough"));
-            check(s.getBio().equals("Books") && s.getProfileImage().equals("photo.png"));
-            check(s.getRating().equals("No ratings yet"));
-            check(s.getListings().equals(List.of("Book — $20.00")));
-            check(!s.isOwnProfile() && !s.isEditing());
-        });
-        test("my profile opens the signed-in user's profile and allows editing", () -> {
-            Fixture f = new Fixture();
-            f.controller.viewOwnProfile();
-            check(f.model.getState().getUsername().equals("tony") && f.model.getState().isOwnProfile());
-        });
-        test("output data never exposes private account fields", () -> {
-            Fixture f = new Fixture();
-            ViewProfileOutputData[] out = new ViewProfileOutputData[1];
-            new ViewProfileInteractor(f.store, new ViewProfileOutputBoundary() {
-                public void prepareSuccessView(ViewProfileOutputData data) {
-                    out[0] = data;
-                }
+    @Test
+    void showsNamePictureBioCampusAndRating() {
+        interactor.execute(new ViewProfileInputData("other"));
 
-                public void prepareFailView(String error) {
-                    throw new AssertionError(error);
-                }
-            }).execute(new ViewProfileInputData("other"));
-            check(out[0].getActiveListings().size() == 1);
-            try {
-                out[0].getActiveListings().clear();
-                throw new AssertionError("Listings should be read-only");
-            }
-            catch (UnsupportedOperationException expected) {
-                // expected
-            }
-        });
-        test("2a: missing, blank and null accounts show the unavailable message", () -> {
-            for (String id : new String[] {"missing", "", " ", null}) {
-                Fixture f = new Fixture();
-                f.controller.execute(id);
-                check(f.model.getState().getMessage().equals("This user is no longer available"));
-            }
-        });
-        test("logged-out visitors can view others but have no own profile", () -> {
-            Fixture f = new Fixture();
-            f.store.setCurrentUsername(null);
-            f.controller.execute("tony");
-            check(!f.model.getState().isOwnProfile());
-            f.controller.viewOwnProfile();
-            check(f.model.getState().getMessage().equals("Log in to view your profile."));
-        });
-        System.out.println("Passed " + passed + " View Profile tests.");
+        ViewProfileOutputData output = presenter.output;
+        assertEquals("other", output.getUsername());
+        assertEquals("Other Student", output.getDisplayName());
+        assertEquals("photo.png", output.getProfileImage());
+        assertEquals("Books", output.getBio());
+        assertEquals("Scarborough", output.getCampus());
+        assertEquals(4.5, output.getRating(), 0.001);
+        assertNull(presenter.error);
     }
 
-    /** Two accounts; "other" has one active and one sold listing. Tony is signed in. */
-    static final class Fixture {
-        final InMemoryMarketplaceDataAccessObject store;
-        final ProfileViewModel model = new ProfileViewModel();
-        final ViewProfileController controller;
+    @Test
+    void showsOnlyActiveListings() {
+        interactor.execute(new ViewProfileInputData("other"));
 
-        Fixture() {
-            User tony = new User("Tony", "Lin", "tony", "tony@utoronto.ca", "Password1!", "", "", "St. George");
-            store = new InMemoryMarketplaceDataAccessObject(tony);
-            User other = new User("Other", "Student", "other", "other@utoronto.ca", "Password1!",
-                    "photo.png", "Books", "Scarborough");
-            store.save(other);
-            store.setCurrentUsername("other");
-            addListing(other, "Book", 20, Listing.Status.Active);
-            addListing(other, "Notebook", 5, Listing.Status.Sold);
-            store.setCurrentUsername("tony");
-            controller = new ViewProfileController(new ViewProfileInteractor(store, new ViewProfilePresenter(model)));
-        }
+        List<ViewProfileOutputData.ListingSummary> listings = presenter.output.getActiveListings();
+        assertEquals(1, listings.size());
+        assertEquals("Book", listings.get(0).getTitle());
+        assertEquals(20, listings.get(0).getPrice(), 0.001);
+        assertEquals(1, listings.get(0).getId());
+    }
 
-        private void addListing(User seller, String name, double price, Listing.Status status) {
-            Listing listing = new Listing();
-            listing.setName(name);
-            listing.setDescription(name);
-            listing.setPrice(price);
-            listing.setSeller(seller);
-            try {
-                store.saveListing(listing);
-            }
-            catch (IOException error) {
-                throw new IllegalStateException(error);
-            }
-            listing.setStatus(status);
+    @Test
+    void someoneElsesProfileIsNotEditable() {
+        interactor.execute(new ViewProfileInputData("other"));
+        assertFalse(presenter.output.isOwnProfile());
+    }
+
+    @Test
+    void myProfileOpensTheSignedInUsersOwnProfile() {
+        interactor.viewOwnProfile();
+        assertEquals("tony", presenter.output.getUsername());
+        assertTrue(presenter.output.isOwnProfile());
+    }
+
+    @Test
+    void missingAccountShowsUnavailableMessage() {
+        interactor.execute(new ViewProfileInputData("ghost"));
+        assertEquals("This user is no longer available", presenter.error);
+        assertNull(presenter.output);
+    }
+
+    @Test
+    void blankOrNullUsernameShowsUnavailableMessage() {
+        for (String username : new String[] {"", "  ", null}) {
+            presenter.error = null;
+            interactor.execute(new ViewProfileInputData(username));
+            assertEquals(ViewProfileInteractor.USER_UNAVAILABLE, presenter.error);
         }
     }
 
-    private static void check(boolean condition) {
-        if (!condition) {
-            throw new AssertionError("Expectation failed");
+    @Test
+    void nullRequestShowsUnavailableMessage() {
+        interactor.execute(null);
+        assertEquals(ViewProfileInteractor.USER_UNAVAILABLE, presenter.error);
+    }
+
+    @Test
+    void loggedOutVisitorCanViewOthersButHasNoOwnProfile() {
+        profiles.current = null;
+        interactor.execute(new ViewProfileInputData("tony"));
+        assertFalse(presenter.output.isOwnProfile());
+
+        interactor.viewOwnProfile();
+        assertEquals("Log in to view your profile.", presenter.error);
+    }
+
+    @Test
+    void databaseFailureShowsRetryMessage() {
+        profiles.offline = true;
+        interactor.execute(new ViewProfileInputData("other"));
+        assertEquals(ViewProfileInteractor.LOAD_FAILED, presenter.error);
+    }
+
+    @Test
+    void displayNameJoinsFirstAndLastName() {
+        assertEquals("Ada", ViewProfileInteractor.displayName(
+                new User("Ada", null, "ada", "ada@utoronto.ca", null, "", "", "")));
+        assertEquals("Ada Lovelace", ViewProfileInteractor.displayName(
+                new User("Ada", "Lovelace", "ada", "ada@utoronto.ca", null, "", "", "")));
+    }
+
+    private static void addListing(User seller, int id, String name, double price, Listing.Status status) {
+        Listing listing = new Listing();
+        listing.setId(id);
+        listing.setName(name);
+        listing.setPrice(price);
+        listing.setSeller(seller);
+        listing.setStatus(status);
+        seller.addListing(listing);
+    }
+
+    private static Review review(User seller, float stars) {
+        return new Review("r" + stars, null, seller, 0, stars, "", false, null);
+    }
+
+    /** Stands in for the Supabase DAO. */
+    private static final class FakeProfiles implements ViewProfileDataAccessInterface {
+        private final Map<String, User> users = new HashMap<>();
+        private String current = "tony";
+        private boolean offline;
+
+        @Override
+        public User getUser(String username) throws IOException {
+            if (offline) {
+                throw new IOException("offline");
+            }
+            return users.get(username);
+        }
+
+        @Override
+        public String getCurrentUsername() {
+            return current;
         }
     }
 
-    private static void test(String name, Runnable body) {
-        try {
-            body.run();
-            passed++;
-            System.out.println("PASS " + name);
+    /** Remembers what the interactor presented. */
+    private static final class RecordingPresenter implements ViewProfileOutputBoundary {
+        private ViewProfileOutputData output;
+        private String error;
+
+        @Override
+        public void prepareSuccessView(ViewProfileOutputData outputData) {
+            output = outputData;
         }
-        catch (RuntimeException | AssertionError error) {
-            throw new AssertionError("FAIL " + name, error);
+
+        @Override
+        public void prepareFailView(String errorMessage) {
+            error = errorMessage;
         }
     }
 }

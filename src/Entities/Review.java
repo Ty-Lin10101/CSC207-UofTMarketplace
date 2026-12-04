@@ -3,6 +3,10 @@ package Entities;
 import java.time.LocalDateTime;
 
 public class Review {
+    public static final int MIN_STARS = 1;
+    public static final int MAX_STARS = 5;
+    public static final int MAX_DESCRIPTION_LENGTH = 500;
+
     // Everything is final - Reviews can't be edited
     private final String id;
     private final User reviewer;

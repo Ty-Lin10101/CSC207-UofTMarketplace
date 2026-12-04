@@ -15,6 +15,7 @@ public class ViewListingDetailsViewModel {
     private String campus = "";
     private String statusText = "";
     private String sellerName = "";
+    private String sellerUsername = "";
     private String sellerRatingText = "";
     private String mainImage;
     private List<String> imageGallery = new ArrayList<>();
@@ -50,6 +51,14 @@ public class ViewListingDetailsViewModel {
 
     public void setStatusText(String statusText) {
         this.statusText = statusText;
+    }
+
+    public String getSellerUsername() {
+        return sellerUsername;
+    }
+
+    public void setSellerUsername(String sellerUsername) {
+        this.sellerUsername = sellerUsername;
     }
 
     public void setSellerName(String sellerName) {
@@ -149,6 +158,7 @@ public class ViewListingDetailsViewModel {
         campus = "";
         statusText = "";
         sellerName = "";
+        sellerUsername = "";
         sellerRatingText = "";
         mainImage = null;
         imageGallery = new ArrayList<>();

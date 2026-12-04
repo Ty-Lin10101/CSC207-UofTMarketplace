@@ -1,8 +1,8 @@
 package view;
 
 import use_case.create_listing.CreateListingOutputData;
-import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -12,14 +12,22 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URLConnection;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
 
 public final class PublishedListingView extends JPanel {
     private static final long serialVersionUID = 1L;
@@ -31,6 +39,7 @@ public final class PublishedListingView extends JPanel {
     private final JComboBox<String> photoChoice = new JComboBox<>();
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private List<String> photos = List.of();
+    private SwingWorker<ImageIcon, Void> photoLoader;
 
     public PublishedListingView(Runnable showHome) {
         super(new BorderLayout(0, 12));
@@ -67,16 +76,6 @@ public final class PublishedListingView extends JPanel {
         setPhotos(listing.getPhotos());
     }
 
-    public void setListing(ViewListingDetailsViewModel listing) {
-        title.setText(listing.getTitle());
-        details.setText("Listing #" + listing.getId() + "  |  " + listing.getStatusText() + "  |  "
-                + listing.getPriceText() + "\n" + String.join(", ", listing.getCategories()) + "  |  "
-                + listing.getCondition() + "  |  " + listing.getCampus() + "\nSeller: " + listing.getSellerName()
-                + "  |  Rating: " + listing.getSellerRatingText() + "\n\n" + listing.getDescription());
-        details.setCaretPosition(0);
-        setPhotos(listing.getImageGallery());
-    }
-
     private void setPhotos(List<String> gallery) {
         photoChoice.removeAllItems();
         photos = gallery;
@@ -88,6 +87,11 @@ public final class PublishedListingView extends JPanel {
     }
 
     private void showPhoto() {
+        SwingWorker<ImageIcon, Void> previousLoader = photoLoader;
+        photoLoader = null;
+        if (previousLoader != null) {
+            previousLoader.cancel(true);
+        }
         photoPreview.setIcon(null);
         int index = photoChoice.getSelectedIndex();
         if (index < 0) {
@@ -95,18 +99,54 @@ public final class PublishedListingView extends JPanel {
             return;
         }
 
-        ImageIcon image = new ImageIcon(photos.get(index));
-        if (image.getIconWidth() <= 0 || image.getIconHeight() <= 0) {
-            photoPreview.setText("Photo unavailable");
-            return;
-        }
+        String location = photos.get(index);
+        photoPreview.setText("Loading photo...");
+        photoLoader = new SwingWorker<ImageIcon, Void>() {
+            @Override
+            protected ImageIcon doInBackground() throws IOException {
+                return loadPhoto(location);
+            }
 
-        double scale = Math.min(1.0, Math.min((double) PREVIEW_WIDTH / image.getIconWidth(),
-                (double) PREVIEW_HEIGHT / image.getIconHeight()));
-        int width = Math.max(1, (int) (scale * image.getIconWidth()));
-        int height = Math.max(1, (int) (scale * image.getIconHeight()));
-        photoPreview.setText("");
-        photoPreview.setIcon(new ImageIcon(image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH)));
+            @Override
+            protected void done() {
+                if (photoLoader != this) {
+                    return;
+                }
+                try {
+                    ImageIcon icon = get();
+                    photoPreview.setText(icon == null ? "Photo unavailable" : "");
+                    photoPreview.setIcon(icon);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    photoPreview.setText("Photo unavailable");
+                } catch (ExecutionException exception) {
+                    photoPreview.setText("Photo unavailable");
+                }
+            }
+        };
+        photoLoader.execute();
+    }
+
+    private static ImageIcon loadPhoto(String location) throws IOException {
+        final BufferedImage image;
+        if (location.startsWith("https://") || location.startsWith("http://")) {
+            URLConnection connection = URI.create(location).toURL().openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            try (InputStream input = connection.getInputStream()) {
+                image = ImageIO.read(input);
+            }
+        } else {
+            image = ImageIO.read(new File(location));
+        }
+        if (image == null) {
+            return null;
+        }
+        double scale = Math.min(1.0, Math.min((double) PREVIEW_WIDTH / image.getWidth(),
+                (double) PREVIEW_HEIGHT / image.getHeight()));
+        int width = Math.max(1, (int) (scale * image.getWidth()));
+        int height = Math.max(1, (int) (scale * image.getHeight()));
+        return new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
     private static JTextArea readOnlyText(int rows) {

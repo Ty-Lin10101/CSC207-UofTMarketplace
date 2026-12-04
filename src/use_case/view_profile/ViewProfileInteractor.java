@@ -1,8 +1,10 @@
 package use_case.view_profile;
 
 import Entities.Listing;
+import Entities.Review;
 import Entities.User;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +17,8 @@ import java.util.List;
 public class ViewProfileInteractor implements ViewProfileInputBoundary {
     /** Extension 2a: the account no longer exists. */
     public static final String USER_UNAVAILABLE = "This user is no longer available";
+    /** Shown when the database can't be reached. */
+    public static final String LOAD_FAILED = "Unable to load profile. Please try again.";
 
     private final ViewProfileDataAccessInterface dataAccess;
     private final ViewProfileOutputBoundary presenter;
@@ -42,16 +46,26 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
         }
         User user = null;
         if (username != null && !username.isBlank()) {
-            user = dataAccess.getUser(username);
+            try {
+                user = dataAccess.getUser(username);
+            }
+            catch (IOException exception) {
+                presenter.prepareFailView(LOAD_FAILED);
+                return;
+            }
         }
         if (user == null) {
             presenter.prepareFailView(USER_UNAVAILABLE);
             return;
         }
         final boolean own = user.getUsername().equals(dataAccess.getCurrentUsername());
+        final List<ViewProfileOutputData.ReviewSummary> reviews = new ArrayList<>();
+        for (Review review : user.getReviews()) {
+            reviews.add(new ViewProfileOutputData.ReviewSummary(review.getStarRating(), text(review.getDescription())));
+        }
         presenter.prepareSuccessView(new ViewProfileOutputData(user.getUsername(), displayName(user),
                 text(user.getProfileImage()), text(user.getBio()), text(user.getCampus()),
-                user.getUserRating(), own, activeListings(user)));
+                user.getUserRating(), own, activeListings(user), reviews));
     }
 
     /**
