@@ -8,9 +8,11 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.border.Border;
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -90,6 +92,26 @@ final class MarketplaceStyle {
         scroll.getViewport().setOpaque(false);
         scroll.getVerticalScrollBar().setUnitIncrement(18);
         return scroll;
+    }
+
+    static JPanel labeledField(String text, JComponent wrapper, JComponent input) {
+        JLabel label = label(text, 13, Font.BOLD, MUTED);
+        label.setLabelFor(input);
+        JPanel group = clear(new BorderLayout(0, 5));
+        group.add(label, BorderLayout.NORTH);
+        group.add(wrapper, BorderLayout.CENTER);
+        Dimension preferred = group.getPreferredSize();
+        group.setMaximumSize(new Dimension(Integer.MAX_VALUE, preferred.height));
+        return group;
+    }
+
+    static JScrollPane centered(JComponent content, int width) {
+        JPanel column = clear(new BorderLayout());
+        column.setPreferredSize(new Dimension(width, content.getPreferredSize().height));
+        column.add(content, BorderLayout.NORTH);
+        JPanel wrapper = page(new FlowLayout(FlowLayout.CENTER, 0, 8));
+        wrapper.add(column);
+        return scroll(wrapper);
     }
 
     static Border inputBorder() {

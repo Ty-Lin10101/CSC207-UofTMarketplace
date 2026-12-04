@@ -33,7 +33,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
@@ -45,6 +44,13 @@ import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.function.IntConsumer;
+
+import static view.MarketplaceStyle.BLUE;
+import static view.MarketplaceStyle.INK;
+import static view.MarketplaceStyle.LINE;
+import static view.MarketplaceStyle.MUTED;
+import static view.MarketplaceStyle.NAVY;
+import static view.MarketplaceStyle.PAPER;
 
 /**
  * The profile screen for Use Case 3 (View Profile) and Use Case 4 (Edit Profile), styled to
@@ -62,12 +68,6 @@ public class ProfileView extends JPanel {
     private static final int AVATAR_SIZE = 64;
 
     // Colours matching LoginView and ViewListingDetailsView.
-    private static final Color PAPER = new Color(0xF8F7F3);
-    private static final Color NAVY = new Color(0x10264A);
-    private static final Color BLUE = new Color(0x224B96);
-    private static final Color INK = new Color(0x152642);
-    private static final Color MUTED = new Color(0x52617A);
-    private static final Color LINE = new Color(0xE3E4E8);
     private static final Color FIELD_BACKGROUND = new Color(0xFBFDFF);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
     private static final Color AVATAR_FILL = new Color(0xE7EDF9);
@@ -205,7 +205,7 @@ public class ProfileView extends JPanel {
         buttons.setOpaque(false);
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
-        final JPanel card = rounded(Color.WHITE, null);
+        final JPanel card = MarketplaceStyle.panel(null, Color.WHITE, LINE, 0);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING));
         myProfile.setPreferredSize(new Dimension(116, 32));
@@ -665,25 +665,6 @@ public class ProfileView extends JPanel {
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.setBorder(BorderFactory.createLineBorder(LINE, 1));
         button.setPreferredSize(new Dimension(140, 38));
-    }
-
-    private static JPanel rounded(Color background, LayoutManager layout) {
-        final JPanel panel = new JPanel(layout) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                final Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(background);
-                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.setColor(LINE);
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.dispose();
-            }
-        };
-        panel.setOpaque(false);
-        return panel;
     }
 
     private static JPanel row(int gap, JComponent... parts) {

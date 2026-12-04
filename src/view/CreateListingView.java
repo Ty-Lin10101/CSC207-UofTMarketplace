@@ -8,6 +8,8 @@ import use_case.create_listing.CreateListingInputData;
 import use_case.listing_drafts.ListingDraft;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -17,7 +19,6 @@ import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -25,11 +26,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Collections;
@@ -41,6 +41,9 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
 public final class CreateListingView extends JPanel {
     private static final long serialVersionUID = 1L;
@@ -57,41 +60,45 @@ public final class CreateListingView extends JPanel {
             "", "New", "Like new", "Good", "Fair", "Poor"});
     private final DefaultListModel<File> selectedPhotos = new DefaultListModel<>();
     private final JList<File> photos = new JList<>(selectedPhotos);
-    private final JLabel photoCount = new JLabel();
-    private final JLabel error = new JLabel(" ");
-    private final JButton addPhotos = new JButton("Add Photos");
-    private final JButton removePhoto = new JButton("Remove Selected");
-    private final JButton publish = new JButton("Publish");
-    private final JButton cancel = new JButton("Cancel");
-    private final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-    private final JButton saveDraft = new JButton("Save Draft");
+    private final JLabel photoCount = MarketplaceStyle.label("", 12, Font.PLAIN, MarketplaceStyle.MUTED);
+    private final JLabel error = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.ERROR);
+    private final JButton addPhotos = MarketplaceStyle.button("Add Photos", SECONDARY);
+    private final JButton removePhoto = MarketplaceStyle.button("Remove Selected", SECONDARY);
+    private final JButton publish = MarketplaceStyle.button("Publish", PRIMARY);
+    private final JButton cancel = MarketplaceStyle.button("Cancel", SECONDARY);
+    private final JPanel actions = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+    private final JButton saveDraft = MarketplaceStyle.button("Save Draft", SECONDARY);
     private boolean submitting;
 
     public CreateListingView(CreateListingController controller, CreateListingViewModel viewModel,
                              Runnable showHome, Consumer<CreateListingOutputData> showListing) {
         super(new BorderLayout(0, 12));
         this.controller = controller;
-        setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        setBackground(MarketplaceStyle.PAPER);
+        setBorder(BorderFactory.createEmptyBorder(15, 24, 18, 24));
 
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
-        JPanel form = new JPanel(new GridBagLayout());
-        addField(form, 0, "Title", title, title);
-        addField(form, 1, "Description", new JScrollPane(description), description);
-        addField(form, 2, "Price (CAD)", price, price);
-        addField(form, 3, "Category", category, category);
-        addField(form, 4, "Condition", condition, condition);
-        addField(form, 5, "Photos", buildPhotoPicker(), photos);
+        for (JComponent field : List.of(title, description, price, category, condition)) {
+            MarketplaceStyle.field(field);
+        }
+        JPanel form = MarketplaceStyle.panel(null, MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 19);
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        addRow(form, MarketplaceStyle.label("Create a Listing", 32, Font.BOLD, MarketplaceStyle.NAVY));
+        addRow(form, MarketplaceStyle.labeledField("Title", title, title));
+        addRow(form, MarketplaceStyle.labeledField("Description", MarketplaceStyle.scroll(description), description));
+        JPanel summary = MarketplaceStyle.clear(new GridLayout(1, 3, 10, 0));
+        summary.add(MarketplaceStyle.labeledField("Price (CAD)", price, price));
+        summary.add(MarketplaceStyle.labeledField("Category", category, category));
+        summary.add(MarketplaceStyle.labeledField("Condition", condition, condition));
+        addRow(form, summary);
+        addRow(form, MarketplaceStyle.labeledField("Photos", buildPhotoPicker(), photos));
 
-        JPanel footer = new JPanel(new BorderLayout(0, 8));
-        error.setForeground(new Color(166, 20, 30));
-        footer.add(error, BorderLayout.CENTER);
         actions.add(cancel);
         actions.add(publish);
-        footer.add(actions, BorderLayout.SOUTH);
-        add(new JLabel("Create a Listing"), BorderLayout.NORTH);
-        add(new JScrollPane(form), BorderLayout.CENTER);
-        add(footer, BorderLayout.SOUTH);
+        addRow(form, error);
+        addRow(form, actions);
+        add(MarketplaceStyle.centered(form, 690), BorderLayout.CENTER);
 
         cancel.addActionListener(event -> {
             reset();
@@ -147,12 +154,13 @@ public final class CreateListingView extends JPanel {
             }
         });
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel controls = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
         controls.add(addPhotos);
         controls.add(removePhoto);
         controls.add(photoCount);
-        JPanel picker = new JPanel(new BorderLayout(0, 6));
-        picker.add(new JScrollPane(photos), BorderLayout.CENTER);
+        JPanel picker = MarketplaceStyle.clear(new BorderLayout(0, 6));
+        photos.setBorder(MarketplaceStyle.inputBorder());
+        picker.add(MarketplaceStyle.scroll(photos), BorderLayout.CENTER);
         picker.add(controls, BorderLayout.SOUTH);
         updatePhotoControls();
         return picker;
@@ -225,6 +233,7 @@ public final class CreateListingView extends JPanel {
 
     private void setSubmitting(boolean submitting) {
         this.submitting = submitting;
+        putClientProperty(MarketplaceShell.NAVIGATION_LOCKED, submitting);
         for (JComponent control : List.of(title, description, price, category, condition,
                 photos, addPhotos, saveDraft, publish, cancel)) {
             control.setEnabled(!submitting);
@@ -248,21 +257,9 @@ public final class CreateListingView extends JPanel {
         updatePhotoControls();
     }
 
-    private static void addField(JPanel form, int row, String name, JComponent wrapper, JComponent input) {
-        JLabel label = new JLabel(name);
-        label.setLabelFor(input);
-        GridBagConstraints labelPosition = new GridBagConstraints();
-        labelPosition.gridy = row;
-        labelPosition.anchor = GridBagConstraints.FIRST_LINE_START;
-        labelPosition.insets = new Insets(5, 4, 5, 12);
-        form.add(label, labelPosition);
-
-        GridBagConstraints fieldPosition = new GridBagConstraints();
-        fieldPosition.gridx = 1;
-        fieldPosition.gridy = row;
-        fieldPosition.weightx = 1;
-        fieldPosition.fill = GridBagConstraints.HORIZONTAL;
-        fieldPosition.insets = new Insets(5, 4, 5, 4);
-        form.add(wrapper, fieldPosition);
+    private static void addRow(JPanel form, JComponent row) {
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        form.add(row);
+        form.add(Box.createVerticalStrut(10));
     }
 }

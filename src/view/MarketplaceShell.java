@@ -9,6 +9,9 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.beans.PropertyChangeListener;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -22,7 +25,12 @@ public final class MarketplaceShell extends JPanel {
         BROWSE, SAVED, MESSAGES, SELL, DRAFTS, PROFILE, SIGN_IN, SIGN_UP, SIGN_OUT, DETAIL
     }
 
+    static final String NAVIGATION_LOCKED = "marketplace.navigationLocked";
+
     private final Consumer<Destination> navigate;
+    private final List<JButton> navigationButtons = new ArrayList<>();
+    private final PropertyChangeListener lockListener = event -> refreshNavigationLock();
+    private JComponent currentPage;
     private final JPanel header = new JPanel(new BorderLayout(16, 0));
     private final JPanel body = new JPanel(new BorderLayout());
 
@@ -43,6 +51,7 @@ public final class MarketplaceShell extends JPanel {
 
     public void showPage(Destination active, JComponent page, String username) {
         header.removeAll();
+        navigationButtons.clear();
 
         JButton brand = navigationButton("UofT Marketplace", NAVIGATION, Destination.BROWSE);
         brand.setFont(MarketplaceStyle.font(19, Font.BOLD));
@@ -67,10 +76,21 @@ public final class MarketplaceShell extends JPanel {
         }
         header.add(account, BorderLayout.EAST);
 
+        if (currentPage != null) {
+            currentPage.removePropertyChangeListener(NAVIGATION_LOCKED, lockListener);
+        }
+        currentPage = page;
+        page.addPropertyChangeListener(NAVIGATION_LOCKED, lockListener);
         body.removeAll();
         body.add(page, BorderLayout.CENTER);
+        refreshNavigationLock();
         revalidate();
         repaint();
+    }
+
+    private void refreshNavigationLock() {
+        boolean enabled = !Boolean.TRUE.equals(currentPage.getClientProperty(NAVIGATION_LOCKED));
+        navigationButtons.forEach(button -> button.setEnabled(enabled));
     }
 
     private void addTab(JPanel navigation, String text, Destination destination, Destination active) {
@@ -82,6 +102,7 @@ public final class MarketplaceShell extends JPanel {
     private JButton navigationButton(String text, MarketplaceStyle.ButtonKind kind, Destination destination) {
         JButton button = MarketplaceStyle.button(text, kind);
         button.addActionListener(event -> navigate.accept(destination));
+        navigationButtons.add(button);
         return button;
     }
 

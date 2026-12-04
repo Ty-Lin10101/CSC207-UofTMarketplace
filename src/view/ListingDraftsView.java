@@ -106,6 +106,7 @@ public final class ListingDraftsView extends JPanel {
     }
 
     private void enableActions(boolean enabled) {
+        putClientProperty(MarketplaceShell.NAVIGATION_LOCKED, !enabled);
         back.setEnabled(enabled);
         for (JButton button : draftButtons) {
             button.setEnabled(enabled);

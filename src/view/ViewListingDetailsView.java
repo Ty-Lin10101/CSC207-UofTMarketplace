@@ -40,6 +40,13 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.List;
 
+import static view.MarketplaceStyle.PAPER;
+import static view.MarketplaceStyle.NAVY;
+import static view.MarketplaceStyle.BLUE;
+import static view.MarketplaceStyle.INK;
+import static view.MarketplaceStyle.MUTED;
+import static view.MarketplaceStyle.LINE;
+
 /** Listing page styled after the detail screen in uoft-marketplace-prototype.html. */
 public final class ViewListingDetailsView extends JPanel implements PropertyChangeListener {
     private static final long serialVersionUID = 1L;
@@ -48,15 +55,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static final double PHOTO_ASPECT = 4.0 / 3.0;
     private static final int THUMB_WIDTH = 72;
     private static final int THUMB_HEIGHT = 55;
-    private static final int RADIUS = 14;
 
     // Colours from the prototype's :root variables.
-    private static final Color PAPER = new Color(0xF8F7F3);
-    private static final Color NAVY = new Color(0x10264A);
-    private static final Color BLUE = new Color(0x224B96);
-    private static final Color INK = new Color(0x152642);
-    private static final Color MUTED = new Color(0x52617A);
-    private static final Color LINE = new Color(0xE3E4E8);
     private static final Color PHOTO_BACKGROUND = new Color(0xE9EDF4);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
 
@@ -73,7 +73,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private final JLabel sellerRating = new JLabel();
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private final JPanel thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-    private final JPanel photoFrame = rounded(PHOTO_BACKGROUND, new BorderLayout());
+    private final JPanel photoFrame = MarketplaceStyle.panel(new BorderLayout(), PHOTO_BACKGROUND, LINE, 0);
     private ImageIcon currentPhoto;
     private final ViewListingDetailsViewModel viewModel;
     private final ViewListingDetailsController controller;
@@ -250,7 +250,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
                 BorderFactory.createMatteBorder(1, 0, 0, 0, LINE),
                 BorderFactory.createEmptyBorder(15, 0, 0, 0)));
 
-        JPanel card = rounded(Color.WHITE, null);
+        JPanel card = MarketplaceStyle.panel(null, Color.WHITE, LINE, 0);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         addAll(card, statusLine, 11, title, 7, price, 16, facts, 16, subhead("Description"), 7,
@@ -384,26 +384,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         column.setOpaque(false);
         column.add(content, BorderLayout.NORTH);
         return column;
-    }
-
-    /** A panel with a rounded background and a thin outline, like the prototype's .panel. */
-    private static JPanel rounded(Color background, LayoutManager layout) {
-        JPanel panel = new JPanel(layout) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(background);
-                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.setColor(LINE);
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.dispose();
-            }
-        };
-        panel.setOpaque(false);
-        return panel;
     }
 
     private static void wrapping(JTextArea text) {
