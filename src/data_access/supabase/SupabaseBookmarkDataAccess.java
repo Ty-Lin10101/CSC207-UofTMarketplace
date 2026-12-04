@@ -55,7 +55,10 @@ public final class SupabaseBookmarkDataAccess implements BookmarkRepository {
     @Override
     public List<BookmarkedListingData> getBookmarks() throws IOException {
         String token = requireAccessToken();
-        Map<String, String> query = new HashMap<>(Map.of("select", "listing_id,listings!inner(id,name,price)",
+        Map<String, String> query = new HashMap<>(Map.of(
+                "select", "listing_id,listings!inner(id,name,price," + SupabaseListingThumbnail.EMBED + ")",
+                "listings.listing_images.order", SupabaseListingThumbnail.ORDER,
+                "listings.listing_images.limit", "1",
                 "user_id", "eq." + session.getProfileId(), "order", "created_at.asc,listing_id.asc",
                 "limit", String.valueOf(PAGE_SIZE)));
         List<BookmarkedListingData> result = new ArrayList<>();
@@ -84,7 +87,7 @@ public final class SupabaseBookmarkDataAccess implements BookmarkRepository {
         }
         try {
             return new BookmarkedListingData(((BigDecimal) id).intValueExact(), (String) name,
-                    ((BigDecimal) price).doubleValue());
+                    ((BigDecimal) price).doubleValue(), SupabaseListingThumbnail.storagePath(listing));
         } catch (ArithmeticException e) {
             throw new IOException("Invalid listing ID.", e);
         }

@@ -48,7 +48,8 @@ public abstract class UserBookmarkRepository implements BookmarkListingDataAcces
             if (listing == null) {
                 deleted.add(saved);
             } else {
-                rows.add(new BookmarkedListingData(listing.getId(), listing.getName(), listing.getPrice()));
+                rows.add(new BookmarkedListingData(listing.getId(), listing.getName(), listing.getPrice(),
+                        listing.getMainImage()));
             }
         }
         if (!deleted.isEmpty()) {

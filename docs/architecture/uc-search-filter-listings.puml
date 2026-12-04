@@ -27,11 +27,11 @@ package "Presentation" as Presentation #202A39 {
     - campus : JComboBox
     - minimumPrice : JTextField
     - maximumPrice : JTextField
-    - sortOrder : int
+    - sort : JComboBox
     - controller : searchListingsController
     + connect(controller, viewModel)
     - search()
-    - showResults(listings : List<SearchResult>)
+    - renderCards()
     - showListing(listing : SearchResult)
   }
 }
@@ -67,9 +67,11 @@ package "Interface Adapters" as Adapters #1C2D27 {
     - condition : String
     - campus : String
     - timePosted : LocalDateTime
+    - mainImage : String
     + getId() : int
     + getName() : String
     + getPrice() : double
+    + getMainImage() : String
   }
 }
 
@@ -147,7 +149,7 @@ package "Composition Root" as Composition #202A39 {
   class "app.Main.Marketplace" as Marketplace {
     - store : InMemoryMarketplaceDataAccessObject
     - databaseListings : searchListingsDataAccessObject
-    - showListings(localDemo : boolean)
+    - showHome()
   }
 }
 

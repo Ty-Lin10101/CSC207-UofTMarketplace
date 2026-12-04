@@ -41,9 +41,10 @@ public class searchListingsViewModel {
         private final String condition;
         private final String campus;
         private final LocalDateTime timePosted;
+        private final String mainImage;
 
         SearchResult(int id, String name, String description, double price, List<String> categories,
-                     String condition, String campus, LocalDateTime timePosted) {
+                     String condition, String campus, LocalDateTime timePosted, String mainImage) {
             this.id = id;
             this.name = name;
             this.description = description;
@@ -54,6 +55,7 @@ public class searchListingsViewModel {
             this.condition = condition;
             this.campus = campus;
             this.timePosted = timePosted;
+            this.mainImage = mainImage;
         }
 
         public int getId() {
@@ -86,6 +88,10 @@ public class searchListingsViewModel {
 
         public LocalDateTime getTimePosted() {
             return timePosted;
+        }
+
+        public String getMainImage() {
+            return mainImage;
         }
     }
 }

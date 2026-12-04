@@ -1,6 +1,5 @@
 package app;
 
-import Entities.Listing;
 import Entities.User;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalListingDraftStore;
@@ -77,6 +76,10 @@ import view.CreateListingView;
 import view.ChatView;
 import view.ListingDraftsView;
 import view.LoginView;
+import view.MarketplaceShell;
+import view.MarketplaceShell.Destination;
+import view.MarketplaceStyle;
+import view.MarketplaceStyle.ButtonKind;
 import view.ProfileView;
 import view.ViewListingDetailsView;
 import view.SignupView;
@@ -85,6 +88,7 @@ import view.SearchListingsView;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -93,7 +97,6 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.UUID;
 import data_access.ViewListingDetails.SupabaseViewListingDetailsDataAccessObject;
 
@@ -103,6 +106,7 @@ public final class Main {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            MarketplaceStyle.installTypography();
             JFrame frame = new JFrame("UofT Marketplace");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             try {
@@ -113,7 +117,7 @@ public final class Main {
                         "Supabase configuration error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            frame.setMinimumSize(new Dimension(780, 650));
+            frame.setMinimumSize(new Dimension(820, 650));
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
@@ -121,6 +125,7 @@ public final class Main {
     }
 
     static final class Marketplace extends JPanel {
+        private final MarketplaceShell shell = new MarketplaceShell(this::navigate);
         private final InMemoryMarketplaceDataAccessObject store;
         private final SupabaseRestClient supabase;
         private final searchListingsDataAccessObject databaseListings;
@@ -140,7 +145,8 @@ public final class Main {
         }
 
         Marketplace(Path draftDirectory) {
-            super(new BorderLayout(6, 8));
+            super(new BorderLayout());
+            add(shell, BorderLayout.CENTER);
             supabase = SupabaseRestClient.fromEnvironment();
             databaseListings = new searchListingsDataAccessObject(new SupabaseTable(supabase, "listings"));
             supabaseSession = supabase.createUserSession();
@@ -150,92 +156,93 @@ public final class Main {
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
             listingDetailsDao = new SupabaseViewListingDetailsDataAccessObject(
                     supabase, supabaseSession);
-            User seller = new User("Demo", "Seller", "demo", "demo@utoronto.ca",
-                    "CampusDemo1!", "", "", "St. George");
-            store = new InMemoryMarketplaceDataAccessObject(seller);
+            store = new InMemoryMarketplaceDataAccessObject(null);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
                     store, new ListingDraftPresenter(draftModel)));
-
-
-            Listing textbook = new Listing();
-            textbook.setName("CSC207 textbook");
-            textbook.setDescription("Used course textbook with clean pages.");
-            textbook.setPrice(30);
-            textbook.setCondition("Good");
-            textbook.setCategories(List.of("Books"));
-            textbook.setCampus(seller.getCampus());
-            textbook.setSeller(seller);
-            try {
-                store.saveListing(textbook);
-            } catch (IOException exception) {
-                throw new IllegalStateException("Could not load the demo listing.", exception);
-            }
-            store.setCurrentUsername(null);
             showHome();
         }
 
-        private static JButton button(String name, Runnable action) {
-            JButton button = new JButton(name);
+        private static JButton button(String name, ButtonKind kind, Runnable action) {
+            JButton button = MarketplaceStyle.button(name, kind);
             button.addActionListener(event -> action.run());
             return button;
         }
 
-        private void display(JPanel header, javax.swing.JComponent content) {
-            removeAll();
-            if (header != null) {
-                add(header, BorderLayout.NORTH);
-            }
-            add(content, BorderLayout.CENTER);
-            revalidate();
-            repaint();
+        private void display(Destination destination, JComponent content) {
+            shell.showPage(destination, content, store.getCurrentUsername());
         }
 
-        private JPanel backBar() {
-            JPanel bar = new JPanel();
-            bar.add(button("Back to marketplace", this::showHome));
-            return bar;
+        private void goBack() {
+            if (!shell.goBack()) {
+                showHome();
+            }
+        }
+
+        private void navigate(Destination destination) {
+            switch (destination) {
+                case BROWSE:
+                    showHome();
+                    break;
+                case SAVED:
+                    withAccount(this::bookmarks);
+                    break;
+                case MESSAGES:
+                    chat(0);
+                    break;
+                case SELL:
+                    withAccount(() -> createListing(null));
+                    break;
+                case DRAFTS:
+                    withAccount(this::showDrafts);
+                    break;
+                case PROFILE:
+                    withAccount(() -> profile(store.getCurrentUsername()));
+                    break;
+                case SIGN_IN:
+                    login(this::showHome);
+                    break;
+                case SIGN_UP:
+                    signup();
+                    break;
+                case SIGN_OUT:
+                    logout();
+                    break;
+                default:
+                    throw new IllegalArgumentException("Unsupported navigation destination: " + destination);
+            }
+        }
+
+        private void withAccount(Runnable action) {
+            if (store.getCurrentUsername() == null) {
+                login(action);
+            } else {
+                action.run();
+            }
         }
 
         private void showHome() {
-            showListings(false);
-        }
-
-        private void showListings(boolean localDemo) {
-            JPanel bar = new JPanel();
-            bar.add(button(localDemo ? "Marketplace listings" : "Local demo listings", () -> showListings(!localDemo)));
-            if (store.getCurrentUsername() == null) {
-                bar.add(button("Sign up", this::signup));
-                bar.add(button("Log in", () -> login(this::showHome)));
-            } else {
-                bar.add(new JLabel("Signed in as " + store.getCurrentUsername()));
-                bar.add(button("Create Listing", () -> createListing(null)));
-                bar.add(button("My Drafts", this::showDrafts));
-                bar.add(button("My bookmarks", this::bookmarks));
-                bar.add(button("Messages", () -> chat(0)));
-                bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
-                bar.add(button("Log out", this::logout));
-            }
-
-            SearchListingsView searchView = new SearchListingsView(id -> details(id, localDemo));
+            User user = supabaseSession.getCurrentUser();
+            String campus = user == null ? null : user.getCampus();
+            SearchListingsView searchView = new SearchListingsView(this::details, campus);
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(
-                    new searchListingsInteractor(localDemo ? store : databaseListings, searchPresenter));
+                    new searchListingsInteractor(databaseListings, searchPresenter));
             searchView.connect(searchController, searchViewModel);
-            display(bar, searchView);
+            display(Destination.BROWSE, searchView);
         }
 
         private void login(Runnable afterLogin) {
             LoginViewModel model = new LoginViewModel();
             LoginController controller = new LoginController(
                     new LoginInteractor(loginDataAccess, new LoginPresenter(model)));
-            LoginView view = new LoginView(model, controller);
+            LoginView view = new LoginView(model, controller, this::signup);
             model.addPropertyChangeListener(event -> {
                 if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
                     afterLogin.run();
                 }
             });
-            display(backBar(), view);
+            display(Destination.SIGN_IN, view);
         }
 
         private void signup() {
@@ -248,7 +255,7 @@ public final class Main {
                     showHome();
                 }
             });
-            display(backBar(), view);
+            display(Destination.SIGN_UP, view);
         }
 
         private boolean syncAuthenticatedUserToStore() {
@@ -271,6 +278,7 @@ public final class Main {
             model.addPropertyChangeListener(event -> {
                 String error = model.getState().getErrorMessage();
                 if (error == null) {
+
                     bookmarkData = null;
                     marketplaceSession = null;
                     store.setCurrentUsername(null);
@@ -286,8 +294,12 @@ public final class Main {
 
         private void showDrafts() {
             drafts.list();
-            display(null, new ListingDraftsView(draftModel, this::createListing,
-                    id -> drafts.publish(id, listingWrites, listingPhotos), this::showHome));
+            ListingDraftsView view = new ListingDraftsView(draftModel, this::createListing,
+                    id -> drafts.publish(id, listingWrites, listingPhotos), this::goBack);
+            shell.showPage(Destination.DRAFTS, view, store.getCurrentUsername(), () -> {
+                drafts.list();
+                view.refresh();
+            });
         }
 
         private void createListing(ListingDraft draft) {
@@ -295,44 +307,45 @@ public final class Main {
             CreateListingController controller = new CreateListingController(new CreateListingInteractor(
                     listingWrites, listingPhotos, new CreateListingPresenter(model)));
             CreateListingView view = new CreateListingView(controller, model,
-                    draft == null ? this::showHome : this::showDrafts,
+                    this::goBack,
                     result -> {
                         if (draft != null) {
                             drafts.published(store.getCurrentUsername(), draft.getId());
                         }
-                        details(result.getListingId(), false);
+                        details(result.getListingId());
                     });
             view.enableDraftSaving(draft, form -> {
                 UUID id = draft == null ? null : draft.getId();
                 if (drafts.save(id, form) != null) {
-                    showDrafts();
+                    if (draft == null) {
+                        showDrafts();
+                    } else {
+                        goBack();
+                    }
                 } else {
                     view.showDraftError(draftModel.getMessage());
                 }
             });
-            display(null, view);
+            display(Destination.SELL, view);
         }
 
-        private void details(int id, boolean localDemo) {
+        private void details(int id) {
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
-            use_case.ViewListingDetails.ViewListingDetailsDataAccessInterface detailsData =
-                    localDemo ? store::getListing : listingDetailsDao;
             ViewListingDetailsController controller = new ViewListingDetailsController(
-                    new ViewListingDetailsInteractor(new ViewListingDetailsPresenter(model), detailsData));
-            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::showHome);
+                    new ViewListingDetailsInteractor(new ViewListingDetailsPresenter(model), listingDetailsDao));
+            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::goBack,
+                    () -> profile(model.getSellerUsername()));
             item.load(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
+                error.add(button("Back", ButtonKind.NAVIGATION, this::goBack));
                 error.add(new JLabel(model.getErrorMessage()));
-                display(backBar(), error);
+                display(Destination.DETAIL, error);
                 return;
             }
 
             JPanel actions = new JPanel();
-            actions.add(button("Seller profile", () -> profile(model.getSellerUsername())));
-            if (localDemo) {
-                actions.add(new JLabel("Bookmarks are available on marketplace listings."));
-            } else if (bookmarkData != null) {
+            if (bookmarkData != null) {
                 BookmarkListingViewModel bookmark = new BookmarkListingViewModel();
                 try {
                     bookmark.setBookmarked(bookmarkData.isBookmarked(id));
@@ -342,20 +355,22 @@ public final class Main {
                 } catch (IOException exception) {
                     actions.add(new JLabel("Could not load bookmark status."));
                 }
-                actions.add(button("My bookmarks", this::bookmarks));
+                actions.add(button("My bookmarks", ButtonKind.SECONDARY, this::bookmarks));
             } else {
-                actions.add(button("Log in to bookmark", () -> login(() -> details(id, false))));
+                actions.add(button("Log in to bookmark", ButtonKind.SECONDARY,
+                        () -> login(() -> details(id))));
             }
             boolean ownListing = marketplaceSession != null && model.getSellerUsername() != null
                     && model.getSellerUsername().equals(store.getCurrentUsername());
-            if (!localDemo && !ownListing) {
+            if (!ownListing) {
                 if (marketplaceSession == null) {
-                    actions.add(button("Log in to message seller", () -> login(() -> chat(id))));
+                    actions.add(button("Log in to message seller", ButtonKind.PRIMARY,
+                            () -> login(() -> chat(id))));
                 } else {
-                    actions.add(button("Message seller", () -> chat(id)));
+                    actions.add(button("Message seller", ButtonKind.PRIMARY, () -> chat(id)));
                 }
             }
-            if (!localDemo && ownListing) {
+            if (ownListing) {
                 DeleteListingViewModel deleteModel = new DeleteListingViewModel();
                 DeleteListingController deleteController = new DeleteListingController(new DeleteListingInteractor(
                         new DeleteListingDataAccessObject(new SupabaseTable(supabase, "listings"), marketplaceSession),
@@ -363,14 +378,15 @@ public final class Main {
                 actions.add(new view.deleteListingView(id, deleteController, deleteModel, this::showHome));
             }
             item.setActions(actions);
-            display(null, item);
+            display(Destination.DETAIL, item);
         }
 
         private void bookmarks() {
             ViewBookmarksViewModel model = new ViewBookmarksViewModel();
             ViewBookmarksController controller = new ViewBookmarksController(new ViewBookmarksInteractor(
                     bookmarkData, new ViewBookmarksPresenter(model)));
-            display(null, new ViewBookmarksView(controller, model, id -> details(id, false), this::showHome));
+            ViewBookmarksView view = new ViewBookmarksView(controller, model, this::details, this::goBack);
+            shell.showPage(Destination.SAVED, view, store.getCurrentUsername(), controller::execute);
             controller.execute();
         }
 
@@ -379,13 +395,14 @@ public final class Main {
                 login(() -> chat(listingId));
                 return;
             }
+
             ChatViewModel model = new ChatViewModel();
             ChatController controller = new ChatController(new ChatInteractor(
                     new SupabaseChatDataAccess(supabase, marketplaceSession), new ChatPresenter(model)));
             AddReviewController addReview = new AddReviewController(new AddReviewInteractor(
                     new SupabaseAddReviewDataAccess(supabase, marketplaceSession)));
-            ChatView view = new ChatView(controller, model, addReview);
-            display(backBar(), view);
+            ChatView view = new ChatView(controller, model, addReview, this::details);
+            display(Destination.MESSAGES, view);
             view.open(listingId);
         }
 
@@ -398,9 +415,10 @@ public final class Main {
                     new EditProfileInteractor(new EditProfileDataAccessObject(supabase, supabaseSession),
                             new EditProfilePresenter(model)));
             ProfileView view = new ProfileView(model, viewController, editController,
-                    listingId -> details(listingId, false));
+                    this::details, this::goBack);
             viewController.execute(username);
-            display(backBar(), view);
+            boolean ownProfile = username != null && username.equals(store.getCurrentUsername());
+            display(ownProfile ? Destination.PROFILE : Destination.DETAIL, view);
         }
     }
 }

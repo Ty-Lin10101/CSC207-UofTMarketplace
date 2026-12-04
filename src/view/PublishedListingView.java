@@ -41,13 +41,14 @@ public final class PublishedListingView extends JPanel {
     private List<String> photos = List.of();
     private SwingWorker<ImageIcon, Void> photoLoader;
 
-    public PublishedListingView(Runnable showHome) {
+    public PublishedListingView(Runnable goBack) {
         super(new BorderLayout(0, 12));
         setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setFont(MarketplaceStyle.font(20, Font.BOLD));
         add(title, BorderLayout.NORTH);
 
         photoPreview.setPreferredSize(new Dimension(PREVIEW_WIDTH, PREVIEW_HEIGHT));
+        MarketplaceStyle.field(photoChoice);
         photoChoice.addActionListener(event -> showPhoto());
         JPanel gallery = new JPanel(new BorderLayout(0, 8));
         gallery.add(photoPreview, BorderLayout.CENTER);
@@ -58,8 +59,8 @@ public final class PublishedListingView extends JPanel {
         content.add(gallery, BorderLayout.SOUTH);
         add(content, BorderLayout.CENTER);
 
-        JButton back = new JButton("Back to Marketplace");
-        back.addActionListener(event -> showHome.run());
+        JButton back = MarketplaceStyle.button("Back", MarketplaceStyle.ButtonKind.NAVIGATION);
+        back.addActionListener(event -> goBack.run());
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         actions.add(back);
         add(actions, BorderLayout.SOUTH);

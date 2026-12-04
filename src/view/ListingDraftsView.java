@@ -11,56 +11,51 @@ import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
+import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
+
 public final class ListingDraftsView extends JPanel {
-    private static final Color PAPER = new Color(0xF8F7F3);
-    private static final Color NAVY = new Color(0x10264A);
-    private static final Color BLUE = new Color(0x224B96);
-    private static final Color LINE = new Color(0xE3E4E8);
 
     private final ListingDraftViewModel model;
     private final Consumer<ListingDraft> editDraft;
     private final Consumer<UUID> publishDraft;
     private final JPanel rows = new JPanel();
     private final List<JButton> draftButtons = new ArrayList<>();
-    private final JButton back = new JButton("Back to marketplace");
+    private final JButton back = MarketplaceStyle.button("Back", NAVIGATION);
     private final JLabel message = new JLabel();
 
     public ListingDraftsView(ListingDraftViewModel model, Consumer<ListingDraft> editDraft,
-                             Consumer<UUID> publishDraft, Runnable showHome) {
+                             Consumer<UUID> publishDraft, Runnable goBack) {
         super(new BorderLayout(0, 16));
         this.model = model;
         this.editDraft = editDraft;
         this.publishDraft = publishDraft;
-        setBackground(PAPER);
+        setBackground(MarketplaceStyle.PAPER);
         setBorder(BorderFactory.createEmptyBorder(20, 32, 24, 32));
 
         JPanel header = new JPanel(new BorderLayout(0, 16));
         header.setOpaque(false);
         JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         navigation.setOpaque(false);
-        back.addActionListener(event -> showHome.run());
+        back.addActionListener(event -> goBack.run());
         navigation.add(back);
         header.add(navigation, BorderLayout.NORTH);
-        JLabel heading = new JLabel("My drafts");
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 30f));
-        heading.setForeground(NAVY);
+        JLabel heading = MarketplaceStyle.label("My drafts", 34, Font.BOLD, MarketplaceStyle.NAVY);
         header.add(heading, BorderLayout.CENTER);
         add(header, BorderLayout.NORTH);
 
-        rows.setBackground(PAPER);
+        rows.setBackground(MarketplaceStyle.PAPER);
         rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
-        JScrollPane scroll = new JScrollPane(rows, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        JScrollPane scroll = MarketplaceStyle.scroll(rows);
         add(scroll, BorderLayout.CENTER);
         message.setAlignmentX(Component.LEFT_ALIGNMENT);
-        message.setForeground(NAVY);
+        message.setForeground(MarketplaceStyle.NAVY);
         message.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
         refresh();
     }
 
-    private void refresh() {
+    public void refresh() {
         rows.removeAll();
         draftButtons.clear();
         for (ListingDraft draft : model.getDrafts()) {
@@ -75,10 +70,8 @@ public final class ListingDraftsView extends JPanel {
     }
 
     private JPanel draftCard(ListingDraft draft) {
-        JPanel card = new JPanel(new BorderLayout(16, 0));
-        card.setBackground(Color.WHITE);
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),
-                BorderFactory.createEmptyBorder(12, 20, 12, 16)));
+        JPanel card = MarketplaceStyle.panel(new BorderLayout(16, 0),
+                MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 13);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 88));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -87,21 +80,21 @@ public final class ListingDraftsView extends JPanel {
         JLabel name = new JLabel();
         name.putClientProperty("html.disable", true);
         name.setText(draft.toString());
-        name.setForeground(NAVY);
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 19f));
+        name.setForeground(MarketplaceStyle.NAVY);
+        name.setFont(MarketplaceStyle.font(19, Font.BOLD));
         info.add(name);
         String price = draft.getForm().getPrice();
         if (price != null && !price.isBlank()) {
             JLabel amount = new JLabel("$" + price);
-            amount.setForeground(BLUE);
+            amount.setForeground(MarketplaceStyle.BLUE);
             info.add(amount);
         }
         card.add(info, BorderLayout.CENTER);
         JPanel actions = new JPanel(new GridBagLayout());
         actions.setOpaque(false);
-        JButton edit = new JButton("Edit Draft");
+        JButton edit = MarketplaceStyle.button("Edit Draft", SECONDARY);
         edit.addActionListener(event -> editDraft.accept(draft));
-        JButton publish = new JButton("Publish Draft");
+        JButton publish = MarketplaceStyle.button("Publish Draft", PRIMARY);
         publish.addActionListener(event -> publish(draft.getId()));
         actions.add(edit);
         actions.add(Box.createHorizontalStrut(6));
@@ -113,6 +106,7 @@ public final class ListingDraftsView extends JPanel {
     }
 
     private void enableActions(boolean enabled) {
+        putClientProperty(MarketplaceShell.NAVIGATION_LOCKED, !enabled);
         back.setEnabled(enabled);
         for (JButton button : draftButtons) {
             button.setEnabled(enabled);

@@ -34,6 +34,7 @@ public final class searchListingsPresenter implements searchListingOutputBoundar
                 listing.getCategories(),
                 listing.getCondition(),
                 listing.getCampus(),
-                listing.getTimePosted());
+                listing.getTimePosted(),
+                listing.getMainImage());
     }
 }

@@ -21,6 +21,7 @@ final class SearchListingsPresenterTest {
         listing.setCategories(List.of("Books"));
         listing.setCondition("Good");
         listing.setCampus("St. George");
+        listing.setMainImage("https://example.invalid/textbook.jpg");
         listing.setTimePosted(LocalDateTime.of(2026, 1, 2, 3, 4));
         searchListingsViewModel viewModel = new searchListingsViewModel();
         AtomicReference<searchListingsViewModel.SearchResults> presented = new AtomicReference<>();
@@ -38,6 +39,7 @@ final class SearchListingsPresenterTest {
         assertEquals(List.of("Books"), result.getCategories());
         assertEquals("Good", result.getCondition());
         assertEquals("St. George", result.getCampus());
+        assertEquals("https://example.invalid/textbook.jpg", result.getMainImage());
         assertEquals(LocalDateTime.of(2026, 1, 2, 3, 4), result.getTimePosted());
     }
 }

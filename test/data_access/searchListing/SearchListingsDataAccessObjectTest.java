@@ -16,10 +16,11 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 final class SearchListingsDataAccessObjectTest {
     @Test
@@ -28,8 +29,10 @@ final class SearchListingsDataAccessObjectTest {
         AtomicInteger requests = new AtomicInteger();
         server.createContext("/rest/v1/listings", exchange -> {
             requests.incrementAndGet();
-            assertEquals("select=*",
-                    URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8));
+            String query = URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8);
+            assertEquals(Set.of("select=*,listing_images(storage_path,is_main)",
+                    "listing_images.order=is_main.desc.nullslast,id.asc", "listing_images.limit=1"),
+                    Set.of(query.split("&")));
             respond(exchange, 200, "["
                     + "{\"id\":10,\"name\":\"Physics Textbook\","
                     + "\"description\":\"Lightly used edition\",\"price\":25.5,"
@@ -71,6 +74,31 @@ final class SearchListingsDataAccessObjectTest {
             assertEquals(3, requests.get());
         }
         finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void readsTheEmbeddedCardPhotoAndKeepsListingsWithoutPhotos() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/rest/v1/listings", exchange -> respond(exchange, 200, "["
+                + "{\"id\":1,\"name\":\"Main photo\",\"price\":15,\"main_image\":\"legacy.jpg\","
+                + "\"listing_images\":[{\"storage_path\":\"https://example.test/cover.jpg\",\"is_main\":true}]},"
+                + "{\"id\":2,\"name\":\"Gallery fallback\",\"price\":20,"
+                + "\"listing_images\":[{\"storage_path\":\"https://example.test/first.png\",\"is_main\":false}]},"
+                + "{\"id\":3,\"name\":\"No photo\",\"price\":25,\"listing_images\":[]}]"
+        ));
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort();
+            searchListingsDataAccessObject dao = new searchListingsDataAccessObject(
+                    new SupabaseTable(new SupabaseRestClient(url, "mock-key"), "listings"));
+            List<Listing> matches = dao.findListingsByKeyword("");
+            assertEquals(3, matches.size());
+            assertEquals("https://example.test/cover.jpg", matches.get(0).getMainImage());
+            assertEquals("https://example.test/first.png", matches.get(1).getMainImage());
+            assertNull(matches.get(2).getMainImage());
+        } finally {
             server.stop(0);
         }
     }

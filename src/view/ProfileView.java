@@ -16,12 +16,10 @@ import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -33,8 +31,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.LayoutManager;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.event.MouseAdapter;
@@ -46,6 +42,15 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
+import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
+import static view.MarketplaceStyle.BLUE;
+import static view.MarketplaceStyle.INK;
+import static view.MarketplaceStyle.LINE;
+import static view.MarketplaceStyle.MUTED;
+import static view.MarketplaceStyle.PAPER;
+
 /**
  * The profile screen for Use Case 3 (View Profile) and Use Case 4 (Edit Profile), styled to
  * match the login and listing details screens. It keeps the user's draft while editing, but
@@ -56,27 +61,17 @@ import java.util.function.IntConsumer;
 public class ProfileView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final long MAX_PICTURE_BYTES = 5L * 1024 * 1024;
-    private static final int RADIUS = 14;
     private static final int CARD_WIDTH = 560;
     private static final int CARD_PADDING = 22;
     private static final int AVATAR_SIZE = 64;
 
     // Colours matching LoginView and ViewListingDetailsView.
-    private static final Color PAPER = new Color(0xF8F7F3);
-    private static final Color NAVY = new Color(0x10264A);
-    private static final Color BLUE = new Color(0x224B96);
-    private static final Color INK = new Color(0x152642);
-    private static final Color MUTED = new Color(0x52617A);
-    private static final Color LINE = new Color(0xE3E4E8);
-    private static final Color FIELD_BACKGROUND = new Color(0xFBFDFF);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
     private static final Color AVATAR_FILL = new Color(0xE7EDF9);
     private static final Color LISTING_FILL = new Color(0xF4F6FA);
     private static final Color LISTING_HOVER = new Color(0xE7EDF9);
-    private static final Color STAR = new Color(0xA26B18);
     private static final Color ERROR_RED = new Color(0xA6141E);
     private static final Color SUCCESS_GREEN = new Color(0x266440);
-    private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
 
     private final ProfileViewModel viewModel;
     private final transient IntConsumer openListing;
@@ -87,7 +82,7 @@ public class ProfileView extends JPanel {
     private final Avatar avatar = new Avatar();
     private final JLabel title = new JLabel(" ");
     private final JLabel handle = new JLabel(" ");
-    private final JLabel rating = new JLabel(" ");
+    private final JLabel rating = MarketplaceStyle.ratingLabel(" ", MUTED);
     private final JLabel aboutHeading = subhead("About");
     private final JLabel pictureStatus = new JLabel(" ");
     private final JLabel message = new JLabel(" ");
@@ -96,12 +91,12 @@ public class ProfileView extends JPanel {
     private final JPanel listingRows = stack();
     private final JPanel reviewRows = stack();
     private final JPanel buttons = new JPanel(new GridLayout(1, 0, 10, 0));
-    private final JButton edit = new JButton("Edit profile");
-    private final JButton save = new JButton("Save");
-    private final JButton cancel = new JButton("Cancel");
-    private final JButton myProfile = new JButton("My profile");
-    private final JButton choosePicture = new JButton("Choose picture");
-    private final JButton clearPicture = new JButton("Remove picture");
+    private final JButton edit = MarketplaceStyle.button("Edit profile", PRIMARY);
+    private final JButton save = MarketplaceStyle.button("Save", PRIMARY);
+    private final JButton cancel = MarketplaceStyle.button("Cancel", SECONDARY);
+    private final JButton myProfile = MarketplaceStyle.button("My profile", SECONDARY);
+    private final JButton choosePicture = MarketplaceStyle.button("Choose picture", SECONDARY);
+    private final JButton clearPicture = MarketplaceStyle.button("Remove picture", SECONDARY);
     private String picturePath = "";
 
     /**
@@ -114,13 +109,18 @@ public class ProfileView extends JPanel {
      */
     public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
                        EditProfileController editController, IntConsumer openListing) {
+        this(viewModel, viewController, editController, openListing, null);
+    }
+
+    public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
+                       EditProfileController editController, IntConsumer openListing, Runnable goBack) {
         super(new BorderLayout());
         this.viewModel = viewModel;
         this.openListing = openListing;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(6, 24, 6, 24));
 
-        add(scrolling(buildCard()), BorderLayout.CENTER);
+        add(scrolling(buildCard(goBack)), BorderLayout.CENTER);
 
         myProfile.addActionListener(event -> viewController.viewOwnProfile());
         edit.addActionListener(event -> editController.startEditing(viewModel.getState().getUsername()));
@@ -151,32 +151,25 @@ public class ProfileView extends JPanel {
         edit.setEnabled(false);
     }
 
-    private JComponent buildCard() {
+    private JComponent buildCard(Runnable goBack) {
         final JLabel badge = new JLabel("UOFT MARKETPLACE · PROFILE");
         badge.setForeground(BLUE);
-        badge.setFont(badge.getFont().deriveFont(Font.BOLD, 11f));
+        badge.setFont(MarketplaceStyle.font(11, Font.BOLD));
 
         title.setForeground(INK);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 30f));
+        title.setFont(MarketplaceStyle.font(30, Font.BOLD));
         handle.setForeground(MUTED);
-        handle.setFont(handle.getFont().deriveFont(13f));
-        rating.setForeground(MUTED);
-        rating.setFont(rating.getFont().deriveFont(13f));
-        // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
-        final JLabel star = new JLabel("★");
-        star.setForeground(STAR);
+        handle.setFont(MarketplaceStyle.font(13, Font.PLAIN));
         final JPanel header = row(16, avatar, stack(title, Box.createVerticalStrut(2), handle,
-                Box.createVerticalStrut(4), row(6, star, rating)));
+                Box.createVerticalStrut(4), rating));
 
         styleInput(name);
         styleCombo(campus);
         bio.setLineWrap(true);
         bio.setWrapStyleWord(true);
-        bio.setFont(bio.getFont().deriveFont(14f));
-        styleSecondaryButton(choosePicture);
-        styleSecondaryButton(clearPicture);
+        bio.setFont(MarketplaceStyle.font(14, Font.PLAIN));
         pictureStatus.setForeground(MUTED);
-        pictureStatus.setFont(pictureStatus.getFont().deriveFont(12f));
+        pictureStatus.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         final JPanel nameAndCampus = new JPanel(new GridLayout(1, 2, 12, 0));
         nameAndCampus.setOpaque(false);
         nameAndCampus.add(labeled("Display name", name));
@@ -197,15 +190,11 @@ public class ProfileView extends JPanel {
         addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection,
                 14, subhead("Reviews"), 8, reviewRows);
 
-        message.setFont(message.getFont().deriveFont(Font.BOLD, 12f));
-        stylePrimaryButton(edit);
-        stylePrimaryButton(save);
-        styleSecondaryButton(cancel);
-        styleSecondaryButton(myProfile);
+        message.setFont(MarketplaceStyle.font(12, Font.BOLD));
         buttons.setOpaque(false);
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
-        final JPanel card = rounded(Color.WHITE, null);
+        final JPanel card = MarketplaceStyle.panel(null, Color.WHITE, LINE, 0);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING));
         myProfile.setPreferredSize(new Dimension(116, 32));
@@ -214,6 +203,11 @@ public class ProfileView extends JPanel {
         top.add(badge, BorderLayout.WEST);
         top.add(myProfile, BorderLayout.EAST);
         top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        if (goBack != null) {
+            JButton back = MarketplaceStyle.button("Back", NAVIGATION);
+            back.addActionListener(event -> goBack.run());
+            addAll(card, row(0, back), 8);
+        }
         addAll(card, top, 8, header, 14, details, 12, message, 10, buttons);
         return card;
     }
@@ -248,8 +242,7 @@ public class ProfileView extends JPanel {
         for (ReviewSummary review : state.getReviews()) {
             String score = NumberFormat.getNumberInstance(Locale.CANADA)
                     .format(review.getStars()) + " / 5";
-            final JLabel stars = new JLabel(score);
-            stars.setForeground(STAR);
+            final JLabel stars = MarketplaceStyle.ratingLabel(score, MarketplaceStyle.RATING_GOLD);
             final JPanel entry = stack(stars);
             if (!review.getDescription().isEmpty()) {
                 JTextArea comment = new JTextArea(review.getDescription(), 0, 28);
@@ -271,7 +264,7 @@ public class ProfileView extends JPanel {
         if (state.getListings().isEmpty()) {
             final JLabel none = new JLabel("No active listings.");
             none.setForeground(MUTED);
-            none.setFont(none.getFont().deriveFont(13f));
+            none.setFont(MarketplaceStyle.font(13, Font.PLAIN));
             addAll(listingRows, none);
         }
         for (ProfileState.ListingRow listing : state.getListings()) {
@@ -295,10 +288,10 @@ public class ProfileView extends JPanel {
             setToolTipText("Open this listing");
             final JLabel title = new JLabel(listing.getTitle());
             title.setForeground(INK);
-            title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
+            title.setFont(MarketplaceStyle.font(14, Font.BOLD));
             final JLabel price = new JLabel(listing.getPrice() + "   \u203A", SwingConstants.RIGHT);
             price.setForeground(BLUE);
-            price.setFont(price.getFont().deriveFont(Font.BOLD, 14f));
+            price.setFont(MarketplaceStyle.font(14, Font.BOLD));
             add(title, BorderLayout.CENTER);
             add(price, BorderLayout.EAST);
             addMouseListener(new MouseAdapter() {
@@ -331,14 +324,14 @@ public class ProfileView extends JPanel {
             else {
                 g.setColor(LISTING_FILL);
             }
-            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, MarketplaceStyle.CORNER, MarketplaceStyle.CORNER);
             if (hover) {
                 g.setColor(BLUE);
             }
             else {
                 g.setColor(LINE);
             }
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, MarketplaceStyle.CORNER, MarketplaceStyle.CORNER);
             g.dispose();
         }
     }
@@ -369,13 +362,10 @@ public class ProfileView extends JPanel {
         clearPicture.setEnabled(editing);
         myProfile.setEnabled(!editing);
         bio.setEditable(editing);
-        bio.setOpaque(editing);
+        bio.setOpaque(false);
         if (editing) {
-            bio.setBackground(FIELD_BACKGROUND);
             bio.setForeground(INK);
-            bio.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(LINE, 1),
-                    BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+            bio.setBorder(MarketplaceStyle.inputBorder());
         }
         else {
             bio.setForeground(DESCRIPTION);
@@ -522,7 +512,7 @@ public class ProfileView extends JPanel {
             }
             else if (!initials.isEmpty()) {
                 g.setColor(BLUE);
-                g.setFont(getFont().deriveFont(Font.BOLD, 22f));
+                g.setFont(MarketplaceStyle.font(22, Font.BOLD));
                 final int x = (size - g.getFontMetrics().stringWidth(initials)) / 2;
                 final int y = (size - g.getFontMetrics().getHeight()) / 2 + g.getFontMetrics().getAscent();
                 g.drawString(initials, x, y);
@@ -530,49 +520,6 @@ public class ProfileView extends JPanel {
             g.setColor(LINE);
             g.setStroke(new BasicStroke(1f));
             g.draw(circle);
-            g.dispose();
-        }
-    }
-
-    /** A slim rounded scroll bar with no arrows, so it blends in with the page when it's needed. */
-    private static final class ThinScrollBar extends BasicScrollBarUI {
-        @Override
-        protected JButton createDecreaseButton(int orientation) {
-            return hiddenButton();
-        }
-
-        @Override
-        protected JButton createIncreaseButton(int orientation) {
-            return hiddenButton();
-        }
-
-        private static JButton hiddenButton() {
-            final JButton button = new JButton();
-            button.setPreferredSize(new Dimension(0, 0));
-            button.setMinimumSize(new Dimension(0, 0));
-            button.setMaximumSize(new Dimension(0, 0));
-            return button;
-        }
-
-        @Override
-        protected void paintTrack(Graphics graphics, JComponent component, Rectangle bounds) {
-            // No track: only the thumb shows.
-        }
-
-        @Override
-        protected void paintThumb(Graphics graphics, JComponent component, Rectangle bounds) {
-            if (bounds.isEmpty() || !scrollbar.isEnabled()) {
-                return;
-            }
-            final Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            if (isDragging || isThumbRollover()) {
-                g.setColor(MUTED);
-            }
-            else {
-                g.setColor(SCROLL_THUMB);
-            }
-            g.fillRoundRect(bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4, 6, 6);
             g.dispose();
         }
     }
@@ -595,30 +542,20 @@ public class ProfileView extends JPanel {
         final JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 6));
         wrapper.setOpaque(false);
         wrapper.add(column);
-        final JScrollPane scrollPane = new JScrollPane(wrapper);
-        scrollPane.setBorder(null);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        scrollPane.getVerticalScrollBar().setOpaque(false);
-        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
-        scrollPane.getVerticalScrollBar().setUI(new ThinScrollBar());
-        return scrollPane;
+        return MarketplaceStyle.scroll(wrapper);
     }
 
     private static JLabel subhead(String text) {
         final JLabel heading = new JLabel(text);
         heading.setForeground(INK);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 17f));
+        heading.setFont(MarketplaceStyle.font(17, Font.BOLD));
         return heading;
     }
 
     private static JPanel labeled(String labelText, JComponent input) {
         final JLabel label = new JLabel(labelText);
         label.setForeground(MUTED);
-        label.setFont(label.getFont().deriveFont(Font.BOLD, 12f));
+        label.setFont(MarketplaceStyle.font(12, Font.BOLD));
         label.setLabelFor(input);
         final JPanel group = stack();
         addAll(group, label, 6, input);
@@ -626,64 +563,15 @@ public class ProfileView extends JPanel {
     }
 
     private static void styleInput(JTextField field) {
-        field.setBackground(FIELD_BACKGROUND);
-        field.setForeground(INK);
-        field.setFont(field.getFont().deriveFont(14f));
+        MarketplaceStyle.field(field);
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         field.setPreferredSize(new Dimension(200, 38));
-        field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(LINE, 1),
-                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
     }
 
     private static void styleCombo(JComboBox<String> box) {
-        box.setBackground(FIELD_BACKGROUND);
-        box.setForeground(INK);
-        box.setFont(box.getFont().deriveFont(Font.PLAIN, 14f));
+        MarketplaceStyle.field(box);
         box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         box.setPreferredSize(new Dimension(200, 38));
-        box.setBorder(BorderFactory.createLineBorder(LINE, 1));
-    }
-
-    private static void stylePrimaryButton(JButton button) {
-        button.setBackground(NAVY);
-        button.setForeground(Color.WHITE);
-        button.setFont(button.getFont().deriveFont(Font.BOLD, 13f));
-        button.setFocusPainted(false);
-        button.setBorderPainted(false);
-        button.setOpaque(true);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setPreferredSize(new Dimension(140, 38));
-    }
-
-    private static void styleSecondaryButton(JButton button) {
-        button.setBackground(Color.WHITE);
-        button.setForeground(INK);
-        button.setFont(button.getFont().deriveFont(Font.BOLD, 13f));
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.setBorder(BorderFactory.createLineBorder(LINE, 1));
-        button.setPreferredSize(new Dimension(140, 38));
-    }
-
-    private static JPanel rounded(Color background, LayoutManager layout) {
-        final JPanel panel = new JPanel(layout) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                final Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(background);
-                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.setColor(LINE);
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.dispose();
-            }
-        };
-        panel.setOpaque(false);
-        return panel;
     }
 
     private static JPanel row(int gap, JComponent... parts) {

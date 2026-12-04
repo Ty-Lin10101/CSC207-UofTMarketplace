@@ -15,6 +15,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 final class LoginViewTest {
     private final List<LoginInputData> submitted = new ArrayList<>();
+    private final AtomicInteger signupRequests = new AtomicInteger();
     private LoginViewModel viewModel;
     private LoginView view;
 
@@ -31,7 +33,7 @@ final class LoginViewTest {
     void setUp() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             viewModel = new LoginViewModel();
-            view = new LoginView(viewModel, new LoginController(submitted::add));
+            view = new LoginView(viewModel, new LoginController(submitted::add), signupRequests::incrementAndGet);
         });
     }
 
@@ -74,6 +76,13 @@ final class LoginViewTest {
             assertEquals("", email().getText());
             assertEquals("", new String(password().getPassword()));
         });
+        assertTrue(submitted.isEmpty());
+    }
+
+    @Test
+    void signupLinkOpensRegistrationWithoutSubmittingTheLoginForm() throws Exception {
+        SwingUtilities.invokeAndWait(() -> button("Sign up").doClick(0));
+        assertEquals(1, signupRequests.get());
         assertTrue(submitted.isEmpty());
     }
 

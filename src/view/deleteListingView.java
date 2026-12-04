@@ -30,9 +30,9 @@ public final class deleteListingView extends JPanel {
             throw new IllegalArgumentException("Delete-listing view dependencies are required.");
         }
         setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        message.setForeground(java.awt.Color.RED);
+        message.setForeground(MarketplaceStyle.ERROR);
         message.setVisible(false);
-        JButton deleteButton = new JButton("Delete listing");
+        JButton deleteButton = MarketplaceStyle.button("Delete listing", MarketplaceStyle.ButtonKind.DANGER);
         deleteButton.addActionListener(event -> {
             if (confirmDeletion.getAsBoolean()) {
                 message.setText(" ");

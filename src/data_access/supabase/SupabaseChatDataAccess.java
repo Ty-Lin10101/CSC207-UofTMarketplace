@@ -55,7 +55,7 @@ public final class SupabaseChatDataAccess implements ChatDataAccess {
             String participant = usernames.getOrDefault(otherParticipant(row, userId), "Marketplace user");
             Object listing = row.get("listings");
             String title = listing instanceof Map ? string((Map<?, ?>) listing, "name") : "Listing";
-            inbox.add(new Conversation(id(row), title, participant));
+            inbox.add(new Conversation(id(row), listingId(row), title, participant));
         }
         return inbox;
     }
@@ -91,7 +91,7 @@ public final class SupabaseChatDataAccess implements ChatDataAccess {
         }
         Map<?, ?> conversation = oneRow(rows);
         String participant = otherParticipant(conversation, buyerId);
-        return new Conversation(id(conversation), string(listing, "name"),
+        return new Conversation(id(conversation), listingId, string(listing, "name"),
                 usernames(Set.of(participant)).getOrDefault(participant, "Marketplace user"));
     }
 
@@ -175,6 +175,18 @@ public final class SupabaseChatDataAccess implements ChatDataAccess {
             }
         }
         throw new IOException("Missing conversation ID.");
+    }
+
+    private static int listingId(Map<?, ?> row) {
+        Object value = row.get("listing_id");
+        if (value instanceof BigDecimal) {
+            try {
+                return ((BigDecimal) value).intValueExact();
+            } catch (ArithmeticException exception) {
+                // Keep the conversation available if the listing ID cannot be opened by the app.
+            }
+        }
+        return 0;
     }
 
     private static String uuid(Map<?, ?> row, String column) throws IOException {

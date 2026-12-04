@@ -11,9 +11,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.Scrollable;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
@@ -29,16 +26,21 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Insets;
-import java.awt.LayoutManager;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.util.List;
+
+import static view.MarketplaceStyle.PAPER;
+import static view.MarketplaceStyle.NAVY;
+import static view.MarketplaceStyle.BLUE;
+import static view.MarketplaceStyle.INK;
+import static view.MarketplaceStyle.MUTED;
+import static view.MarketplaceStyle.LINE;
 
 /** Listing page styled after the detail screen in uoft-marketplace-prototype.html. */
 public final class ViewListingDetailsView extends JPanel implements PropertyChangeListener {
@@ -48,15 +50,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static final double PHOTO_ASPECT = 4.0 / 3.0;
     private static final int THUMB_WIDTH = 72;
     private static final int THUMB_HEIGHT = 55;
-    private static final int RADIUS = 14;
 
     // Colours from the prototype's :root variables.
-    private static final Color PAPER = new Color(0xF8F7F3);
-    private static final Color NAVY = new Color(0x10264A);
-    private static final Color BLUE = new Color(0x224B96);
-    private static final Color INK = new Color(0x152642);
-    private static final Color MUTED = new Color(0x52617A);
-    private static final Color LINE = new Color(0xE3E4E8);
     private static final Color PHOTO_BACKGROUND = new Color(0xE9EDF4);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
 
@@ -70,17 +65,18 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private final JPanel actions = new JPanel(new BorderLayout());
     private final JLabel avatar = new JLabel("", SwingConstants.CENTER);
     private final JLabel sellerName = new JLabel();
-    private final JLabel sellerRating = new JLabel();
+    private final JLabel sellerRating = MarketplaceStyle.ratingLabel("", MUTED);
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private final JPanel thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-    private final JPanel photoFrame = rounded(PHOTO_BACKGROUND, new BorderLayout());
+    private final JPanel photoFrame = MarketplaceStyle.panel(new BorderLayout(), PHOTO_BACKGROUND, LINE, 0);
     private ImageIcon currentPhoto;
     private final ViewListingDetailsViewModel viewModel;
     private final ViewListingDetailsController controller;
     private List<String> photos = List.of();
 
     public ViewListingDetailsView(ViewListingDetailsViewModel viewModel,
-                                  ViewListingDetailsController controller, Runnable showHome) {
+                                  ViewListingDetailsController controller, Runnable goBack,
+                                  Runnable showSellerProfile) {
         super(new BorderLayout(0, 18));
         this.viewModel = viewModel;
         this.controller = controller;
@@ -88,18 +84,14 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
 
-        JButton back = new JButton("Back to Marketplace");
-        back.setForeground(BLUE);
-        back.setFont(back.getFont().deriveFont(Font.BOLD));
-        back.setBorderPainted(false);
-        back.setContentAreaFilled(false);
-        back.addActionListener(event -> showHome.run());
+        JButton back = MarketplaceStyle.button("Back", MarketplaceStyle.ButtonKind.NAVIGATION);
+        back.addActionListener(event -> goBack.run());
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         top.setOpaque(false);
         top.add(back);
         add(top, BorderLayout.NORTH);
 
-        JPanel detail = new ScrollableWidth(new GridBagLayout());
+        JPanel detail = MarketplaceStyle.page(new GridBagLayout());
         detail.setOpaque(false);
         GridBagConstraints cell = new GridBagConstraints();
         cell.fill = GridBagConstraints.HORIZONTAL;
@@ -110,15 +102,9 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         detail.add(widthByWeight(galleryPanel()), cell);
         cell.weightx = 1;
         cell.insets = new Insets(0, 0, 0, 0);
-        detail.add(widthByWeight(infoPanel()), cell);
+        detail.add(widthByWeight(infoPanel(showSellerProfile)), cell);
         // Scroll instead of squeezing: a too-short window makes GridBagLayout drop the column ratio.
-        JScrollPane scroll = new JScrollPane(detail, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(null);
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        add(scroll, BorderLayout.CENTER);
+        add(MarketplaceStyle.scroll(detail), BorderLayout.CENTER);
     }
 
     /** Asks the controller for the listing; the page updates when the view model changes. */
@@ -151,7 +137,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         setPhotos(listing.getImageGallery());
     }
 
-    /** Shows buttons from other use cases (seller profile, bookmark) under the description. */
+    /** Shows listing actions, such as bookmarking and messaging, under the description. */
     public void setActions(JComponent buttons) {
         buttons.setOpaque(false);
         for (Component part : buttons.getComponents()) {
@@ -191,19 +177,19 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         return gallery;
     }
 
-    private JPanel infoPanel() {
+    private JPanel infoPanel(Runnable showSellerProfile) {
         status.setOpaque(true);
-        status.setFont(status.getFont().deriveFont(Font.BOLD, 12f));
+        status.setFont(MarketplaceStyle.font(12, Font.BOLD));
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         category.setForeground(MUTED);
-        category.setFont(category.getFont().deriveFont(12f));
+        category.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         JPanel statusLine = row(status, category);
 
         wrapping(title);
         title.setForeground(INK);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 30f));
+        title.setFont(MarketplaceStyle.font(30, Font.BOLD));
         price.setForeground(NAVY);
-        price.setFont(price.getFont().deriveFont(Font.BOLD, 30f));
+        price.setFont(MarketplaceStyle.font(30, Font.BOLD));
 
         JPanel facts = new JPanel(new GridLayout(1, 2, 12, 0));
         facts.setOpaque(false);
@@ -219,7 +205,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
         avatar.setOpaque(false);
         avatar.setForeground(BLUE);
-        avatar.setFont(avatar.getFont().deriveFont(Font.BOLD, 16f));
+        avatar.setFont(MarketplaceStyle.font(16, Font.BOLD));
         JPanel avatarCircle = new JPanel(new BorderLayout()) {
             private static final long serialVersionUID = 1L;
 
@@ -236,21 +222,20 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         avatarCircle.setPreferredSize(new Dimension(45, 45));
         avatarCircle.add(avatar, BorderLayout.CENTER);
         sellerName.setForeground(BLUE);
-        sellerName.setFont(sellerName.getFont().deriveFont(Font.BOLD));
-        sellerRating.setForeground(MUTED);
-        sellerRating.setFont(sellerRating.getFont().deriveFont(13f));
-        // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
-        JLabel star = new JLabel("★");
-        star.setForeground(new Color(0xA26B18));
-        JPanel nameAndRating = stack(sellerName, row(star, sellerRating));
+        sellerName.setFont(MarketplaceStyle.font(13, Font.BOLD));
+        JPanel nameAndRating = stack(sellerName, sellerRating);
         JPanel person = row(avatarCircle, nameAndRating);
 
-        JPanel seller = stack(subhead("Listed by"), person);
+        JButton sellerProfile = MarketplaceStyle.button("View profile", MarketplaceStyle.ButtonKind.SECONDARY);
+        sellerProfile.addActionListener(event -> showSellerProfile.run());
+        JPanel seller = MarketplaceStyle.clear(new BorderLayout(0, 8));
+        seller.add(stack(subhead("Listed by"), person), BorderLayout.NORTH);
+        seller.add(sellerProfile, BorderLayout.SOUTH);
         seller.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, LINE),
                 BorderFactory.createEmptyBorder(15, 0, 0, 0)));
 
-        JPanel card = rounded(Color.WHITE, null);
+        JPanel card = MarketplaceStyle.panel(null, Color.WHITE, LINE, 0);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         addAll(card, statusLine, 11, title, 7, price, 16, facts, 16, subhead("Description"), 7,
@@ -284,10 +269,11 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         if (photos.size() > 1) {
             for (int index = 0; index < photos.size(); index++) {
                 int chosen = index;
-                JButton thumbnail = new JButton(scaled(load(photos.get(index)), THUMB_WIDTH, THUMB_HEIGHT));
+                JButton thumbnail = MarketplaceStyle.button("", MarketplaceStyle.ButtonKind.SECONDARY);
+                thumbnail.setIcon(scaled(load(photos.get(index)), THUMB_WIDTH - 8, THUMB_HEIGHT - 8));
+                thumbnail.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
                 thumbnail.setPreferredSize(new Dimension(THUMB_WIDTH, THUMB_HEIGHT));
-                thumbnail.setContentAreaFilled(false);
-                thumbnail.setFocusPainted(false);
+                thumbnail.getAccessibleContext().setAccessibleName("Photo " + (index + 1));
                 thumbnail.addActionListener(event -> showPhoto(chosen));
                 thumbnails.add(thumbnail);
             }
@@ -297,8 +283,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
     private void showPhoto(int index) {
         for (int i = 0; i < thumbnails.getComponentCount(); i++) {
-            ((JComponent) thumbnails.getComponent(i)).setBorder(BorderFactory.createLineBorder(
-                    i == index ? BLUE : PAPER, 2));
+            ((JButton) thumbnails.getComponent(i)).setSelected(i == index);
         }
         currentPhoto = photos.isEmpty() ? null : load(photos.get(index));
         photoPreview.setText(photos.isEmpty() ? "No photos" : currentPhoto == null ? "Photo unavailable" : "");
@@ -337,41 +322,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         return new ImageIcon(image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
-    /** A panel that always matches the scroll pane's width and only scrolls vertically. */
-    private static final class ScrollableWidth extends JPanel implements Scrollable {
-        private static final long serialVersionUID = 1L;
-
-        ScrollableWidth(LayoutManager layout) {
-            super(layout);
-        }
-
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
-            return visible.height;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
-
-    /** Wraps a column so GridBagLayout splits the width by weight alone, ignoring content width. */
     private static JPanel widthByWeight(JComponent content) {
         JPanel column = new JPanel(new BorderLayout()) {
             private static final long serialVersionUID = 1L;
@@ -384,26 +334,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         column.setOpaque(false);
         column.add(content, BorderLayout.NORTH);
         return column;
-    }
-
-    /** A panel with a rounded background and a thin outline, like the prototype's .panel. */
-    private static JPanel rounded(Color background, LayoutManager layout) {
-        JPanel panel = new JPanel(layout) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(background);
-                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.setColor(LINE);
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
-                g.dispose();
-            }
-        };
-        panel.setOpaque(false);
-        return panel;
     }
 
     private static void wrapping(JTextArea text) {
@@ -424,16 +354,16 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static JPanel fact(String label, JLabel value) {
         JLabel name = new JLabel(label);
         name.setForeground(MUTED);
-        name.setFont(name.getFont().deriveFont(12f));
+        name.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         value.setForeground(INK);
-        value.setFont(value.getFont().deriveFont(Font.BOLD));
+        value.setFont(MarketplaceStyle.font(13, Font.BOLD));
         return stack(name, value);
     }
 
     private static JLabel subhead(String text) {
         JLabel heading = new JLabel(text);
         heading.setForeground(INK);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 17f));
+        heading.setFont(MarketplaceStyle.font(17, Font.BOLD));
         return heading;
     }
 
