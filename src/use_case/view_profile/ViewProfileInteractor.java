@@ -1,6 +1,7 @@
 package use_case.view_profile;
 
 import Entities.Listing;
+import Entities.Review;
 import Entities.User;
 
 import java.io.IOException;
@@ -58,9 +59,13 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
             return;
         }
         final boolean own = user.getUsername().equals(dataAccess.getCurrentUsername());
+        final List<ViewProfileOutputData.ReviewSummary> reviews = new ArrayList<>();
+        for (Review review : user.getReviews()) {
+            reviews.add(new ViewProfileOutputData.ReviewSummary(review.getStarRating(), text(review.getDescription())));
+        }
         presenter.prepareSuccessView(new ViewProfileOutputData(user.getUsername(), displayName(user),
                 text(user.getProfileImage()), text(user.getBio()), text(user.getCampus()),
-                user.getUserRating(), own, activeListings(user)));
+                user.getUserRating(), own, activeListings(user), reviews));
     }
 
     /**

@@ -61,12 +61,14 @@ public class ViewProfileDataAccessObject implements ViewProfileDataAccessInterfa
             user.addListing(toListing((Map<?, ?>) listingRow, user));
         }
         final List<Review> received = new ArrayList<>();
-        for (Object reviewRow : rows(reviews.select(Map.of("select", "id,star_rating",
-                "reviewee_id", "eq." + profileId), session.getAccessToken()))) {
-            final Object stars = ((Map<?, ?>) reviewRow).get("star_rating");
+        for (Object reviewRow : rows(reviews.select(Map.of("select", "id,star_rating,description",
+                "reviewee_id", "eq." + profileId, "order", "time_reviewed.desc,id.desc"),
+                session.getAccessToken()))) {
+            final Map<?, ?> review = (Map<?, ?>) reviewRow;
+            final Object stars = review.get("star_rating");
             if (stars instanceof Number) {
-                received.add(new Review(text(((Map<?, ?>) reviewRow).get("id")), null, user, 0,
-                        ((Number) stars).floatValue(), "", false, null));
+                received.add(new Review(text(review.get("id")), null, user, 0,
+                        ((Number) stars).floatValue(), text(review.get("description")), false, null));
             }
         }
         user.setReviews(received);

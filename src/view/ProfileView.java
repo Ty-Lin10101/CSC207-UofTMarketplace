@@ -4,6 +4,7 @@ import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.view_profile.ProfileState;
 import interface_adapter.view_profile.ProfileViewModel;
 import interface_adapter.view_profile.ViewProfileController;
+import use_case.view_profile.ViewProfileOutputData.ReviewSummary;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
@@ -41,6 +42,8 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.function.IntConsumer;
 
 /**
@@ -91,6 +94,7 @@ public class ProfileView extends JPanel {
     private final JPanel editFields = stack();
     private final JPanel listingSection = stack();
     private final JPanel listingRows = stack();
+    private final JPanel reviewRows = stack();
     private final JPanel buttons = new JPanel(new GridLayout(1, 0, 10, 0));
     private final JButton edit = new JButton("Edit profile");
     private final JButton save = new JButton("Save");
@@ -190,7 +194,8 @@ public class ProfileView extends JPanel {
         details.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 1, 0, LINE),
                 BorderFactory.createEmptyBorder(14, 0, 14, 0)));
-        addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection);
+        addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection,
+                14, subhead("Reviews"), 8, reviewRows);
 
         message.setFont(message.getFont().deriveFont(Font.BOLD, 12f));
         stylePrimaryButton(edit);
@@ -225,6 +230,7 @@ public class ProfileView extends JPanel {
         avatar.show(readPicture(picturePath), state.getDisplayName());
         pictureStatus.setText(pictureText());
         renderListings(state);
+        renderReviews(state);
         setEditing(state.isEditing());
         edit.setEnabled(state.isOwnProfile() && !state.isEditing());
         // Only makes sense on your own profile, so it's hidden when viewing someone else's.

@@ -1,5 +1,7 @@
 package interface_adapter.view_profile;
 
+import use_case.view_profile.ViewProfileOutputData.ReviewSummary;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,6 +19,7 @@ public class ProfileState {
     private String bio = "";
     private String campus = "";
     private String rating = "";
+    private List<ReviewSummary> reviews = List.of();
     private List<ListingRow> listings = new ArrayList<>();
     private boolean ownProfile;
     private boolean editing;
@@ -76,6 +79,14 @@ public class ProfileState {
 
     public void setListings(List<ListingRow> listings) {
         this.listings = new ArrayList<>(listings);
+    }
+
+    public List<ReviewSummary> getReviews() {
+        return reviews;
+    }
+
+    public void setReviews(List<ReviewSummary> reviews) {
+        this.reviews = List.copyOf(reviews);
     }
 
     public boolean isOwnProfile() {

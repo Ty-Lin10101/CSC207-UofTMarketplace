@@ -284,7 +284,7 @@ The reviewer reviews the reviewee.
 - **Fields:** `id` (unique), `reviewer: User`, `reviewee: User`, `listingId`, `starRating` (1–5), `description`, `isItemBought`, `timeReviewed`
 - **Methods:** getters
 
-Not in MVP: `Conversation` / `Message` (for chat), `Report`.
+Text-only chat uses `conversations` and `messages`. Reporting remains outside the MVP.
 
 ---
 
@@ -351,6 +351,20 @@ Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and
 UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 
 To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
+
+### Try marketplace chat
+
+Use the shared Supabase `conversations` and `messages` tables with the team's participant-only policies. Sign in as a buyer, open another user's marketplace listing, and click **Message seller**. Send a message, then sign in as the seller and open **Messages** to reply. The app shows the latest 100 messages per thread and checks for new messages every few seconds while the thread is open. Use a third account to check that the thread stays private.
+
+Deleting a listing also removes its conversations and their messages through the database's cascade rules.
+
+### Add a review from chat
+
+Both participants get a **Rate** panel after four alternating turns, two from each account. Consecutive messages by the same person count as one turn. The panel stays available in that thread until a review is submitted. Each account can review the other account once across all their conversations.
+
+Choose 1–5 stars and enter an optional public comment. The review appears immediately on the recipient's profile and counts toward their average rating.
+
+The app uses the shared `reviews` table directly. Supabase needs public review reads, a unique index on `(reviewer_id, reviewee_id)`, and an authenticated insert policy that verifies the reviewer, chat partner, listing, and four alternating turns. To keep reviews after a listing is deleted, set the nullable review listing foreign key to `ON DELETE SET NULL`.
 
 The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 

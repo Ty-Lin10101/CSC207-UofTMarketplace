@@ -112,8 +112,9 @@ public final class SupabaseViewListingDetailsDataAccessObject
             if (!Float.isFinite(stars) || stars < 1 || stars > 5) {
                 throw new IllegalStateException("Supabase returned an invalid seller rating.");
             }
+            Object reviewedListing = review.get("listing_id");
             seller.addReview(new Review(string(review.get("id")), null, seller,
-                    integer(review.get("listing_id")), stars,
+                    reviewedListing == null ? 0 : integer(reviewedListing), stars,
                     string(review.get("description")), Boolean.TRUE.equals(review.get("is_item_bought")),
                     timePosted(review.get("time_reviewed"))));
         }
