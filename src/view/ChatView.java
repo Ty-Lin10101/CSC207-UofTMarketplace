@@ -6,7 +6,6 @@ import interface_adapter.add_review.AddReviewController;
 import use_case.chat.ChatMessage;
 import use_case.chat.Conversation;
 
-import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -15,18 +14,13 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import javax.swing.JTextArea;
-import javax.swing.KeyStroke;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
-import javax.swing.text.DefaultEditorKit;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -43,7 +37,7 @@ public final class ChatView extends JPanel {
     private final DefaultListModel<Conversation> inboxEntries = new DefaultListModel<>();
     private final JList<Conversation> inbox = new JList<>(inboxEntries);
     private final ChatTranscript history = new ChatTranscript();
-    private final JTextArea draft = new JTextArea(3, 24);
+    private final JTextField draft = new JTextField(24);
     private final JLabel heading = MarketplaceStyle.label("Select a conversation", 19, Font.BOLD, MarketplaceStyle.INK);
     private final JLabel status = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.MUTED);
     private final JButton send = MarketplaceStyle.button("Send", PRIMARY);
@@ -107,22 +101,13 @@ public final class ChatView extends JPanel {
         viewListing.addActionListener(event -> openListing.accept(active.getListingId()));
 
         MarketplaceStyle.field(draft);
-        draft.setLineWrap(true);
-        draft.setWrapStyleWord(true);
         draft.getAccessibleContext().setAccessibleName("Message text");
-        draft.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "sendMessage");
-        draft.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK),
-                DefaultEditorKit.insertBreakAction);
-        draft.getActionMap().put("sendMessage", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                send.doClick(0);
-            }
-        });
-        send.setToolTipText("Enter to send, Shift+Enter for a new line");
+        draft.addActionListener(event -> send.doClick(0));
+        send.setBorder(BorderFactory.createEmptyBorder(9, 26, 9, 26));
+        send.setToolTipText("Enter to send");
         JPanel compose = MarketplaceStyle.clear(new BorderLayout(8, 0));
         compose.setBorder(BorderFactory.createEmptyBorder(9, 12, 10, 12));
-        compose.add(MarketplaceStyle.scroll(draft), BorderLayout.CENTER);
+        compose.add(draft, BorderLayout.CENTER);
         compose.add(send, BorderLayout.EAST);
 
         JPanel threadFooter = MarketplaceStyle.clear(new BorderLayout());
