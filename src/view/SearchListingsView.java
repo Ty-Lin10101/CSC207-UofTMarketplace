@@ -110,7 +110,9 @@ public final class SearchListingsView extends JPanel {
         keyword.addActionListener(event -> search());
         JPanel searchBar = MarketplaceStyle.clear(new BorderLayout(6, 0));
         searchBar.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
-        searchBar.add(keyword, BorderLayout.CENTER);
+        JPanel searchField = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.SURFACE, null, 0);
+        searchField.add(keyword, BorderLayout.CENTER);
+        searchBar.add(searchField, BorderLayout.CENTER);
         searchBar.add(searchButton, BorderLayout.EAST);
         JPanel searchRow = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
         searchRow.add(searchBar);
