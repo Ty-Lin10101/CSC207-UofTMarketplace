@@ -41,7 +41,10 @@ final class ViewProfilePresenterTest {
         assertEquals("Hi", state.getBio());
         assertEquals("St. George", state.getCampus());
         assertEquals("Rating: 4.3 / 5", state.getRating());
-        assertEquals(List.of("Lamp — $12.50"), state.getListings());
+        assertEquals(1, state.getListings().size());
+        assertEquals(1, state.getListings().get(0).getId());
+        assertEquals("Lamp", state.getListings().get(0).getTitle());
+        assertEquals("$12.50", state.getListings().get(0).getPrice());
         assertTrue(state.isOwnProfile());
         assertFalse(state.isEditing());
         assertEquals("", state.getMessage());

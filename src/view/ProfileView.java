@@ -36,9 +36,12 @@ import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.function.IntConsumer;
 
 /**
  * The profile screen for Use Case 3 (View Profile) and Use Case 4 (Edit Profile), styled to
@@ -66,12 +69,14 @@ public class ProfileView extends JPanel {
     private static final Color DESCRIPTION = new Color(0x3D4B64);
     private static final Color AVATAR_FILL = new Color(0xE7EDF9);
     private static final Color LISTING_FILL = new Color(0xF4F6FA);
+    private static final Color LISTING_HOVER = new Color(0xE7EDF9);
     private static final Color STAR = new Color(0xA26B18);
     private static final Color ERROR_RED = new Color(0xA6141E);
     private static final Color SUCCESS_GREEN = new Color(0x266440);
     private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
 
     private final ProfileViewModel viewModel;
+    private final transient IntConsumer openListing;
     private final JTextField name = new JTextField(24);
     private final JTextArea bio = new JTextArea(3, 30);
     private final JComboBox<String> campus = new JComboBox<>(
@@ -101,11 +106,13 @@ public class ProfileView extends JPanel {
      * @param viewModel the profile view model
      * @param viewController opens profiles
      * @param editController edits the signed-in user's profile
+     * @param openListing opens a listing's page when one of the active listings is clicked
      */
     public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
-                       EditProfileController editController) {
+                       EditProfileController editController, IntConsumer openListing) {
         super(new BorderLayout());
         this.viewModel = viewModel;
+        this.openListing = openListing;
         setBackground(PAPER);
         setBorder(BorderFactory.createEmptyBorder(6, 24, 6, 24));
 
@@ -233,34 +240,73 @@ public class ProfileView extends JPanel {
             none.setFont(none.getFont().deriveFont(13f));
             addAll(listingRows, none);
         }
-        for (String listing : state.getListings()) {
-            addAll(listingRows, listingRow(listing), 8);
+        for (ProfileState.ListingRow listing : state.getListings()) {
+            addAll(listingRows, new ListingRowPanel(listing, openListing), 8);
         }
         listingRows.revalidate();
         listingRows.repaint();
     }
 
-    /** One rounded row with the title on the left and the price on the right. */
-    private static JPanel listingRow(String text) {
-        String itemName = text;
-        String price = "";
-        final int split = text.lastIndexOf(" — ");
-        if (split >= 0) {
-            itemName = text.substring(0, split);
-            price = text.substring(split + 3);
+    /** A rounded, clickable row with the title on the left and the price on the right. */
+    private static final class ListingRowPanel extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private boolean hover;
+
+        ListingRowPanel(ProfileState.ListingRow listing, IntConsumer openListing) {
+            super(new BorderLayout(12, 0));
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setToolTipText("Open this listing");
+            final JLabel title = new JLabel(listing.getTitle());
+            title.setForeground(INK);
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
+            final JLabel price = new JLabel(listing.getPrice() + "   \u203A", SwingConstants.RIGHT);
+            price.setForeground(BLUE);
+            price.setFont(price.getFont().deriveFont(Font.BOLD, 14f));
+            add(title, BorderLayout.CENTER);
+            add(price, BorderLayout.EAST);
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent event) {
+                    openListing.accept(listing.getId());
+                }
+
+                @Override
+                public void mouseEntered(MouseEvent event) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent event) {
+                    hover = false;
+                    repaint();
+                }
+            });
         }
-        final JLabel left = new JLabel(itemName);
-        left.setForeground(INK);
-        left.setFont(left.getFont().deriveFont(Font.BOLD, 14f));
-        final JLabel right = new JLabel(price, SwingConstants.RIGHT);
-        right.setForeground(BLUE);
-        right.setFont(right.getFont().deriveFont(Font.BOLD, 14f));
-        final JPanel row = rounded(LISTING_FILL, new BorderLayout(12, 0));
-        row.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
-        row.add(left, BorderLayout.CENTER);
-        row.add(right, BorderLayout.EAST);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        return row;
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            if (hover) {
+                g.setColor(LISTING_HOVER);
+            }
+            else {
+                g.setColor(LISTING_FILL);
+            }
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            if (hover) {
+                g.setColor(BLUE);
+            }
+            else {
+                g.setColor(LINE);
+            }
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            g.dispose();
+        }
     }
 
     private void layoutButtons(ProfileState state) {
