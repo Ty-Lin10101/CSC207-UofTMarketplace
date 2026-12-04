@@ -14,9 +14,13 @@ import java.net.URL;
 
 /** The campus photograph shown beside the Browse search controls. */
 final class CampusBannerPhoto extends JLabel {
+    private final Color fadeColor;
+    private final Color transparentFadeColor;
     private Campus campus = Campus.ST_GEORGE;
 
-    CampusBannerPhoto() {
+    CampusBannerPhoto(Color fadeColor) {
+        this.fadeColor = fadeColor;
+        this.transparentFadeColor = new Color(fadeColor.getRed(), fadeColor.getGreen(), fadeColor.getBlue(), 0);
         setPreferredSize(new Dimension(310, 224));
         setMinimumSize(new Dimension(155, 224));
     }
@@ -47,7 +51,7 @@ final class CampusBannerPhoto extends JLabel {
         int imageHeight = (int) Math.ceil(scale * photo.getHeight());
 
         Graphics2D g = (Graphics2D) graphics.create();
-        // Keep the banner's rounded right corners while the left joins the navy panel.
+        // Keep the banner's rounded right corners while the left joins the banner background.
         int corner = MarketplaceStyle.CORNER;
         g.clip(MarketplaceStyle.roundedShape(-corner, 0, width + corner, height));
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -55,9 +59,7 @@ final class CampusBannerPhoto extends JLabel {
                 imageWidth, imageHeight, null);
 
         float fadeWidth = Math.min(width * 0.35f, 145f);
-        Color navy = MarketplaceStyle.NAVY;
-        Color transparentNavy = new Color(navy.getRed(), navy.getGreen(), navy.getBlue(), 0);
-        g.setPaint(new GradientPaint(0, 0, navy, fadeWidth, 0, transparentNavy));
+        g.setPaint(new GradientPaint(0, 0, fadeColor, fadeWidth, 0, transparentFadeColor));
         g.fillRect(0, 0, (int) Math.ceil(fadeWidth), height);
         g.dispose();
     }
