@@ -15,9 +15,12 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.*;
+import java.awt.font.TextAttribute;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.Map;
 
+import static view.MarketplaceStyle.ButtonKind.PLAIN;
 import static view.MarketplaceStyle.ButtonKind.PRIMARY;
 import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
@@ -35,7 +38,7 @@ public final class LoginView extends JPanel implements PropertyChangeListener {
     private final JButton loginButton = MarketplaceStyle.button("Log In", PRIMARY);
     private final JButton cancelButton = MarketplaceStyle.button("Clear", SECONDARY);
 
-    public LoginView(LoginViewModel loginViewModel, LoginController loginController) {
+    public LoginView(LoginViewModel loginViewModel, LoginController loginController, Runnable showSignup) {
         super(new BorderLayout());
         this.loginViewModel = loginViewModel;
         this.loginController = loginController;
@@ -68,13 +71,26 @@ public final class LoginView extends JPanel implements PropertyChangeListener {
         buttons.add(cancelButton);
         buttons.add(loginButton);
 
+        JButton signupLink = MarketplaceStyle.button("Sign up", PLAIN);
+        signupLink.setForeground(MarketplaceStyle.BLUE);
+        signupLink.setFont(signupLink.getFont().deriveFont(
+                Map.of(TextAttribute.UNDERLINE, TextAttribute.UNDERLINE_ON)));
+        signupLink.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        signupLink.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        signupLink.addActionListener(event -> showSignup.run());
+
+        JPanel signupPrompt = MarketplaceStyle.clear(new FlowLayout(FlowLayout.CENTER, 3, 0));
+        signupPrompt.add(MarketplaceStyle.label("Don’t have an account?", 13, Font.PLAIN, MarketplaceStyle.MUTED));
+        signupPrompt.add(signupLink);
+
         JPanel card = MarketplaceStyle.panel(null, MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 28);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         addAll(card,
                 title, 4,
                 fields, 14,
                 errorLabel, 12,
-                buttons);
+                buttons, 14,
+                signupPrompt);
 
         add(MarketplaceStyle.centered(card, CARD_WIDTH), BorderLayout.CENTER);
 

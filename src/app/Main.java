@@ -230,7 +230,7 @@ public final class Main {
             LoginViewModel model = new LoginViewModel();
             LoginController controller = new LoginController(
                     new LoginInteractor(loginDataAccess, new LoginPresenter(model)));
-            LoginView view = new LoginView(model, controller);
+            LoginView view = new LoginView(model, controller, this::signup);
             model.addPropertyChangeListener(event -> {
                 if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
                     afterLogin.run();
