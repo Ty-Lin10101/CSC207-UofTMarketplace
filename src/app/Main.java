@@ -15,6 +15,7 @@ import data_access.view_profile.ViewProfileDataAccessObject;
 import data_access.searchListing.searchListingsDataAccessObject;
 import data_access.supabase.MarketplaceSession;
 import data_access.supabase.SupabaseBookmarkDataAccess;
+import data_access.supabase.SupabaseChatDataAccess;
 import database.SupabaseTable;
 import database.SupabaseRestClient;
 import database.SupabaseUserSession;
@@ -24,6 +25,9 @@ import interface_adapter.ViewListingDetails.ViewListingDetailsViewModel;
 import interface_adapter.bookmark_listing.BookmarkListingController;
 import interface_adapter.bookmark_listing.BookmarkListingPresenter;
 import interface_adapter.bookmark_listing.BookmarkListingViewModel;
+import interface_adapter.chat.ChatController;
+import interface_adapter.chat.ChatPresenter;
+import interface_adapter.chat.ChatViewModel;
 import interface_adapter.create_listing.CreateListingController;
 import interface_adapter.create_listing.CreateListingPresenter;
 import interface_adapter.create_listing.CreateListingViewModel;
@@ -54,6 +58,7 @@ import interface_adapter.view_profile.ViewProfileController;
 import interface_adapter.view_profile.ViewProfilePresenter;
 import use_case.ViewListingDetails.ViewListingDetailsInteractor;
 import use_case.bookmark_listing.BookmarkListingInteractor;
+import use_case.chat.ChatInteractor;
 import use_case.create_listing.CreateListingInteractor;
 import use_case.deleteListing.DeleteListingInteractor;
 import use_case.edit_profile.EditProfileInteractor;
@@ -66,6 +71,7 @@ import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
 import use_case.view_profile.ViewProfileInteractor;
 import view.CreateListingView;
+import view.ChatView;
 import view.ListingDraftsView;
 import view.LoginView;
 import view.ProfileView;
@@ -202,6 +208,7 @@ public final class Main {
                 bar.add(button("Create Listing", () -> createListing(null)));
                 bar.add(button("My Drafts", this::showDrafts));
                 bar.add(button("My bookmarks", this::bookmarks));
+                bar.add(button("Messages", () -> chat(0)));
                 bar.add(button("My profile", () -> profile(store.getCurrentUsername())));
                 bar.add(button("Log out", this::logout));
             }
@@ -336,8 +343,16 @@ public final class Main {
             } else {
                 actions.add(button("Log in to bookmark", () -> login(() -> details(id, false))));
             }
-            if (!localDemo && marketplaceSession != null && model.getSellerUsername() != null
-                    && model.getSellerUsername().equals(store.getCurrentUsername())) {
+            boolean ownListing = marketplaceSession != null && model.getSellerUsername() != null
+                    && model.getSellerUsername().equals(store.getCurrentUsername());
+            if (!localDemo && !ownListing) {
+                if (marketplaceSession == null) {
+                    actions.add(button("Log in to message seller", () -> login(() -> chat(id))));
+                } else {
+                    actions.add(button("Message seller", () -> chat(id)));
+                }
+            }
+            if (!localDemo && ownListing) {
                 DeleteListingViewModel deleteModel = new DeleteListingViewModel();
                 DeleteListingController deleteController = new DeleteListingController(new DeleteListingInteractor(
                         new DeleteListingDataAccessObject(new SupabaseTable(supabase, "listings"), marketplaceSession),
@@ -354,6 +369,19 @@ public final class Main {
                     bookmarkData, new ViewBookmarksPresenter(model)));
             display(backBar(), new ViewBookmarksView(controller, model, id -> details(id, false)));
             controller.execute();
+        }
+
+        private void chat(int listingId) {
+            if (marketplaceSession == null) {
+                login(() -> chat(listingId));
+                return;
+            }
+            ChatViewModel model = new ChatViewModel();
+            ChatController controller = new ChatController(new ChatInteractor(
+                    new SupabaseChatDataAccess(supabase, marketplaceSession), new ChatPresenter(model)));
+            ChatView view = new ChatView(controller, model);
+            display(backBar(), view);
+            view.open(listingId);
         }
 
         private void profile(String username) {
