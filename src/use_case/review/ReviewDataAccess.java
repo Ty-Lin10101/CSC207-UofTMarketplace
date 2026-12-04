@@ -3,7 +3,13 @@ package use_case.review;
 import java.io.IOException;
 
 public interface ReviewDataAccess {
-    ReviewStatus getStatus(long conversationId) throws IOException;
+    ReviewTarget findTarget(long conversationId) throws IOException;
 
-    ReviewStatus submit(long conversationId, int stars, String description) throws IOException;
+    boolean hasReviewed(ReviewTarget target) throws IOException;
+
+    /** Returns the next message by the requested account, or the first by either participant if the sender is null. */
+    ReviewTurn findNextTurn(ReviewTarget target, Long afterMessageId, String senderId) throws IOException;
+
+    /** An already submitted review for the same pair also counts as success. */
+    void saveReview(ReviewTarget target, int stars, String description) throws IOException;
 }

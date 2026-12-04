@@ -2,7 +2,8 @@ package use_case.review;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -11,28 +12,64 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 final class ReviewInteractorTest {
     @Test
     void validatesStarsAndCommentBeforeSaving() throws Exception {
-        AtomicReference<String> sent = new AtomicReference<>();
-        ReviewInteractor interactor = new ReviewInteractor(new ReviewDataAccess() {
-            @Override
-            public ReviewStatus getStatus(long conversationId) {
-                return ReviewStatus.AVAILABLE;
-            }
-
-            @Override
-            public ReviewStatus submit(long conversationId, int stars, String description) {
-                assertEquals(12L, conversationId);
-                assertEquals(5, stars);
-                sent.set(description);
-                return ReviewStatus.SUBMITTED;
-            }
-        });
+        ReviewStore store = new ReviewStore();
+        store.turns.addAll(List.of(new ReviewTurn(1, "buyer"), new ReviewTurn(2, "seller"),
+                new ReviewTurn(3, "buyer"), new ReviewTurn(4, "seller")));
+        ReviewInteractor interactor = new ReviewInteractor(store);
 
         assertThrows(IllegalArgumentException.class, () -> interactor.submit(12, 0, "Hi"));
         assertThrows(IllegalArgumentException.class, () -> interactor.submit(12, 6, "Hi"));
         assertThrows(IllegalArgumentException.class, () -> interactor.submit(12, 5, "x".repeat(501)));
-        assertNull(sent.get());
+        assertNull(store.saved);
         assertEquals(ReviewStatus.AVAILABLE, interactor.getStatus(12));
         assertEquals(ReviewStatus.SUBMITTED, interactor.submit(12, 5, "  Easy pickup  "));
-        assertEquals("Easy pickup", sent.get());
+        assertEquals("Easy pickup", store.saved);
+    }
+
+    @Test
+    void requiresFourAlternatingTurnsAndRemembersTheReviewAcrossConversations() throws Exception {
+        ReviewStore store = new ReviewStore();
+        for (int id = 1; id <= 110; id++) {
+            store.turns.add(new ReviewTurn(id, "buyer"));
+        }
+        store.turns.add(new ReviewTurn(111, "seller"));
+        store.turns.add(new ReviewTurn(112, "buyer"));
+        ReviewInteractor interactor = new ReviewInteractor(store);
+
+        assertEquals(ReviewStatus.WAITING, interactor.submit(12, 5, "Too early"));
+        assertNull(store.saved);
+        store.turns.add(new ReviewTurn(113, "seller"));
+        assertEquals(ReviewStatus.AVAILABLE, interactor.getStatus(12));
+        assertEquals(ReviewStatus.SUBMITTED, interactor.submit(12, 5, "Great"));
+        assertEquals(ReviewStatus.SUBMITTED, new ReviewInteractor(store).submit(13, 5, "Duplicate"));
+        assertEquals("Great", store.saved);
+    }
+
+    private static final class ReviewStore implements ReviewDataAccess {
+        private final List<ReviewTurn> turns = new ArrayList<>();
+        private String saved;
+
+        @Override
+        public ReviewTarget findTarget(long conversationId) {
+            return new ReviewTarget(conversationId, 42, "buyer", "seller");
+        }
+
+        @Override
+        public boolean hasReviewed(ReviewTarget target) {
+            return saved != null;
+        }
+
+        @Override
+        public ReviewTurn findNextTurn(ReviewTarget target, Long afterMessageId, String senderId) {
+            return turns.stream().filter(turn -> afterMessageId == null || turn.getMessageId() > afterMessageId)
+                    .filter(turn -> senderId == null || turn.getSenderId().equals(senderId)).findFirst().orElse(null);
+        }
+
+        @Override
+        public void saveReview(ReviewTarget target, int stars, String description) {
+            assertEquals(12L, target.getConversationId());
+            assertEquals(5, stars);
+            saved = description;
+        }
     }
 }
