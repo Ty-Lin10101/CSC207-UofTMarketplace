@@ -14,8 +14,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
+import javax.swing.SwingConstants;
 import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
@@ -24,31 +23,30 @@ import javax.swing.Timer;
 import javax.swing.text.DefaultEditorKit;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
-public final class ChatView extends JPanel {
-    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-            .withZone(ZoneId.systemDefault());
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
+public final class ChatView extends JPanel {
     private final ChatController controller;
     private final ChatViewModel model;
     private final ConversationReviewPanel reviewPanel;
     private final DefaultListModel<Conversation> inboxEntries = new DefaultListModel<>();
     private final JList<Conversation> inbox = new JList<>(inboxEntries);
-    private final JTextArea history = new JTextArea();
+    private final ChatTranscript history = new ChatTranscript();
     private final JTextArea draft = new JTextArea(3, 24);
-    private final JLabel heading = new JLabel("Select a conversation");
-    private final JLabel status = new JLabel(" ");
-    private final JButton send = new JButton("Send");
-    private final JButton refresh = new JButton("Refresh");
+    private final JLabel heading = MarketplaceStyle.label("Select a conversation", 19, Font.BOLD, MarketplaceStyle.INK);
+    private final JLabel status = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.MUTED);
+    private final JButton send = MarketplaceStyle.button("Send", PRIMARY);
+    private final JButton refresh = MarketplaceStyle.button("Refresh", SECONDARY);
     private final Timer updates = new Timer(3000, event -> poll());
     private Conversation active;
     private List<ChatMessage> displayed = List.of();
@@ -62,13 +60,26 @@ public final class ChatView extends JPanel {
         this.controller = controller;
         this.model = model;
         this.reviewPanel = new ConversationReviewPanel(addReview);
-        setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        setBackground(MarketplaceStyle.PAPER);
+        setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
+        add(MarketplaceStyle.label("Messages", 34, Font.BOLD, MarketplaceStyle.NAVY), BorderLayout.NORTH);
 
         inbox.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         DefaultListCellRenderer renderer = new DefaultListCellRenderer();
         renderer.putClientProperty("html.disable", true);
-        inbox.setCellRenderer((list, row, index, selected, focused) -> renderer.getListCellRendererComponent(
-                list, row.getListingTitle() + " — " + row.getParticipant(), index, selected, focused));
+        inbox.setBackground(MarketplaceStyle.SURFACE);
+        inbox.setSelectionBackground(MarketplaceStyle.TINT);
+        inbox.setSelectionForeground(MarketplaceStyle.INK);
+        inbox.setFixedCellHeight(44);
+        inbox.getAccessibleContext().setAccessibleName("Conversations");
+        inbox.setCellRenderer((list, row, index, selected, focused) -> {
+            JLabel cell = (JLabel) renderer.getListCellRendererComponent(list,
+                    row.getParticipant() + "  ·  " + row.getListingTitle(), index, selected, focused);
+            cell.setFont(MarketplaceStyle.font(13, selected ? Font.BOLD : Font.PLAIN));
+            cell.setHorizontalAlignment(SwingConstants.LEFT);
+            cell.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+            return cell;
+        });
         inbox.addListSelectionListener(event -> {
             if (!updatingInbox && !busy && !event.getValueIsAdjusting() && inbox.getSelectedValue() != null) {
                 pendingListing = 0;
@@ -77,17 +88,18 @@ public final class ChatView extends JPanel {
             }
         });
 
-        JPanel inboxPanel = new JPanel(new BorderLayout(0, 6));
-        inboxPanel.setPreferredSize(new Dimension(220, 300));
-        inboxPanel.add(new JLabel("Messages"), BorderLayout.NORTH);
-        inboxPanel.add(new JScrollPane(inbox), BorderLayout.CENTER);
+        JPanel inboxPanel = MarketplaceStyle.panel(new BorderLayout(0, 10),
+                MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 12);
+        inboxPanel.setPreferredSize(new Dimension(252, 300));
+        inboxPanel.add(MarketplaceStyle.label("Inbox", 17, Font.BOLD, MarketplaceStyle.INK), BorderLayout.NORTH);
+        inboxPanel.add(MarketplaceStyle.scroll(inbox), BorderLayout.CENTER);
         inboxPanel.add(refresh, BorderLayout.SOUTH);
 
-        heading.putClientProperty("html.disable", true);
-        history.setEditable(false);
-        history.setLineWrap(true);
-        history.setWrapStyleWord(true);
-        history.getAccessibleContext().setAccessibleName("Conversation history");
+        heading.setBorder(BorderFactory.createEmptyBorder(10, 12, 8, 12));
+        draft.setFont(MarketplaceStyle.font(14, Font.PLAIN));
+        draft.setBackground(MarketplaceStyle.FIELD);
+        draft.setForeground(MarketplaceStyle.INK);
+        draft.setBorder(MarketplaceStyle.inputBorder());
         draft.setLineWrap(true);
         draft.setWrapStyleWord(true);
         draft.getAccessibleContext().setAccessibleName("Message text");
@@ -101,19 +113,24 @@ public final class ChatView extends JPanel {
             }
         });
         send.setToolTipText("Enter to send, Shift+Enter for a new line");
-        JPanel compose = new JPanel(new BorderLayout(8, 0));
-        compose.add(new JScrollPane(draft), BorderLayout.CENTER);
+        JPanel compose = MarketplaceStyle.clear(new BorderLayout(8, 0));
+        compose.setBorder(BorderFactory.createEmptyBorder(9, 12, 10, 12));
+        compose.add(MarketplaceStyle.scroll(draft), BorderLayout.CENTER);
         compose.add(send, BorderLayout.EAST);
 
-        JPanel threadFooter = new JPanel(new BorderLayout());
+        JPanel threadFooter = MarketplaceStyle.clear(new BorderLayout());
+        threadFooter.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, MarketplaceStyle.LINE));
         threadFooter.add(reviewPanel, BorderLayout.NORTH);
         threadFooter.add(compose, BorderLayout.CENTER);
 
-        JPanel thread = new JPanel(new BorderLayout(0, 6));
+        JPanel thread = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 1);
         thread.add(heading, BorderLayout.NORTH);
-        thread.add(new JScrollPane(history), BorderLayout.CENTER);
+        thread.add(history, BorderLayout.CENTER);
         thread.add(threadFooter, BorderLayout.SOUTH);
-        add(new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inboxPanel, thread), BorderLayout.CENTER);
+        JPanel columns = MarketplaceStyle.clear(new BorderLayout(14, 0));
+        columns.add(inboxPanel, BorderLayout.WEST);
+        columns.add(thread, BorderLayout.CENTER);
+        add(columns, BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
         refresh.addActionListener(event -> refreshInbox());
         send.addActionListener(event -> sendMessage());
@@ -166,7 +183,7 @@ public final class ChatView extends JPanel {
 
     private void refreshMessages() {
         long id = active.getId();
-        runTask(() -> controller.loadMessages(id), () -> showHistory(model.getMessages()));
+        runTask(() -> controller.loadMessages(id), () -> showHistory(model.getMessages(), false));
     }
 
     private void sendMessage() {
@@ -177,7 +194,7 @@ public final class ChatView extends JPanel {
             draft.setText("");
             List<ChatMessage> updated = new ArrayList<>(displayed);
             updated.add(model.getSentMessage());
-            showHistory(updated);
+            showHistory(updated, true);
             reviewPanel.refresh();
         });
     }
@@ -188,7 +205,7 @@ public final class ChatView extends JPanel {
             reviewPanel.selectConversation(active.getId(), active.getParticipant());
             heading.setText(active.getListingTitle() + " — " + active.getParticipant());
             draft.setText("");
-            showHistory(List.of());
+            showHistory(List.of(), true);
         }
     }
 
@@ -207,7 +224,7 @@ public final class ChatView extends JPanel {
             reviewPanel.selectConversation(0, "");
             draft.setText("");
             heading.setText("Select a conversation");
-            showHistory(List.of());
+            showHistory(List.of(), true);
         }
         inbox.setSelectedIndex(selection);
         updatingInbox = false;
@@ -216,18 +233,27 @@ public final class ChatView extends JPanel {
         }
     }
 
-    private void showHistory(List<ChatMessage> messages) {
+    private void showHistory(List<ChatMessage> messages, boolean followLatest) {
+        if (followLatest || !sameMessages(messages)) {
+            history.showMessages(messages, active == null ? null : active.getParticipant(), followLatest);
+        }
         displayed = messages;
-        StringBuilder text = new StringBuilder();
-        for (ChatMessage message : messages) {
-            text.append(message.isSentByMe() ? "You" : active.getParticipant()).append(" · ")
-                    .append(TIMESTAMP.format(message.getSentAt())).append('\n')
-                    .append(message.getBody()).append("\n\n");
+    }
+
+    private boolean sameMessages(List<ChatMessage> messages) {
+        if (messages.size() != displayed.size()) {
+            return false;
         }
-        if (!history.getText().contentEquals(text)) {
-            history.setText(text.toString());
-            history.setCaretPosition(history.getDocument().getLength());
+        for (int index = 0; index < messages.size(); index++) {
+            ChatMessage next = messages.get(index);
+            ChatMessage previous = displayed.get(index);
+            if (next.isSentByMe() != previous.isSentByMe()
+                    || !Objects.equals(next.getSentAt(), previous.getSentAt())
+                    || !Objects.equals(next.getBody(), previous.getBody())) {
+                return false;
+            }
         }
+        return true;
     }
 
     private void runTask(Runnable operation, Runnable onSuccess) {

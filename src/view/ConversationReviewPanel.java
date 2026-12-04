@@ -9,24 +9,27 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
 /** Stays with the selected conversation until the signed-in user submits their review. */
 final class ConversationReviewPanel extends JPanel {
     private final AddReviewController controller;
-    private final JLabel prompt = new JLabel();
-    private final JButton rate = new JButton("Rate");
-    private final JPanel form = new JPanel(new BorderLayout(0, 6));
+    private final JLabel prompt = MarketplaceStyle.label("", 13, Font.BOLD, MarketplaceStyle.NAVY);
+    private final JButton rate = MarketplaceStyle.button("Rate", SECONDARY);
+    private final JPanel form = MarketplaceStyle.clear(new BorderLayout(0, 6));
     private final JComboBox<Integer> stars = new JComboBox<>();
     private final JTextArea comment = new JTextArea(2, 20);
-    private final JButton submit = new JButton("Submit review");
-    private final JLabel feedback = new JLabel(" ");
+    private final JButton submit = MarketplaceStyle.button("Submit review", PRIMARY);
+    private final JLabel feedback = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.ERROR);
     private long conversationId;
     private boolean busy;
     private boolean submitting;
@@ -35,9 +38,10 @@ final class ConversationReviewPanel extends JPanel {
     ConversationReviewPanel(AddReviewController controller) {
         super(new BorderLayout(0, 6));
         this.controller = controller;
-        setBorder(BorderFactory.createEmptyBorder(4, 0, 6, 0));
+        setBackground(MarketplaceStyle.TINT);
+        setBorder(BorderFactory.createEmptyBorder(7, 12, 7, 12));
         prompt.putClientProperty("html.disable", true);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel actions = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actions.add(prompt);
         actions.add(rate);
         add(actions, BorderLayout.NORTH);
@@ -45,20 +49,22 @@ final class ConversationReviewPanel extends JPanel {
         for (int value = Review.MIN_STARS; value <= Review.MAX_STARS; value++) {
             stars.addItem(value);
         }
+        MarketplaceStyle.field(stars);
         stars.setSelectedIndex(-1);
         JLabel starsLabel = new JLabel("Stars");
         starsLabel.setLabelFor(stars);
-        JPanel rating = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel rating = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 8, 0));
         rating.add(starsLabel);
         rating.add(stars);
         rating.add(submit);
+        MarketplaceStyle.field(comment);
         comment.setLineWrap(true);
         comment.setWrapStyleWord(true);
         JLabel commentLabel = new JLabel("Optional public comment");
         commentLabel.setLabelFor(comment);
-        JPanel description = new JPanel(new BorderLayout(0, 4));
+        JPanel description = MarketplaceStyle.clear(new BorderLayout(0, 4));
         description.add(commentLabel, BorderLayout.NORTH);
-        description.add(new JScrollPane(comment), BorderLayout.CENTER);
+        description.add(MarketplaceStyle.scroll(comment), BorderLayout.CENTER);
         form.add(rating, BorderLayout.NORTH);
         form.add(description, BorderLayout.CENTER);
         form.add(feedback, BorderLayout.SOUTH);
