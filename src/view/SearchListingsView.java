@@ -22,7 +22,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -105,7 +108,8 @@ public final class SearchListingsView extends JPanel {
     }
 
     private JPanel hero() {
-        JPanel banner = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.NAVY, null, 26);
+        JPanel banner = MarketplaceStyle.panel(new GridBagLayout(), MarketplaceStyle.NAVY, null, 26);
+        JPanel content = MarketplaceStyle.clear(new BorderLayout());
         JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
         JLabel title = MarketplaceStyle.label("Find it on campus.", 56, Font.BOLD, MarketplaceStyle.SURFACE);
         Font headline = new Font("Garamond", Font.BOLD, title.getFont().getSize());
@@ -116,7 +120,7 @@ public final class SearchListingsView extends JPanel {
         copy.add(title, BorderLayout.CENTER);
         copy.add(MarketplaceStyle.label("Buy and sell secondhand with U of T students.",
                 15, Font.PLAIN, MarketplaceStyle.TINT), BorderLayout.SOUTH);
-        banner.add(copy, BorderLayout.NORTH);
+        content.add(copy, BorderLayout.NORTH);
 
         MarketplaceStyle.field(keyword);
         keyword.getAccessibleContext().setAccessibleName("Search listings");
@@ -131,7 +135,24 @@ public final class SearchListingsView extends JPanel {
         searchBar.add(searchButton, BorderLayout.EAST);
         JPanel searchRow = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
         searchRow.add(searchBar);
-        banner.add(searchRow, BorderLayout.SOUTH);
+        content.add(searchRow, BorderLayout.SOUTH);
+
+        CampusBannerPhoto photo = new CampusBannerPhoto();
+        photo.showCampus((String) campus.getSelectedItem());
+        campus.addActionListener(event -> photo.showCampus((String) campus.getSelectedItem()));
+
+        GridBagConstraints column = new GridBagConstraints();
+        column.gridy = 0;
+        column.weightx = 1;
+        column.weighty = 1;
+        column.fill = GridBagConstraints.HORIZONTAL;
+        column.insets = new Insets(0, 0, 0, 24);
+        banner.add(content, column);
+        column.gridx = 1;
+        column.weightx = 1.25;
+        column.fill = GridBagConstraints.BOTH;
+        column.insets = new Insets(0, 0, 0, 0);
+        banner.add(photo, column);
         return banner;
     }
 

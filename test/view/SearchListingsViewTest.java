@@ -15,8 +15,10 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Graphics2D;
 import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -135,6 +137,28 @@ final class SearchListingsViewTest {
         SearchListingFilters unfiltered = searches.poll(5, TimeUnit.SECONDS);
         assertNotNull(unfiltered);
         assertNull(unfiltered.getCampus());
+    }
+
+    @Test
+    void showsTheSelectedCampusPhotoWithStGeorgeAsTheDefault() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SearchListingsView view = new SearchListingsView();
+            for (String selection : List.of("Any campus", "Mississauga", "Scarborough", "St. George", "Any campus")) {
+                campusFilter(view).setSelectedItem(selection);
+                String campus = "Any campus".equals(selection) ? "St. George" : selection;
+                CampusBannerPhoto photo = component(view, CampusBannerPhoto.class, campus + " campus photo");
+                assertNotNull(photo);
+                photo.setSize(220, 160);
+                BufferedImage snapshot = new BufferedImage(220, 160, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D graphics = snapshot.createGraphics();
+                try {
+                    photo.paint(graphics);
+                } finally {
+                    graphics.dispose();
+                }
+                assertEquals(0xFF, snapshot.getRGB(110, 80) >>> 24, campus + " photo should render");
+            }
+        });
     }
 
     private static JComboBox<?> campusFilter(SearchListingsView view) {
