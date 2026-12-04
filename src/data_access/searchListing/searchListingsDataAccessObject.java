@@ -4,6 +4,7 @@ import Entities.Listing;
 import Entities.ListingBuilder;
 import database.SupabaseTable;
 import data_access.JsonReader;
+import data_access.supabase.SupabaseListingThumbnail;
 import use_case.searchListings.searchListingDataAccessInterface;
 
 import java.io.IOException;
@@ -30,7 +31,9 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
     @Override
     public ArrayList<Listing> findListingsByKeyword(String keyword) {
         try {
-            Object response = new JsonReader(listings.select(Map.of("select", "*"), null)).read();
+            Map<String, String> query = Map.of("select", "*," + SupabaseListingThumbnail.EMBED,
+                    "listing_images.order", SupabaseListingThumbnail.ORDER, "listing_images.limit", "1");
+            Object response = new JsonReader(listings.select(query, null)).read();
             if (!(response instanceof List)) {
                 throw new IllegalStateException("Supabase returned an invalid listings response.");
             }
@@ -67,7 +70,10 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
                 .timePosted(timePosted(first(row, "time_posted", "created_at", "timePosted")))
                 .build();
 
-        String mainImage = string(first(row, "main_image", "mainImage"));
+        String mainImage = SupabaseListingThumbnail.storagePath(row);
+        if (mainImage == null) {
+            mainImage = string(first(row, "main_image", "mainImage"));
+        }
         if (mainImage != null && !mainImage.isBlank()) {
             listing.setMainImage(mainImage);
         }

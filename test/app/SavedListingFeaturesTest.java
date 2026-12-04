@@ -43,6 +43,7 @@ public final class SavedListingFeaturesTest {
         BookmarkedListingData item = setup.seller.bookmarksState.getBookmarks().get(0);
         check(item.getListingId() == 42 && item.getName().equals("Desk") && item.getPrice() == 2.5,
                 "Expected the joined listing's ID, name and price");
+        check("https://example.test/desk.jpg".equals(item.getMainImage()), "Expected the joined listing photo");
         setup.buyer.bookmarks.execute();
         check(setup.buyer.bookmarksState.getBookmarks().isEmpty(), "Bookmarks belong to one account");
 
@@ -239,8 +240,12 @@ public final class SavedListingFeaturesTest {
                 check("eq.42".equals(query.get("listing_id")), "Expected membership lookup for this listing");
                 return saved ? "[{\"listing_id\":42}]" : "[]";
             }
-            check("listing_id,listings!inner(id,name,price)".equals(query.get("select")), "Expected joined fields");
-            return saved ? "[{\"listing_id\":42,\"listings\":{\"id\":42,\"name\":\"Desk\",\"price\":2.50}}]" : "[]";
+            check("listing_id,listings!inner(id,name,price,listing_images(storage_path,is_main))"
+                    .equals(query.get("select")), "Expected joined fields and photo");
+            check("is_main.desc.nullslast,id.asc".equals(query.get("listings.listing_images.order"))
+                    && "1".equals(query.get("listings.listing_images.limit")), "Expected one prioritized photo");
+            return saved ? "[{\"listing_id\":42,\"listings\":{\"id\":42,\"name\":\"Desk\",\"price\":2.50,"
+                    + "\"listing_images\":[{\"storage_path\":\"https://example.test/desk.jpg\",\"is_main\":true}]}}]" : "[]";
         }
 
         @Override

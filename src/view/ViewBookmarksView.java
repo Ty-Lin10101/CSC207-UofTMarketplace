@@ -69,7 +69,7 @@ public class ViewBookmarksView extends JPanel {
             cards.removeAll();
             for (BookmarkedListingData item : model.getBookmarks()) {
                 Runnable open = openListing == null ? null : () -> openListing.accept(item.getListingId());
-                cards.add(new ListingCard(item.getName(), item.getPrice(), null, null, open));
+                cards.add(new ListingCard(item.getName(), item.getPrice(), null, item.getMainImage(), open));
             }
             message.setText(model.getMessage());
             message.setVisible(!model.getMessage().isEmpty());
