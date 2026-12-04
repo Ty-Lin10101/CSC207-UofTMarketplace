@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.concurrent.Callable;
@@ -50,6 +51,8 @@ final class ConversationReviewPanel extends JPanel {
             stars.addItem(value);
         }
         MarketplaceStyle.field(stars);
+        Dimension starSize = stars.getPreferredSize();
+        stars.setPreferredSize(new Dimension(Math.max(76, starSize.width), starSize.height));
         stars.setSelectedIndex(-1);
         JLabel starsLabel = new JLabel("Stars");
         starsLabel.setLabelFor(stars);
@@ -64,7 +67,9 @@ final class ConversationReviewPanel extends JPanel {
         commentLabel.setLabelFor(comment);
         JPanel description = MarketplaceStyle.clear(new BorderLayout(0, 4));
         description.add(commentLabel, BorderLayout.NORTH);
-        description.add(MarketplaceStyle.scroll(comment), BorderLayout.CENTER);
+        JPanel commentSurface = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.SURFACE, null, 0);
+        commentSurface.add(MarketplaceStyle.scroll(comment), BorderLayout.CENTER);
+        description.add(commentSurface, BorderLayout.CENTER);
         form.add(rating, BorderLayout.NORTH);
         form.add(description, BorderLayout.CENTER);
         form.add(feedback, BorderLayout.SOUTH);
