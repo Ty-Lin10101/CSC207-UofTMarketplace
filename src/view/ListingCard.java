@@ -39,13 +39,13 @@ final class ListingCard extends JButton {
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setBorder(MarketplaceStyle.outline(MarketplaceStyle.LINE));
-        setPreferredSize(new Dimension(190, 194));
+        setPreferredSize(new Dimension(190, 224));
         getAccessibleContext().setAccessibleName(open == null ? name : "View listing: " + name);
 
         add(new Photo(photo), BorderLayout.CENTER);
-        JPanel caption = new JPanel(new GridLayout(0, 1, 0, 2));
+        JPanel caption = new JPanel(new GridLayout(0, 1, 0, 4));
         caption.setBackground(MarketplaceStyle.SURFACE);
-        caption.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        caption.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
         caption.add(MarketplaceStyle.label(name, 14, Font.BOLD, MarketplaceStyle.INK));
         String amount = NumberFormat.getCurrencyInstance(Locale.CANADA).format(price);
         caption.add(MarketplaceStyle.label(amount, 20, Font.BOLD, MarketplaceStyle.NAVY));
