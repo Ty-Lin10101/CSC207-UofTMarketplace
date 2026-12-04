@@ -1,9 +1,8 @@
 package view;
 
-import Entities.Listing;
 import interface_adapter.searchListings.searchListingsController;
 import interface_adapter.searchListings.searchListingsViewModel;
-import use_case.searchListings.SearchListingFilters;
+import interface_adapter.searchListings.searchListingsViewModel.SearchResult;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -61,7 +60,7 @@ public final class SearchListingsView extends JPanel {
     private final JLabel message = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.MUTED);
     private final Consumer<Integer> onSelectListing;
     private searchListingsController controller;
-    private List<Listing> displayedListings = List.of();
+    private List<SearchResult> displayedListings = List.of();
     private boolean resetting;
     private boolean searching;
     private int requestedRevision;
@@ -253,23 +252,23 @@ public final class SearchListingsView extends JPanel {
     }
 
     private void renderCards() {
-        List<Listing> listings = new ArrayList<>(displayedListings);
-        Comparator<Listing> ordering;
+        List<SearchResult> listings = new ArrayList<>(displayedListings);
+        Comparator<SearchResult> ordering;
         switch (sort.getSelectedIndex()) {
             case 1:
-                ordering = Comparator.comparingDouble(Listing::getPrice);
+                ordering = Comparator.comparingDouble(SearchResult::getPrice);
                 break;
             case 2:
-                ordering = Comparator.comparingDouble(Listing::getPrice).reversed();
+                ordering = Comparator.comparingDouble(SearchResult::getPrice).reversed();
                 break;
             default:
-                ordering = Comparator.comparing(Listing::getTimePosted,
+                ordering = Comparator.comparing(SearchResult::getTimePosted,
                         Comparator.nullsLast(Comparator.reverseOrder()));
                 break;
         }
         listings.sort(ordering);
         results.removeAll();
-        for (Listing listing : listings) {
+        for (SearchResult listing : listings) {
             List<String> metadata = new ArrayList<>();
             for (String value : new String[]{listing.getCondition(), listing.getCampus()}) {
                 if (value != null && !value.isBlank()) {
@@ -302,19 +301,19 @@ public final class SearchListingsView extends JPanel {
         ++requestedRevision;
         pendingSearch = null;
         try {
-            SearchListingFilters filters = new SearchListingFilters(
-                    parsePrice(minimumPrice.getText()), parsePrice(maximumPrice.getText()),
-                    selectedFilter(category, ANY_CATEGORY), selectedFilter(condition, ANY_CONDITION),
-                    selectedFilter(campus, ANY_CAMPUS));
+            Double min = parsePrice(minimumPrice.getText());
+            Double max = parsePrice(maximumPrice.getText());
+            String selectedCategory = selectedFilter(category, ANY_CATEGORY);
+            String selectedCondition = selectedFilter(condition, ANY_CONDITION);
+            String selectedCampus = selectedFilter(campus, ANY_CAMPUS);
             String searchTerm = keyword.getText().trim();
             resultsTitle.setText(searchTerm.isEmpty() ? "Browse listings" : "Search results");
             message.setText("Searching…");
-            pendingSearch = () -> controller.execute(searchTerm, filters);
+            pendingSearch = () -> controller.execute(searchTerm, min, max,
+                    selectedCategory, selectedCondition, selectedCampus);
             runPendingSearch();
         } catch (NumberFormatException exception) {
             message.setText("Enter a valid number for each price.");
-        } catch (IllegalArgumentException exception) {
-            message.setText(exception.getMessage());
         }
     }
 
@@ -345,7 +344,9 @@ public final class SearchListingsView extends JPanel {
                     }
                 } catch (ExecutionException exception) {
                     if (revision == requestedRevision) {
-                        message.setText("Could not search listings: " + exception.getCause().getMessage());
+                        Throwable cause = exception.getCause();
+                        message.setText(cause instanceof IllegalArgumentException ? cause.getMessage()
+                                : "Could not search listings: " + cause.getMessage());
                     }
                 } finally {
                     searching = false;
@@ -355,7 +356,7 @@ public final class SearchListingsView extends JPanel {
         }.execute();
     }
 
-    private void showListing(Listing listing) {
+    private void showListing(SearchResult listing) {
         if (onSelectListing != null) {
             onSelectListing.accept(listing.getId());
             return;

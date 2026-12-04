@@ -1,0 +1,190 @@
+@startuml UC_Search_Filter_Listings
+title Search and Filter Listings | UofT Marketplace
+skinparam linetype ortho
+skinparam backgroundColor #17181C
+skinparam defaultFontName Segoe UI
+skinparam defaultFontColor #ECEEF4
+skinparam ArrowColor #A5AFC1
+skinparam ArrowThickness 1.5
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classBackgroundColor #2B2D33
+skinparam classBorderColor #6A7180
+skinparam classFontColor #ECEEF4
+skinparam classAttributeFontColor #D8DCE7
+skinparam packageBorderColor #757C8C
+skinparam packageFontColor #ECEEF4
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 48
+hide empty members
+
+package "Presentation" as Presentation #202A39 {
+  class "SearchListingsView" as View {
+    - keyword : JTextField
+    - category : JComboBox
+    - condition : JComboBox
+    - campus : JComboBox
+    - minimumPrice : JTextField
+    - maximumPrice : JTextField
+    - sort : JComboBox
+    - controller : searchListingsController
+    + connect(controller, viewModel)
+    - search()
+    - renderCards()
+    - showListing(listing : SearchResult)
+  }
+}
+
+package "Interface Adapters" as Adapters #1C2D27 {
+  class "searchListingsController" as Controller {
+    - searchListingsInteractor : searchListingInputBoundary
+    + execute(userInput : String, minimumPrice : Double, maximumPrice : Double, category : String, condition : String, campus : String)
+  }
+
+  class "searchListingsPresenter" as Presenter {
+    - viewModel : searchListingsViewModel
+    + prepareSuccessView(outputData : searchListingOutputData)
+  }
+
+  class "searchListingsViewModel" as ViewModel {
+    + RESULTS : String
+    + addListener(listener : PropertyChangeListener)
+    ~ showResults(listings : List<SearchResult>)
+  }
+
+  class "SearchResults" as Results {
+    - listings : List<SearchResult>
+    + getListings() : List<SearchResult>
+  }
+
+  class "SearchResult" as SearchResult {
+    - id : int
+    - name : String
+    - description : String
+    - price : double
+    - categories : List<String>
+    - condition : String
+    - campus : String
+    - timePosted : LocalDateTime
+    - mainImage : String
+    + getId() : int
+    + getName() : String
+    + getPrice() : double
+    + getMainImage() : String
+  }
+}
+
+package "Application Business Rules" as UseCases #30242B {
+  class "searchListingInputData" as InputData {
+    - userInput : String
+    - filters : SearchListingFilters
+    + getUserInput() : String
+    + getFilters() : SearchListingFilters
+  }
+
+  class "SearchListingFilters" as Filters {
+    - minimumPrice : Double
+    - maximumPrice : Double
+    - category : String
+    - condition : String
+    - campus : String
+    + none() : SearchListingFilters
+  }
+
+  interface "searchListingInputBoundary" as InputBoundary {
+    + execute(inputData : searchListingInputData) : searchListingOutputData
+  }
+
+  interface "searchListingOutputBoundary" as OutputBoundary {
+    + prepareSuccessView(outputData : searchListingOutputData)
+  }
+
+  interface "searchListingDataAccessInterface" as DataAccess {
+    + findListingsByKeyword(keyword : String) : ArrayList<Listing>
+  }
+
+  class "searchListingOutputData" as OutputData {
+    - userInput : String
+    - listings : ArrayList<Listing>
+    + getUserInput() : String
+    + getListings() : ArrayList<Listing>
+  }
+
+  class "searchListingsInteractor" as Interactor {
+    - listingDataAccess : searchListingDataAccessInterface
+    - searchPresenter : searchListingOutputBoundary
+    + execute(inputData : searchListingInputData) : searchListingOutputData
+    - matchesFilters(listing : Listing, filters : SearchListingFilters) : boolean
+  }
+}
+
+package "Entities" as Domain #2C2B22 {
+  class "Listing" as Listing {
+    - id : int
+    - name : String
+    - description : String
+    - price : double
+    - condition : String
+    - categories : List<String>
+    - campus : String
+    - status : Status
+    - timePosted : LocalDateTime
+  }
+}
+
+package "Data Access" as Data #202A39 {
+  class "searchListingsDataAccessObject" as SupabaseDAO {
+    - listings : SupabaseTable
+    + findListingsByKeyword(keyword : String) : ArrayList<Listing>
+  }
+
+  class "InMemoryMarketplaceDataAccessObject" as MemoryDAO {
+    - listings : Map<Integer, Listing>
+    + findListingsByKeyword(keyword : String) : ArrayList<Listing>
+  }
+}
+
+package "Composition Root" as Composition #202A39 {
+  class "app.Main.Marketplace" as Marketplace {
+    - store : InMemoryMarketplaceDataAccessObject
+    - databaseListings : searchListingsDataAccessObject
+    - showHome()
+  }
+}
+
+View --> Controller : depends on
+View --> ViewModel : depends on
+Controller --> InputBoundary : depends on
+Controller --> InputData : depends on
+Controller --> Filters : depends on
+Interactor ..|> InputBoundary : implements
+Interactor --> DataAccess : depends on
+Interactor --> OutputBoundary : depends on
+Interactor --> Filters : depends on
+Interactor --> InputData : depends on
+Interactor --> OutputData : depends on
+Interactor --> Listing : depends on
+Presenter ..|> OutputBoundary : implements
+Presenter --> OutputData : depends on
+Presenter --> ViewModel : depends on
+Presenter --> Listing : depends on
+Presenter --> SearchResult : depends on
+ViewModel *-- Results
+Results o-- "0..*" SearchResult
+OutputData o-- "0..*" Listing
+InputData --> Filters
+SupabaseDAO ..|> DataAccess : implements
+MemoryDAO ..|> DataAccess : implements
+SupabaseDAO --> Listing : depends on
+MemoryDAO o-- "0..*" Listing
+Marketplace --> View : depends on
+Marketplace --> Controller : depends on
+Marketplace --> ViewModel : depends on
+Marketplace --> Presenter : depends on
+Marketplace --> Interactor : depends on
+Marketplace --> SupabaseDAO : depends on
+Marketplace --> MemoryDAO : depends on
+
+caption Only classes participating in the listing search/filter flow are shown. Listing details opened from a result are out of scope.
+@enduml

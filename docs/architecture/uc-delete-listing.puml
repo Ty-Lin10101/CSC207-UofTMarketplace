@@ -1,0 +1,162 @@
+@startuml UC_Delete_Listing
+title Delete Listing | UofT Marketplace
+skinparam linetype ortho
+skinparam backgroundColor #17181C
+skinparam defaultFontName Segoe UI
+skinparam defaultFontColor #ECEEF4
+skinparam ArrowColor #A5AFC1
+skinparam ArrowThickness 1.5
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classBackgroundColor #2B2D33
+skinparam classBorderColor #6A7180
+skinparam classFontColor #ECEEF4
+skinparam classAttributeFontColor #D8DCE7
+skinparam packageBorderColor #757C8C
+skinparam packageFontColor #ECEEF4
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 48
+hide empty members
+
+package "Presentation" as Presentation #202A39 {
+  class "deleteListingView" as View {
+    - message : JLabel
+    - listingId : int
+    - controller : DeleteListingController
+    - viewModel : DeleteListingViewModel
+    - onDeleted : Runnable
+  }
+}
+
+package "Interface Adapters" as Adapters #1C2D27 {
+  class "DeleteListingController" as Controller {
+    - interactor : DeleteListingInputBoundary
+    + execute(listingId : int)
+  }
+
+  class "DeleteListingPresenter" as Presenter {
+    - viewModel : DeleteListingViewModel
+    + prepareSuccessView(outputData : DeleteListingOutputData)
+    + prepareFailView(errorMessage : String)
+  }
+
+  class "DeleteListingViewModel" as ViewModel {
+    + STATE : String
+    - deleted : boolean
+    - deletedListingId : int
+    - errorMessage : String
+    + addPropertyChangeListener(listener : PropertyChangeListener)
+    ~ showDeleted(listingId : int)
+    ~ showError(message : String)
+    + isDeleted() : boolean
+    + getDeletedListingId() : int
+    + getErrorMessage() : String
+  }
+}
+
+package "Application Business Rules" as UseCases #30242B {
+  class "DeleteListingInputData" as InputData {
+    - listingId : int
+    + getListingId() : int
+  }
+
+  interface "DeleteListingInputBoundary" as InputBoundary {
+    + execute(inputData : DeleteListingInputData)
+  }
+
+  interface "DeleteListingOutputBoundary" as OutputBoundary {
+    + prepareSuccessView(outputData : DeleteListingOutputData)
+    + prepareFailView(errorMessage : String)
+  }
+
+  interface "DeleteListingDataAccessInterface" as DataAccess {
+    + deleteListing(listingId : int) : boolean
+  }
+
+  interface "CurrentUserDataAccessInterface" as CurrentUser {
+    + getCurrentUsername() : String
+  }
+
+  class "DeleteListingOutputData" as OutputData {
+    - listingId : int
+    + getListingId() : int
+  }
+
+  class "DeleteListingInteractor" as Interactor {
+    - dataAccess : DeleteListingDataAccessInterface
+    - currentUser : CurrentUserDataAccessInterface
+    - presenter : DeleteListingOutputBoundary
+    + execute(inputData : DeleteListingInputData)
+  }
+}
+
+package "Composition Root" as Composition #202A39 {
+  class "app.Main.Marketplace" as Marketplace {
+    - supabase : SupabaseRestClient
+    - marketplaceSession : MarketplaceSession
+    - details(id : int, localDemo : boolean)
+  }
+}
+
+package "Data Access" as Data #202A39 {
+  class "DeleteListingDataAccessObject" as SupabaseDAO {
+    - listings : SupabaseTable
+    - images : SupabaseTable
+    - restClient : SupabaseRestClient
+    - session : MarketplaceSession
+    + deleteListing(listingId : int) : boolean
+  }
+
+  class "MarketplaceSession" as Session {
+    - profileId : String
+    - username : String
+    - accessToken : String
+    + getCurrentUsername() : String
+    + isSignedIn() : boolean
+    + getAccessToken() : String
+  }
+}
+
+' Top row: Presentation | Adapters | Use cases
+' Bottom row: Composition root | Data access
+View -[hidden]right-> Controller
+Controller -[hidden]right-> InputData
+Controller -[hidden]down-> Presenter
+Presenter -[hidden]down-> ViewModel
+InputData -[hidden]down-> InputBoundary
+InputBoundary -[hidden]down-> OutputBoundary
+OutputBoundary -[hidden]down-> OutputData
+OutputData -[hidden]down-> DataAccess
+DataAccess -[hidden]right-> CurrentUser
+CurrentUser -[hidden]right-> Interactor
+View -[hidden]down-> Marketplace
+Marketplace -[hidden]right-> SupabaseDAO
+SupabaseDAO -[hidden]right-> Session
+
+View -[norank]-> Controller
+View -[norank]-> ViewModel
+Controller -[norank]-> InputBoundary
+Controller -[norank]-> InputData
+Interactor .[norank].|> InputBoundary
+Interactor -[norank]-> DataAccess
+Interactor -[norank]-> CurrentUser
+Interactor -[norank]-> OutputBoundary
+Interactor -[norank]-> InputData
+Interactor -[norank]-> OutputData
+Presenter .[norank].|> OutputBoundary
+Presenter -[norank]-> OutputData
+Presenter -[norank]-> ViewModel
+SupabaseDAO .[norank].|> DataAccess
+Session .[norank].|> CurrentUser
+SupabaseDAO -[norank]-> Session
+Marketplace -[norank]-> View
+Marketplace -[norank]-> Controller
+Marketplace -[norank]-> ViewModel
+Marketplace -[norank]-> Presenter
+Marketplace -[norank]-> Interactor
+Marketplace -[norank]-> SupabaseDAO
+Marketplace -[norank]-> Session
+
+caption Only classes in the marketplace delete-listing flow are shown. Main wires DeleteListingDataAccessObject (Supabase) and MarketplaceSession; ownership is enforced by RLS.
+@enduml
