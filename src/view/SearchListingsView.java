@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
 import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
-import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
 /** Browse and filter the listings returned by the existing search use case. */
 public final class SearchListingsView extends JPanel {
@@ -105,9 +105,9 @@ public final class SearchListingsView extends JPanel {
     }
 
     private JPanel hero() {
-        JPanel banner = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.TINT, MarketplaceStyle.LINE, 26);
+        JPanel banner = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.NAVY, null, 26);
         JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
-        JLabel title = MarketplaceStyle.label("Find it on campus.", 56, Font.BOLD, MarketplaceStyle.NAVY);
+        JLabel title = MarketplaceStyle.label("Find it on campus.", 56, Font.BOLD, MarketplaceStyle.SURFACE);
         Font headline = new Font("Garamond", Font.BOLD, title.getFont().getSize());
         if (!"Garamond".equals(headline.getFamily(Locale.ROOT))) {
             headline = new Font(Font.SERIF, Font.BOLD, headline.getSize());
@@ -115,12 +115,12 @@ public final class SearchListingsView extends JPanel {
         title.setFont(headline);
         copy.add(title, BorderLayout.CENTER);
         copy.add(MarketplaceStyle.label("Buy and sell secondhand with U of T students.",
-                15, Font.PLAIN, MarketplaceStyle.MUTED), BorderLayout.SOUTH);
+                15, Font.PLAIN, MarketplaceStyle.TINT), BorderLayout.SOUTH);
         banner.add(copy, BorderLayout.NORTH);
 
         MarketplaceStyle.field(keyword);
         keyword.getAccessibleContext().setAccessibleName("Search listings");
-        JButton searchButton = MarketplaceStyle.button("Search", PRIMARY);
+        JButton searchButton = MarketplaceStyle.button("Search", SECONDARY);
         searchButton.addActionListener(event -> search());
         keyword.addActionListener(event -> search());
         JPanel searchBar = MarketplaceStyle.clear(new BorderLayout(6, 0));
