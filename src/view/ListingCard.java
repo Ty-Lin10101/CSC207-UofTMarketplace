@@ -39,7 +39,7 @@ final class ListingCard extends JButton {
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setBorder(MarketplaceStyle.outline(MarketplaceStyle.LINE));
-        setPreferredSize(new Dimension(190, 240));
+        setPreferredSize(new Dimension(190, 350));
         getAccessibleContext().setAccessibleName(open == null ? name : "View listing: " + name);
 
         add(new Photo(photo), BorderLayout.CENTER);
