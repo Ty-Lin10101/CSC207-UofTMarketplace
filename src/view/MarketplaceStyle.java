@@ -8,10 +8,12 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
+import javax.swing.border.AbstractBorder;
 import javax.swing.border.Border;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -22,6 +24,8 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.geom.RoundRectangle2D;
 
 /** The prototype's shared Swing palette and components. */
 final class MarketplaceStyle {
@@ -38,7 +42,7 @@ final class MarketplaceStyle {
     static final Color ERROR = new Color(0xA6141E);
     private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
     private static final Color FOCUS = new Color(0x5579C7);
-    private static final int CORNER = 10;
+    static final int CORNER = 10;
 
     enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION }
 
@@ -120,8 +124,25 @@ final class MarketplaceStyle {
         return scroll(wrapper);
     }
 
+    static Border outline(Color line) {
+        return new AbstractBorder() {
+            @Override
+            public Insets getBorderInsets(Component component, Insets insets) {
+                insets.set(1, 1, 1, 1);
+                return insets;
+            }
+
+            @Override
+            public void paintBorder(Component component, Graphics graphics, int x, int y, int width, int height) {
+                Graphics local = graphics.create(x, y, width, height);
+                paintSurface(local, width, height, null, component.hasFocus() ? FOCUS : line);
+                local.dispose();
+            }
+        };
+    }
+
     static Border inputBorder() {
-        return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),
+        return BorderFactory.createCompoundBorder(outline(LINE),
                 BorderFactory.createEmptyBorder(5, 9, 5, 9));
     }
 
@@ -129,19 +150,28 @@ final class MarketplaceStyle {
         field.setFont(font(14, Font.PLAIN));
         field.setForeground(INK);
         field.setBackground(FIELD);
-        field.setBorder(field instanceof JComboBox ? BorderFactory.createLineBorder(LINE) : inputBorder());
+        field.setOpaque(false);
+        field.setBorder(field instanceof JComboBox ? outline(LINE) : inputBorder());
         Dimension preferred = field.getPreferredSize();
         field.setPreferredSize(new Dimension(preferred.width, Math.max(36, preferred.height)));
     }
 
-    private static void paintSurface(Graphics graphics, int width, int height, Color fill, Color line) {
+    static Shape roundedShape(int x, int y, int width, int height) {
+        return new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, Math.max(0, width - 1),
+                Math.max(0, height - 1), CORNER, CORNER);
+    }
+
+    static void paintSurface(Graphics graphics, int width, int height, Color fill, Color line) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(fill);
-        g.fillRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
+        Shape surface = roundedShape(0, 0, width, height);
+        if (fill != null) {
+            g.setColor(fill);
+            g.fill(surface);
+        }
         if (line != null) {
             g.setColor(line);
-            g.drawRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
+            g.draw(surface);
         }
         g.dispose();
     }

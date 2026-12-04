@@ -96,10 +96,7 @@ public final class ChatView extends JPanel {
         inboxPanel.add(refresh, BorderLayout.SOUTH);
 
         heading.setBorder(BorderFactory.createEmptyBorder(10, 12, 8, 12));
-        draft.setFont(MarketplaceStyle.font(14, Font.PLAIN));
-        draft.setBackground(MarketplaceStyle.FIELD);
-        draft.setForeground(MarketplaceStyle.INK);
-        draft.setBorder(MarketplaceStyle.inputBorder());
+        MarketplaceStyle.field(draft);
         draft.setLineWrap(true);
         draft.setWrapStyleWord(true);
         draft.getAccessibleContext().setAccessibleName("Message text");

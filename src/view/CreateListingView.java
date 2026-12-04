@@ -168,6 +168,7 @@ public final class CreateListingView extends JPanel {
         controls.add(removePhoto);
         controls.add(photoCount);
         JPanel picker = MarketplaceStyle.clear(new BorderLayout(0, 6));
+        photos.setOpaque(false);
         photos.setBorder(MarketplaceStyle.inputBorder());
         picker.add(MarketplaceStyle.scroll(photos), BorderLayout.CENTER);
         picker.add(controls, BorderLayout.SOUTH);

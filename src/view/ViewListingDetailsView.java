@@ -286,8 +286,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
     private void showPhoto(int index) {
         for (int i = 0; i < thumbnails.getComponentCount(); i++) {
-            ((JComponent) thumbnails.getComponent(i)).setBorder(BorderFactory.createLineBorder(
-                    i == index ? BLUE : PAPER, 2));
+            ((JComponent) thumbnails.getComponent(i)).setBorder(MarketplaceStyle.outline(i == index ? BLUE : LINE));
         }
         currentPhoto = photos.isEmpty() ? null : load(photos.get(index));
         photoPreview.setText(photos.isEmpty() ? "No photos" : currentPhoto == null ? "Photo unavailable" : "");

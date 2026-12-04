@@ -38,7 +38,7 @@ final class ListingCard extends JButton {
         setFocusPainted(false);
         setRolloverEnabled(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setBorder(BorderFactory.createLineBorder(MarketplaceStyle.LINE));
+        setBorder(MarketplaceStyle.outline(MarketplaceStyle.LINE));
         setPreferredSize(new Dimension(190, 194));
         getAccessibleContext().setAccessibleName(open == null ? name : "View listing: " + name);
 
@@ -62,11 +62,18 @@ final class ListingCard extends JButton {
     }
 
     @Override
+    protected void paintChildren(Graphics graphics) {
+        Graphics2D clipped = (Graphics2D) graphics.create();
+        clipped.clip(MarketplaceStyle.roundedShape(1, 1, getWidth() - 2, getHeight() - 2));
+        super.paintChildren(clipped);
+        clipped.dispose();
+    }
+
+    @Override
     protected void paintBorder(Graphics graphics) {
         Color outline = hasFocus() ? MarketplaceStyle.BLUE
                 : getModel().isRollover() ? MarketplaceStyle.MUTED : MarketplaceStyle.LINE;
-        graphics.setColor(outline);
-        graphics.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
+        MarketplaceStyle.paintSurface(graphics, getWidth(), getHeight(), null, outline);
     }
 
     private static final class Photo extends JComponent {

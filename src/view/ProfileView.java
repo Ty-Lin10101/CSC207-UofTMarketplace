@@ -59,13 +59,11 @@ import static view.MarketplaceStyle.PAPER;
 public class ProfileView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final long MAX_PICTURE_BYTES = 5L * 1024 * 1024;
-    private static final int RADIUS = 14;
     private static final int CARD_WIDTH = 560;
     private static final int CARD_PADDING = 22;
     private static final int AVATAR_SIZE = 64;
 
     // Colours matching LoginView and ViewListingDetailsView.
-    private static final Color FIELD_BACKGROUND = new Color(0xFBFDFF);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
     private static final Color AVATAR_FILL = new Color(0xE7EDF9);
     private static final Color LISTING_FILL = new Color(0xF4F6FA);
@@ -327,14 +325,14 @@ public class ProfileView extends JPanel {
             else {
                 g.setColor(LISTING_FILL);
             }
-            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, MarketplaceStyle.CORNER, MarketplaceStyle.CORNER);
             if (hover) {
                 g.setColor(BLUE);
             }
             else {
                 g.setColor(LINE);
             }
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, RADIUS, RADIUS);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, MarketplaceStyle.CORNER, MarketplaceStyle.CORNER);
             g.dispose();
         }
     }
@@ -365,13 +363,10 @@ public class ProfileView extends JPanel {
         clearPicture.setEnabled(editing);
         myProfile.setEnabled(!editing);
         bio.setEditable(editing);
-        bio.setOpaque(editing);
+        bio.setOpaque(false);
         if (editing) {
-            bio.setBackground(FIELD_BACKGROUND);
             bio.setForeground(INK);
-            bio.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(LINE, 1),
-                    BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+            bio.setBorder(MarketplaceStyle.inputBorder());
         }
         else {
             bio.setForeground(DESCRIPTION);
@@ -569,23 +564,15 @@ public class ProfileView extends JPanel {
     }
 
     private static void styleInput(JTextField field) {
-        field.setBackground(FIELD_BACKGROUND);
-        field.setForeground(INK);
-        field.setFont(field.getFont().deriveFont(14f));
+        MarketplaceStyle.field(field);
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         field.setPreferredSize(new Dimension(200, 38));
-        field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(LINE, 1),
-                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
     }
 
     private static void styleCombo(JComboBox<String> box) {
-        box.setBackground(FIELD_BACKGROUND);
-        box.setForeground(INK);
-        box.setFont(box.getFont().deriveFont(Font.PLAIN, 14f));
+        MarketplaceStyle.field(box);
         box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         box.setPreferredSize(new Dimension(200, 38));
-        box.setBorder(BorderFactory.createLineBorder(LINE, 1));
     }
 
     private static void stylePrimaryButton(JButton button) {
