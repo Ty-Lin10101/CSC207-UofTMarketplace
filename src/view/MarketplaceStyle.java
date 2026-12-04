@@ -1,0 +1,152 @@
+package view;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.border.Border;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.LayoutManager;
+import java.awt.RenderingHints;
+
+/** The prototype's shared Swing palette and components. */
+final class MarketplaceStyle {
+    static final Color PAPER = new Color(0xF8F7F3);
+    static final Color SURFACE = Color.WHITE;
+    static final Color NAVY = new Color(0x10264A);
+    static final Color BLUE = new Color(0x224B96);
+    static final Color INK = new Color(0x152642);
+    static final Color MUTED = new Color(0x52617A);
+    static final Color LINE = new Color(0xE3E4E8);
+    static final Color TINT = new Color(0xEAF0FB);
+    static final Color MEDIA = new Color(0xE9EDF4);
+    static final Color FIELD = new Color(0xFBFDFF);
+    static final Color ERROR = new Color(0xA6141E);
+    private static final Color FOCUS = new Color(0x5579C7);
+    private static final int CORNER = 10;
+
+    enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION }
+
+    private MarketplaceStyle() {
+    }
+
+    static Font font(int size, int style) {
+        return new Font("Segoe UI", style, size);
+    }
+
+    static JLabel label(String text, int size, int style, Color color) {
+        JLabel label = new JLabel();
+        label.putClientProperty("html.disable", true);
+        label.setText(text);
+        label.setFont(font(size, style));
+        label.setForeground(color);
+        return label;
+    }
+
+    static JButton button(String text, ButtonKind kind) {
+        return new ActionButton(text, kind);
+    }
+
+    static JPanel panel(LayoutManager layout, Color fill, Color line, int padding) {
+        JPanel panel = new JPanel(layout) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                paintSurface(graphics, getWidth(), getHeight(), getBackground(), line);
+            }
+        };
+        panel.setOpaque(false);
+        panel.setBackground(fill);
+        panel.setBorder(BorderFactory.createEmptyBorder(padding, padding, padding, padding));
+        return panel;
+    }
+
+    static JPanel clear(LayoutManager layout) {
+        JPanel panel = new JPanel(layout);
+        panel.setOpaque(false);
+        return panel;
+    }
+
+    static JScrollPane scroll(JComponent content) {
+        JScrollPane scroll = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        return scroll;
+    }
+
+    static Border inputBorder() {
+        return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(LINE),
+                BorderFactory.createEmptyBorder(5, 9, 5, 9));
+    }
+
+    static void field(JComponent field) {
+        field.setFont(font(14, Font.PLAIN));
+        field.setForeground(INK);
+        field.setBackground(FIELD);
+        field.setBorder(inputBorder());
+        Dimension preferred = field.getPreferredSize();
+        field.setPreferredSize(new Dimension(preferred.width, Math.max(36, preferred.height)));
+    }
+
+    private static void paintSurface(Graphics graphics, int width, int height, Color fill, Color line) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(fill);
+        g.fillRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
+        if (line != null) {
+            g.setColor(line);
+            g.drawRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
+        }
+        g.dispose();
+    }
+
+    private static final class ActionButton extends JButton {
+        private final ButtonKind kind;
+
+        private ActionButton(String text, ButtonKind kind) {
+            super(text);
+            this.kind = kind;
+            putClientProperty("html.disable", true);
+            setFont(font(13, Font.BOLD));
+            setForeground(kind == ButtonKind.PRIMARY ? SURFACE : NAVY);
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+            setBorder(BorderFactory.createEmptyBorder(9, 12, 9, 12));
+            setMargin(new Insets(0, 0, 0, 0));
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            boolean highlighted = getModel().isRollover() || getModel().isSelected() || getModel().isPressed();
+            Color fill;
+            Color line = null;
+            switch (kind) {
+                case PRIMARY:
+                    fill = isEnabled() ? (highlighted ? BLUE : NAVY) : MEDIA;
+                    break;
+                case SECONDARY:
+                    fill = highlighted ? TINT : SURFACE;
+                    line = LINE;
+                    break;
+                default:
+                    fill = highlighted ? TINT : SURFACE;
+                    break;
+            }
+            paintSurface(graphics, getWidth(), getHeight(), fill, hasFocus() ? FOCUS : line);
+            super.paintComponent(graphics);
+        }
+    }
+}
