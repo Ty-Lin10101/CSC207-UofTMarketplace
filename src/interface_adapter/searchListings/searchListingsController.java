@@ -11,11 +11,10 @@ public final class searchListingsController {
         this.searchListingsInteractor = searchListingsInteractor;
     }
 
-    public void execute(String userInput) {
-        execute(userInput, SearchListingFilters.none());
-    }
-
-    public void execute(String userInput, SearchListingFilters filters) {
+    public void execute(String userInput, Double minimumPrice, Double maximumPrice,
+                        String category, String condition, String campus) {
+        SearchListingFilters filters = new SearchListingFilters(
+                minimumPrice, maximumPrice, category, condition, campus);
         searchListingInputData inputData = new searchListingInputData(userInput, filters);
         searchListingsInteractor.execute(inputData);
     }

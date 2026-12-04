@@ -1,9 +1,7 @@
 package view;
 
-import Entities.Listing;
 import interface_adapter.searchListings.searchListingsController;
 import interface_adapter.searchListings.searchListingsViewModel;
-import use_case.searchListings.SearchListingFilters;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -117,18 +115,18 @@ public final class SearchListingsView extends JPanel {
         search();
     }
 
-    private void showResults(List<Listing> searchResults) {
-        ArrayList<Listing> listings = new ArrayList<>(searchResults);
-        Comparator<Listing> ordering = sortOrder == 1
-                ? Comparator.comparingDouble(Listing::getPrice)
+    private void showResults(List<searchListingsViewModel.SearchResult> searchResults) {
+        ArrayList<searchListingsViewModel.SearchResult> listings = new ArrayList<>(searchResults);
+        Comparator<searchListingsViewModel.SearchResult> ordering = sortOrder == 1
+                ? Comparator.comparingDouble(searchListingsViewModel.SearchResult::getPrice)
                 : sortOrder == 2
-                ? Comparator.comparingDouble(Listing::getPrice).reversed()
-                : Comparator.comparing(Listing::getTimePosted,
+                ? Comparator.comparingDouble(searchListingsViewModel.SearchResult::getPrice).reversed()
+                : Comparator.comparing(searchListingsViewModel.SearchResult::getTimePosted,
                 Comparator.nullsLast(Comparator.reverseOrder()));
         listings.sort(ordering);
 
         results.removeAll();
-        for (Listing listing : listings) {
+        for (searchListingsViewModel.SearchResult listing : listings) {
             JButton result = new JButton(listing.getName() + "  —  "
                     + NumberFormat.getCurrencyInstance(Locale.CANADA).format(listing.getPrice()));
             result.setHorizontalAlignment(JButton.LEFT);
@@ -147,15 +145,16 @@ public final class SearchListingsView extends JPanel {
         try {
             Double min = parsePrice(minimumPrice.getText());
             Double max = parsePrice(maximumPrice.getText());
-            SearchListingFilters filters = new SearchListingFilters(
-                    min, max, selectedFilter(category, "Any category"),
-                    selectedFilter(condition, "Any condition"), selectedFilter(campus, "Any campus"));
             String searchTerm = keyword.getText();
+            String selectedCategory = selectedFilter(category, "Any category");
+            String selectedCondition = selectedFilter(condition, "Any condition");
+            String selectedCampus = selectedFilter(campus, "Any campus");
             message.setText("Searching...");
             new SwingWorker<Void, Void>() {
                 @Override
                 protected Void doInBackground() {
-                    controller.execute(searchTerm, filters);
+                    controller.execute(searchTerm, min, max,
+                            selectedCategory, selectedCondition, selectedCampus);
                     return null;
                 }
 
@@ -183,7 +182,7 @@ public final class SearchListingsView extends JPanel {
         }
     }
 
-    private void showListing(Listing listing) {
+    private void showListing(searchListingsViewModel.SearchResult listing) {
         if (onSelectListing != null) {
             onSelectListing.accept(listing.getId());
             return;
