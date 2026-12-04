@@ -72,10 +72,11 @@ public final class MarketplaceDemoTest {
         click("Blue bike — $25.00");
         click("Bookmark");
         click("My bookmarks");
-        click("Blue bike — $25.00");
+        click("View listing");
         click("Bookmarked");
         click("My bookmarks");
-        check(button("Blue bike — $25.00") == null, "Removed listing still appears in bookmarks");
+        check(components(app, JLabel.class).stream().noneMatch(label ->
+                "Blue bike".equals(label.getText())), "Removed listing still appears in bookmarks");
         check(components(app, JLabel.class).stream().anyMatch(label ->
                 "You haven't saved any listings yet".equals(label.getText())), "Missing empty state");
         click("Back to marketplace");

@@ -370,7 +370,7 @@ public final class Main {
             ViewBookmarksViewModel model = new ViewBookmarksViewModel();
             ViewBookmarksController controller = new ViewBookmarksController(new ViewBookmarksInteractor(
                     bookmarkData, new ViewBookmarksPresenter(model)));
-            display(backBar(), new ViewBookmarksView(controller, model, id -> details(id, false)));
+            display(null, new ViewBookmarksView(controller, model, id -> details(id, false), this::showHome));
             controller.execute();
         }
 
