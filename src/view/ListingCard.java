@@ -40,7 +40,7 @@ final class ListingCard extends JButton {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setBorder(BorderFactory.createLineBorder(MarketplaceStyle.LINE));
         setPreferredSize(new Dimension(190, 194));
-        getAccessibleContext().setAccessibleName("View listing: " + name);
+        getAccessibleContext().setAccessibleName(open == null ? name : "View listing: " + name);
 
         add(new Photo(photo), BorderLayout.CENTER);
         JPanel caption = new JPanel(new GridLayout(0, 1, 0, 2));
@@ -53,7 +53,12 @@ final class ListingCard extends JButton {
             caption.add(MarketplaceStyle.label(details, 12, Font.PLAIN, MarketplaceStyle.MUTED));
         }
         add(caption, BorderLayout.SOUTH);
-        addActionListener(event -> open.run());
+        if (open == null) {
+            setEnabled(false);
+            setCursor(Cursor.getDefaultCursor());
+        } else {
+            addActionListener(event -> open.run());
+        }
     }
 
     @Override

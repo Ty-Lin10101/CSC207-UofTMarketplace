@@ -391,7 +391,7 @@ public final class Main {
             ViewBookmarksViewModel model = new ViewBookmarksViewModel();
             ViewBookmarksController controller = new ViewBookmarksController(new ViewBookmarksInteractor(
                     bookmarkData, new ViewBookmarksPresenter(model)));
-            display(Destination.SAVED, new ViewBookmarksView(controller, model, id -> details(id, false), this::showHome));
+            display(Destination.SAVED, new ViewBookmarksView(controller, model, id -> details(id, false)));
             controller.execute();
         }
 
