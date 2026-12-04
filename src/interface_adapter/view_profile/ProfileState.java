@@ -19,8 +19,8 @@ public class ProfileState {
     private String bio = "";
     private String campus = "";
     private String rating = "";
-    private List<String> listings = new ArrayList<>();
     private List<ReviewSummary> reviews = List.of();
+    private List<ListingRow> listings = new ArrayList<>();
     private boolean ownProfile;
     private boolean editing;
     private String message = "";
@@ -73,11 +73,11 @@ public class ProfileState {
         this.rating = rating;
     }
 
-    public List<String> getListings() {
+    public List<ListingRow> getListings() {
         return Collections.unmodifiableList(listings);
     }
 
-    public void setListings(List<String> listings) {
+    public void setListings(List<ListingRow> listings) {
         this.listings = new ArrayList<>(listings);
     }
 
@@ -111,5 +111,35 @@ public class ProfileState {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    /** One active listing on the profile, with the id needed to open it. */
+    public static final class ListingRow {
+        private final int id;
+        private final String title;
+        private final String price;
+
+        public ListingRow(int id, String title, String price) {
+            this.id = id;
+            this.title = title;
+            this.price = price;
+        }
+
+        public int getId() {
+            return id;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        /**
+         * Returns the price ready to show, such as "$12.50".
+         *
+         * @return the formatted price
+         */
+        public String getPrice() {
+            return price;
+        }
     }
 }

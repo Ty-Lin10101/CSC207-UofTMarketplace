@@ -397,7 +397,8 @@ public final class Main {
             EditProfileController editController = new EditProfileController(
                     new EditProfileInteractor(new EditProfileDataAccessObject(supabase, supabaseSession),
                             new EditProfilePresenter(model)));
-            ProfileView view = new ProfileView(model, viewController, editController);
+            ProfileView view = new ProfileView(model, viewController, editController,
+                    listingId -> details(listingId, false));
             viewController.execute(username);
             display(backBar(), view);
         }
