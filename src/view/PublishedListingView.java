@@ -44,7 +44,7 @@ public final class PublishedListingView extends JPanel {
     public PublishedListingView(Runnable showHome) {
         super(new BorderLayout(0, 12));
         setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 20f));
+        title.setFont(MarketplaceStyle.font(20, Font.BOLD));
         add(title, BorderLayout.NORTH);
 
         photoPreview.setPreferredSize(new Dimension(PREVIEW_WIDTH, PREVIEW_HEIGHT));

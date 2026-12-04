@@ -106,6 +106,7 @@ public final class Main {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
+            MarketplaceStyle.installTypography();
             JFrame frame = new JFrame("UofT Marketplace");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             try {

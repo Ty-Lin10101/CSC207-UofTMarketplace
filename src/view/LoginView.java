@@ -60,7 +60,7 @@ public final class LoginView extends JPanel implements PropertyChangeListener {
                 labeledField("Password", passwordField));
 
         errorLabel.setForeground(MarketplaceStyle.ERROR);
-        errorLabel.setFont(errorLabel.getFont().deriveFont(Font.BOLD, 12f));
+        errorLabel.setFont(MarketplaceStyle.font(12, Font.BOLD));
 
         JPanel buttons = new JPanel(new GridLayout(1, 2, 10, 0));
         buttons.setOpaque(false);

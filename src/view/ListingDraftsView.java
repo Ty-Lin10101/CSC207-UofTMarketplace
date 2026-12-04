@@ -81,7 +81,7 @@ public final class ListingDraftsView extends JPanel {
         name.putClientProperty("html.disable", true);
         name.setText(draft.toString());
         name.setForeground(MarketplaceStyle.NAVY);
-        name.setFont(name.getFont().deriveFont(Font.BOLD, 19f));
+        name.setFont(MarketplaceStyle.font(19, Font.BOLD));
         info.add(name);
         String price = draft.getForm().getPrice();
         if (price != null && !price.isBlank()) {

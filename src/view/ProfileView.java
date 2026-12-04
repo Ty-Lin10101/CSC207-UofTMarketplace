@@ -149,14 +149,14 @@ public class ProfileView extends JPanel {
     private JComponent buildCard() {
         final JLabel badge = new JLabel("UOFT MARKETPLACE · PROFILE");
         badge.setForeground(BLUE);
-        badge.setFont(badge.getFont().deriveFont(Font.BOLD, 11f));
+        badge.setFont(MarketplaceStyle.font(11, Font.BOLD));
 
         title.setForeground(INK);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 30f));
+        title.setFont(MarketplaceStyle.font(30, Font.BOLD));
         handle.setForeground(MUTED);
-        handle.setFont(handle.getFont().deriveFont(13f));
+        handle.setFont(MarketplaceStyle.font(13, Font.PLAIN));
         rating.setForeground(MUTED);
-        rating.setFont(rating.getFont().deriveFont(13f));
+        rating.setFont(MarketplaceStyle.font(13, Font.PLAIN));
         // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
         final JLabel star = new JLabel("★");
         star.setForeground(STAR);
@@ -167,9 +167,9 @@ public class ProfileView extends JPanel {
         styleCombo(campus);
         bio.setLineWrap(true);
         bio.setWrapStyleWord(true);
-        bio.setFont(bio.getFont().deriveFont(14f));
+        bio.setFont(MarketplaceStyle.font(14, Font.PLAIN));
         pictureStatus.setForeground(MUTED);
-        pictureStatus.setFont(pictureStatus.getFont().deriveFont(12f));
+        pictureStatus.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         final JPanel nameAndCampus = new JPanel(new GridLayout(1, 2, 12, 0));
         nameAndCampus.setOpaque(false);
         nameAndCampus.add(labeled("Display name", name));
@@ -190,7 +190,7 @@ public class ProfileView extends JPanel {
         addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection,
                 14, subhead("Reviews"), 8, reviewRows);
 
-        message.setFont(message.getFont().deriveFont(Font.BOLD, 12f));
+        message.setFont(MarketplaceStyle.font(12, Font.BOLD));
         buttons.setOpaque(false);
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
 
@@ -260,7 +260,7 @@ public class ProfileView extends JPanel {
         if (state.getListings().isEmpty()) {
             final JLabel none = new JLabel("No active listings.");
             none.setForeground(MUTED);
-            none.setFont(none.getFont().deriveFont(13f));
+            none.setFont(MarketplaceStyle.font(13, Font.PLAIN));
             addAll(listingRows, none);
         }
         for (ProfileState.ListingRow listing : state.getListings()) {
@@ -284,10 +284,10 @@ public class ProfileView extends JPanel {
             setToolTipText("Open this listing");
             final JLabel title = new JLabel(listing.getTitle());
             title.setForeground(INK);
-            title.setFont(title.getFont().deriveFont(Font.BOLD, 14f));
+            title.setFont(MarketplaceStyle.font(14, Font.BOLD));
             final JLabel price = new JLabel(listing.getPrice() + "   \u203A", SwingConstants.RIGHT);
             price.setForeground(BLUE);
-            price.setFont(price.getFont().deriveFont(Font.BOLD, 14f));
+            price.setFont(MarketplaceStyle.font(14, Font.BOLD));
             add(title, BorderLayout.CENTER);
             add(price, BorderLayout.EAST);
             addMouseListener(new MouseAdapter() {
@@ -508,7 +508,7 @@ public class ProfileView extends JPanel {
             }
             else if (!initials.isEmpty()) {
                 g.setColor(BLUE);
-                g.setFont(getFont().deriveFont(Font.BOLD, 22f));
+                g.setFont(MarketplaceStyle.font(22, Font.BOLD));
                 final int x = (size - g.getFontMetrics().stringWidth(initials)) / 2;
                 final int y = (size - g.getFontMetrics().getHeight()) / 2 + g.getFontMetrics().getAscent();
                 g.drawString(initials, x, y);
@@ -544,14 +544,14 @@ public class ProfileView extends JPanel {
     private static JLabel subhead(String text) {
         final JLabel heading = new JLabel(text);
         heading.setForeground(INK);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 17f));
+        heading.setFont(MarketplaceStyle.font(17, Font.BOLD));
         return heading;
     }
 
     private static JPanel labeled(String labelText, JComponent input) {
         final JLabel label = new JLabel(labelText);
         label.setForeground(MUTED);
-        label.setFont(label.getFont().deriveFont(Font.BOLD, 12f));
+        label.setFont(MarketplaceStyle.font(12, Font.BOLD));
         label.setLabelFor(input);
         final JPanel group = stack();
         addAll(group, label, 6, input);

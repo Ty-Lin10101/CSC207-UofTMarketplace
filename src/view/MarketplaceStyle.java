@@ -8,8 +8,10 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
+import javax.swing.UIManager;
 import javax.swing.border.AbstractBorder;
 import javax.swing.border.Border;
+import javax.swing.plaf.FontUIResource;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -20,12 +22,16 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 /** The prototype's shared Swing palette and components. */
 public final class MarketplaceStyle {
@@ -45,14 +51,32 @@ public final class MarketplaceStyle {
     private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
     private static final Color FOCUS = new Color(0x5579C7);
     static final int CORNER = 10;
+    private static final String FONT_FAMILY = preferredFontFamily();
 
     public enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION, DANGER }
 
     private MarketplaceStyle() {
     }
 
+    private static String preferredFontFamily() {
+        List<String> installed = Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getAvailableFontFamilyNames(Locale.ROOT));
+        return installed.contains("Segoe UI Variable") ? "Segoe UI Variable" : Font.SANS_SERIF;
+    }
+
+    public static void installTypography() {
+        for (String key : List.of("Button.font", "CheckBox.font", "ComboBox.font", "Label.font", "List.font",
+                "Menu.font", "MenuItem.font", "OptionPane.font", "Panel.font", "PasswordField.font",
+                "TextArea.font", "TextField.font", "ToolTip.font")) {
+            Font existing = UIManager.getFont(key);
+            if (existing != null) {
+                UIManager.put(key, new FontUIResource(font(existing.getSize(), existing.getStyle())));
+            }
+        }
+    }
+
     static Font font(int size, int style) {
-        return new Font("Segoe UI", style, size);
+        return new Font(FONT_FAMILY, style, size);
     }
 
     static JLabel label(String text, int size, int style, Color color) {

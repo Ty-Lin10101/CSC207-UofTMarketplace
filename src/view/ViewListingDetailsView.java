@@ -178,17 +178,17 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
     private JPanel infoPanel() {
         status.setOpaque(true);
-        status.setFont(status.getFont().deriveFont(Font.BOLD, 12f));
+        status.setFont(MarketplaceStyle.font(12, Font.BOLD));
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         category.setForeground(MUTED);
-        category.setFont(category.getFont().deriveFont(12f));
+        category.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         JPanel statusLine = row(status, category);
 
         wrapping(title);
         title.setForeground(INK);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 30f));
+        title.setFont(MarketplaceStyle.font(30, Font.BOLD));
         price.setForeground(NAVY);
-        price.setFont(price.getFont().deriveFont(Font.BOLD, 30f));
+        price.setFont(MarketplaceStyle.font(30, Font.BOLD));
 
         JPanel facts = new JPanel(new GridLayout(1, 2, 12, 0));
         facts.setOpaque(false);
@@ -204,7 +204,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
 
         avatar.setOpaque(false);
         avatar.setForeground(BLUE);
-        avatar.setFont(avatar.getFont().deriveFont(Font.BOLD, 16f));
+        avatar.setFont(MarketplaceStyle.font(16, Font.BOLD));
         JPanel avatarCircle = new JPanel(new BorderLayout()) {
             private static final long serialVersionUID = 1L;
 
@@ -221,9 +221,9 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         avatarCircle.setPreferredSize(new Dimension(45, 45));
         avatarCircle.add(avatar, BorderLayout.CENTER);
         sellerName.setForeground(BLUE);
-        sellerName.setFont(sellerName.getFont().deriveFont(Font.BOLD));
+        sellerName.setFont(MarketplaceStyle.font(13, Font.BOLD));
         sellerRating.setForeground(MUTED);
-        sellerRating.setFont(sellerRating.getFont().deriveFont(13f));
+        sellerRating.setFont(MarketplaceStyle.font(13, Font.PLAIN));
         // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
         JLabel star = new JLabel("★");
         star.setForeground(new Color(0xA26B18));
@@ -354,16 +354,16 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static JPanel fact(String label, JLabel value) {
         JLabel name = new JLabel(label);
         name.setForeground(MUTED);
-        name.setFont(name.getFont().deriveFont(12f));
+        name.setFont(MarketplaceStyle.font(12, Font.PLAIN));
         value.setForeground(INK);
-        value.setFont(value.getFont().deriveFont(Font.BOLD));
+        value.setFont(MarketplaceStyle.font(13, Font.BOLD));
         return stack(name, value);
     }
 
     private static JLabel subhead(String text) {
         JLabel heading = new JLabel(text);
         heading.setForeground(INK);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 17f));
+        heading.setFont(MarketplaceStyle.font(17, Font.BOLD));
         return heading;
     }
 

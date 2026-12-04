@@ -53,7 +53,7 @@ public final class SignupView extends JPanel implements PropertyChangeListener {
 
         JLabel subtitle = new JLabel("Register with your @mail.utoronto.ca or @utoronto.ca email.");
         subtitle.setForeground(MarketplaceStyle.MUTED);
-        subtitle.setFont(subtitle.getFont().deriveFont(13f));
+        subtitle.setFont(MarketplaceStyle.font(13, Font.PLAIN));
 
         MarketplaceStyle.field(firstNameField);
         MarketplaceStyle.field(lastNameField);
@@ -89,7 +89,7 @@ public final class SignupView extends JPanel implements PropertyChangeListener {
                 labeledField("Campus", campusBox));
 
         errorLabel.setForeground(MarketplaceStyle.ERROR);
-        errorLabel.setFont(errorLabel.getFont().deriveFont(Font.BOLD, 12f));
+        errorLabel.setFont(MarketplaceStyle.font(12, Font.BOLD));
 
         JPanel buttons = new JPanel(new GridLayout(1, 2, 10, 0));
         buttons.setOpaque(false);
