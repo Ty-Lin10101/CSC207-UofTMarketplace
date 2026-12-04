@@ -47,9 +47,6 @@ final class CampusBannerPhoto extends JLabel {
         int imageHeight = (int) Math.ceil(scale * photo.getHeight());
 
         Graphics2D g = (Graphics2D) graphics.create();
-        // Keep the banner's rounded right corners while the left joins the navy panel.
-        int corner = MarketplaceStyle.CORNER;
-        g.clip(MarketplaceStyle.roundedShape(-corner, 0, width + corner, height));
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.drawImage(photo, (width - imageWidth) / 2, (height - imageHeight) / 2,
                 imageWidth, imageHeight, null);

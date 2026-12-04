@@ -171,6 +171,37 @@ final class SearchListingsViewTest {
         });
     }
 
+    @Test
+    void paintsContinuousBannerEdgesAcrossThePhotoSeam() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SearchListingsView view = new SearchListingsView();
+            CampusBannerPhoto photo = component(view, CampusBannerPhoto.class, "St. George campus photo");
+            assertNotNull(photo);
+            Container banner = photo.getParent();
+            banner.setSize(760, 224);
+            banner.doLayout();
+
+            for (double scale : List.of(1.0, 1.25)) {
+                int height = (int) (banner.getHeight() * scale);
+                BufferedImage snapshot = new BufferedImage((int) (banner.getWidth() * scale), height,
+                        BufferedImage.TYPE_INT_ARGB);
+                Graphics2D graphics = snapshot.createGraphics();
+                try {
+                    graphics.scale(scale, scale);
+                    banner.paint(graphics);
+                } finally {
+                    graphics.dispose();
+                }
+
+                int seam = (int) (photo.getX() * scale);
+                for (int y : new int[]{0, 1, height - 2, height - 1}) {
+                    assertEquals(snapshot.getRGB(seam - 4, y) >>> 24, snapshot.getRGB(seam + 4, y) >>> 24,
+                            "Banner edge coverage should match at scale " + scale + " on row " + y);
+                }
+            }
+        });
+    }
+
     private static JComboBox<?> campusFilter(SearchListingsView view) {
         return (JComboBox<?>) component(view, JLabel.class, "Campus").getLabelFor();
     }

@@ -22,6 +22,8 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
@@ -107,7 +109,28 @@ public final class SearchListingsView extends JPanel {
     }
 
     private JPanel hero() {
-        JPanel banner = MarketplaceStyle.panel(new GridBagLayout(), MarketplaceStyle.NAVY, null, 0);
+        JPanel banner = new JPanel(new GridBagLayout()) {
+            @Override
+            public void paint(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                try {
+                    // Apply one rounded outline to the background and the photo.
+                    g.clip(MarketplaceStyle.roundedShape(0, 0, getWidth(), getHeight()));
+                    g.setColor(getBackground());
+                    g.fillRect(0, 0, getWidth(), getHeight());
+                    super.paint(g);
+                } finally {
+                    g.dispose();
+                }
+            }
+
+            @Override
+            protected boolean isPaintingOrigin() {
+                return true;
+            }
+        };
+        banner.setOpaque(false);
+        banner.setBackground(MarketplaceStyle.NAVY);
         JPanel content = MarketplaceStyle.clear(new BorderLayout());
         content.setBorder(BorderFactory.createEmptyBorder(26, 26, 26, 26));
         JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
