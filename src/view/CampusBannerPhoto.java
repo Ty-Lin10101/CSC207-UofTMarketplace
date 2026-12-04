@@ -2,7 +2,9 @@ package view;
 
 import javax.imageio.ImageIO;
 import javax.swing.JLabel;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -34,11 +36,12 @@ final class CampusBannerPhoto extends JLabel {
     @Override
     protected void paintComponent(Graphics graphics) {
         BufferedImage photo = campus.photo;
-        if (photo == null) {
-            return;
-        }
         int width = getWidth();
         int height = getHeight();
+        if (photo == null || width <= 0 || height <= 0) {
+            return;
+        }
+
         double scale = Math.max((double) width / photo.getWidth(), (double) height / photo.getHeight());
         int imageWidth = (int) Math.ceil(scale * photo.getWidth());
         int imageHeight = (int) Math.ceil(scale * photo.getHeight());
@@ -48,23 +51,27 @@ final class CampusBannerPhoto extends JLabel {
         int corner = MarketplaceStyle.CORNER;
         g.clip(MarketplaceStyle.roundedShape(-corner, 0, width + corner, height));
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        int y = (int) Math.round((height - imageHeight) * campus.verticalAlignment);
-        g.drawImage(photo, (width - imageWidth) / 2, y, imageWidth, imageHeight, null);
+        g.drawImage(photo, (width - imageWidth) / 2, (height - imageHeight) / 2,
+                imageWidth, imageHeight, null);
+
+        float fadeWidth = Math.min(width * 0.35f, 145f);
+        Color navy = MarketplaceStyle.NAVY;
+        Color transparentNavy = new Color(navy.getRed(), navy.getGreen(), navy.getBlue(), 0);
+        g.setPaint(new GradientPaint(0, 0, navy, fadeWidth, 0, transparentNavy));
+        g.fillRect(0, 0, (int) Math.ceil(fadeWidth), height);
         g.dispose();
     }
 
     private enum Campus {
-        ST_GEORGE("St. George", "st-george.jpg", 0.16),
-        MISSISSAUGA("Mississauga", "mississauga.jpg", 0.5),
-        SCARBOROUGH("Scarborough", "scarborough.jpg", 0.5);
+        ST_GEORGE("St. George", "st-george.jpg"),
+        MISSISSAUGA("Mississauga", "mississauga.jpg"),
+        SCARBOROUGH("Scarborough", "scarborough.jpg");
 
         private final String name;
         private final BufferedImage photo;
-        private final double verticalAlignment;
 
-        Campus(String name, String fileName, double verticalAlignment) {
+        Campus(String name, String fileName) {
             this.name = name;
-            this.verticalAlignment = verticalAlignment;
             this.photo = loadPhoto(fileName);
         }
 

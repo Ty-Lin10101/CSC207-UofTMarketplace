@@ -162,7 +162,11 @@ final class SearchListingsViewTest {
                 } finally {
                     graphics.dispose();
                 }
-                assertEquals(0xFF, snapshot.getRGB(photo.getWidth() / 2, photo.getHeight() / 2) >>> 24, campus + " photo should render");
+                int centerY = photo.getHeight() / 2;
+                assertEquals(MarketplaceStyle.NAVY.getRGB(), snapshot.getRGB(0, centerY),
+                        campus + " photo should fade into the banner background");
+                assertEquals(0xFF, snapshot.getRGB(photo.getWidth() / 2, centerY) >>> 24,
+                        campus + " photo should render");
             }
         });
     }

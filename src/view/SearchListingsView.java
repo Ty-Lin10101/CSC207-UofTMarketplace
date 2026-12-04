@@ -143,12 +143,11 @@ public final class SearchListingsView extends JPanel {
 
         GridBagConstraints column = new GridBagConstraints();
         column.gridy = 0;
-        column.weightx = 1;
         column.weighty = 1;
         column.fill = GridBagConstraints.HORIZONTAL;
         banner.add(content, column);
         column.gridx = 1;
-        column.weightx = 2;
+        column.weightx = 1;
         column.fill = GridBagConstraints.BOTH;
         banner.add(photo, column);
         return banner;
