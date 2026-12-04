@@ -1,0 +1,112 @@
+package view;
+
+import Entities.Listing;
+import interface_adapter.searchListings.searchListingsController;
+import interface_adapter.searchListings.searchListingsPresenter;
+import interface_adapter.searchListings.searchListingsViewModel;
+import org.junit.jupiter.api.Test;
+import use_case.searchListings.searchListingOutputData;
+
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.event.ContainerAdapter;
+import java.awt.event.ContainerEvent;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class SearchListingsViewTest {
+    @Test
+    void keepsASlowEarlierSearchFromReplacingTheLatestResults() throws Exception {
+        CountDownLatch initialStarted = new CountDownLatch(1);
+        CountDownLatch releaseInitial = new CountDownLatch(1);
+        CountDownLatch latestStarted = new CountDownLatch(1);
+        CountDownLatch releaseLatest = new CountDownLatch(1);
+        CountDownLatch cardAdded = new CountDownLatch(1);
+        AtomicInteger opened = new AtomicInteger();
+        SearchListingsView[] view = new SearchListingsView[1];
+
+        searchListingsViewModel model = new searchListingsViewModel();
+        searchListingsPresenter presenter = new searchListingsPresenter(model);
+        searchListingsController controller = new searchListingsController(input -> {
+            boolean initial = input.getUserInput().isEmpty();
+            (initial ? initialStarted : latestStarted).countDown();
+            await(initial ? releaseInitial : releaseLatest);
+            Listing listing = new Listing();
+            listing.setId(initial ? 1 : 2);
+            listing.setName(initial ? "Earlier result" : "Desk lamp");
+            searchListingOutputData result = new searchListingOutputData(input.getUserInput(), List.of(listing));
+            presenter.prepareSuccessView(result);
+            return result;
+        });
+
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                view[0] = new SearchListingsView(opened::set);
+                component(view[0], ListingCardGrid.class, null).addContainerListener(new ContainerAdapter() {
+                    @Override
+                    public void componentAdded(ContainerEvent event) {
+                        cardAdded.countDown();
+                    }
+                });
+                view[0].connect(controller, model);
+            });
+            await(initialStarted);
+            SwingUtilities.invokeAndWait(() -> {
+                JTextField search = component(view[0], JTextField.class, "Search listings");
+                search.setText("lamp");
+                search.postActionEvent();
+            });
+
+            releaseInitial.countDown();
+            await(latestStarted);
+            SwingUtilities.invokeAndWait(() ->
+                    assertEquals(0, component(view[0], ListingCardGrid.class, null).getComponentCount()));
+
+            releaseLatest.countDown();
+            await(cardAdded);
+            SwingUtilities.invokeAndWait(() -> {
+                ListingCardGrid grid = component(view[0], ListingCardGrid.class, null);
+                assertEquals(1, grid.getComponentCount());
+                ListingCard card = (ListingCard) grid.getComponent(0);
+                assertEquals("View listing: Desk lamp", card.getAccessibleContext().getAccessibleName());
+                card.doClick(0);
+                assertEquals(2, opened.get());
+            });
+        } finally {
+            releaseInitial.countDown();
+            releaseLatest.countDown();
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(5, TimeUnit.SECONDS), "The search did not reach the expected state");
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(exception);
+        }
+    }
+
+    private static <T extends Component> T component(Container root, Class<T> type, String accessibleName) {
+        for (Component child : root.getComponents()) {
+            if (type.isInstance(child) && (accessibleName == null
+                    || accessibleName.equals(child.getAccessibleContext().getAccessibleName()))) {
+                return type.cast(child);
+            }
+            if (child instanceof Container) {
+                T nested = component((Container) child, type, accessibleName);
+                if (nested != null) {
+                    return nested;
+                }
+            }
+        }
+        return null;
+    }
+}
