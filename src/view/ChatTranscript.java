@@ -74,7 +74,7 @@ final class ChatTranscript extends JPanel {
         body.setOpaque(false);
         body.setLineWrap(true);
         body.setWrapStyleWord(true);
-        body.setColumns(29);
+        body.setColumns(23);
         body.setSize(body.getPreferredSize().width, Short.MAX_VALUE);
         bubble.add(body, BorderLayout.CENTER);
         JPanel row = MarketplaceStyle.clear(new FlowLayout(outgoing ? FlowLayout.RIGHT : FlowLayout.LEFT, 0, 0));

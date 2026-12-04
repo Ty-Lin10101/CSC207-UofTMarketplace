@@ -11,9 +11,6 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.Scrollable;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
@@ -29,12 +26,10 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Insets;
-import java.awt.LayoutManager;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -99,7 +94,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         top.add(back);
         add(top, BorderLayout.NORTH);
 
-        JPanel detail = new ScrollableWidth(new GridBagLayout());
+        JPanel detail = MarketplaceStyle.page(new GridBagLayout());
         detail.setOpaque(false);
         GridBagConstraints cell = new GridBagConstraints();
         cell.fill = GridBagConstraints.HORIZONTAL;
@@ -112,13 +107,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         cell.insets = new Insets(0, 0, 0, 0);
         detail.add(widthByWeight(infoPanel()), cell);
         // Scroll instead of squeezing: a too-short window makes GridBagLayout drop the column ratio.
-        JScrollPane scroll = new JScrollPane(detail, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(null);
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        add(scroll, BorderLayout.CENTER);
+        add(MarketplaceStyle.scroll(detail), BorderLayout.CENTER);
     }
 
     /** Asks the controller for the listing; the page updates when the view model changes. */
@@ -337,41 +326,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         return new ImageIcon(image.getImage().getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
-    /** A panel that always matches the scroll pane's width and only scrolls vertically. */
-    private static final class ScrollableWidth extends JPanel implements Scrollable {
-        private static final long serialVersionUID = 1L;
-
-        ScrollableWidth(LayoutManager layout) {
-            super(layout);
-        }
-
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
-            return visible.height;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
-    }
-
-    /** Wraps a column so GridBagLayout splits the width by weight alone, ignoring content width. */
     private static JPanel widthByWeight(JComponent content) {
         JPanel column = new JPanel(new BorderLayout()) {
             private static final long serialVersionUID = 1L;

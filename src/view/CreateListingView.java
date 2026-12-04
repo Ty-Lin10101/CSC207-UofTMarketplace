@@ -27,6 +27,7 @@ import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -48,6 +49,7 @@ import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 public final class CreateListingView extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final Logger LOGGER = Logger.getLogger(CreateListingView.class.getName());
+    private static final int FORM_WIDTH = 690;
     private static final int MAX_PHOTOS = ListingImages.MAX_PHOTOS;
 
     private final CreateListingController controller;
@@ -94,11 +96,18 @@ public final class CreateListingView extends JPanel {
         addRow(form, summary);
         addRow(form, MarketplaceStyle.labeledField("Photos", buildPhotoPicker(), photos));
 
+        add(MarketplaceStyle.centered(form, FORM_WIDTH), BorderLayout.CENTER);
+
         actions.add(cancel);
         actions.add(publish);
-        addRow(form, error);
-        addRow(form, actions);
-        add(MarketplaceStyle.centered(form, 690), BorderLayout.CENTER);
+        JPanel bar = MarketplaceStyle.panel(new BorderLayout(8, 4),
+                MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 9);
+        bar.add(error, BorderLayout.NORTH);
+        bar.add(actions, BorderLayout.SOUTH);
+        bar.setPreferredSize(new Dimension(FORM_WIDTH, bar.getPreferredSize().height));
+        JPanel footer = MarketplaceStyle.clear(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        footer.add(bar);
+        add(footer, BorderLayout.SOUTH);
 
         cancel.addActionListener(event -> {
             reset();

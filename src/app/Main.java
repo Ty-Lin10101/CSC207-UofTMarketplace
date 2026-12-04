@@ -209,6 +209,9 @@ public final class Main {
                 case PROFILE:
                     withAccount(() -> profile(store.getCurrentUsername()));
                     break;
+                case QUICK_CHAT:
+                    showQuickChat();
+                    break;
                 case SIGN_IN:
                     login(this::showHome);
                     break;
@@ -292,6 +295,7 @@ public final class Main {
             model.addPropertyChangeListener(event -> {
                 String error = model.getState().getErrorMessage();
                 if (error == null) {
+                    shell.closeQuickChat();
                     bookmarkData = null;
                     marketplaceSession = null;
                     store.setCurrentUsername(null);
@@ -400,14 +404,34 @@ public final class Main {
                 login(() -> chat(listingId));
                 return;
             }
+            shell.closeQuickChat();
+            ChatView view = newChatView();
+            display(Destination.MESSAGES, view);
+            view.open(listingId);
+        }
+
+        private void showQuickChat() {
+            if (marketplaceSession == null) {
+                login(() -> {
+                    showHome();
+                    showQuickChat();
+                });
+                return;
+            }
+            shell.showQuickChat(() -> {
+                ChatView view = newChatView();
+                SwingUtilities.invokeLater(() -> view.open(0));
+                return view;
+            });
+        }
+
+        private ChatView newChatView() {
             ChatViewModel model = new ChatViewModel();
             ChatController controller = new ChatController(new ChatInteractor(
                     new SupabaseChatDataAccess(supabase, marketplaceSession), new ChatPresenter(model)));
             AddReviewController addReview = new AddReviewController(new AddReviewInteractor(
                     new SupabaseAddReviewDataAccess(supabase, marketplaceSession)));
-            ChatView view = new ChatView(controller, model, addReview);
-            display(Destination.MESSAGES, view);
-            view.open(listingId);
+            return new ChatView(controller, model, addReview);
         }
 
         private void profile(String username) {
@@ -421,7 +445,8 @@ public final class Main {
             ProfileView view = new ProfileView(model, viewController, editController,
                     listingId -> details(listingId, false));
             viewController.execute(username);
-            display(Destination.PROFILE, view);
+            boolean ownProfile = username != null && username.equals(store.getCurrentUsername());
+            display(ownProfile ? Destination.PROFILE : Destination.DETAIL, view);
         }
     }
 }

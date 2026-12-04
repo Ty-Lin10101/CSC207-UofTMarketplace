@@ -16,12 +16,10 @@ import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -33,7 +31,6 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.event.MouseAdapter;
@@ -76,7 +73,6 @@ public class ProfileView extends JPanel {
     private static final Color STAR = new Color(0xA26B18);
     private static final Color ERROR_RED = new Color(0xA6141E);
     private static final Color SUCCESS_GREEN = new Color(0x266440);
-    private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
 
     private final ProfileViewModel viewModel;
     private final transient IntConsumer openListing;
@@ -534,49 +530,6 @@ public class ProfileView extends JPanel {
         }
     }
 
-    /** A slim rounded scroll bar with no arrows, so it blends in with the page when it's needed. */
-    private static final class ThinScrollBar extends BasicScrollBarUI {
-        @Override
-        protected JButton createDecreaseButton(int orientation) {
-            return hiddenButton();
-        }
-
-        @Override
-        protected JButton createIncreaseButton(int orientation) {
-            return hiddenButton();
-        }
-
-        private static JButton hiddenButton() {
-            final JButton button = new JButton();
-            button.setPreferredSize(new Dimension(0, 0));
-            button.setMinimumSize(new Dimension(0, 0));
-            button.setMaximumSize(new Dimension(0, 0));
-            return button;
-        }
-
-        @Override
-        protected void paintTrack(Graphics graphics, JComponent component, Rectangle bounds) {
-            // No track: only the thumb shows.
-        }
-
-        @Override
-        protected void paintThumb(Graphics graphics, JComponent component, Rectangle bounds) {
-            if (bounds.isEmpty() || !scrollbar.isEnabled()) {
-                return;
-            }
-            final Graphics2D g = (Graphics2D) graphics.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            if (isDragging || isThumbRollover()) {
-                g.setColor(MUTED);
-            }
-            else {
-                g.setColor(SCROLL_THUMB);
-            }
-            g.fillRoundRect(bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4, 6, 6);
-            g.dispose();
-        }
-    }
-
     // ----- Styling helpers, matching LoginView and ViewListingDetailsView -----
 
     private static JComponent scrolling(JComponent card) {
@@ -595,17 +548,7 @@ public class ProfileView extends JPanel {
         final JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 6));
         wrapper.setOpaque(false);
         wrapper.add(column);
-        final JScrollPane scrollPane = new JScrollPane(wrapper);
-        scrollPane.setBorder(null);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        scrollPane.getVerticalScrollBar().setOpaque(false);
-        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
-        scrollPane.getVerticalScrollBar().setUI(new ThinScrollBar());
-        return scrollPane;
+        return MarketplaceStyle.scroll(wrapper);
     }
 
     private static JLabel subhead(String text) {

@@ -2,12 +2,14 @@ package view;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.border.Border;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -34,6 +36,7 @@ final class MarketplaceStyle {
     static final Color MEDIA = new Color(0xE9EDF4);
     static final Color FIELD = new Color(0xFBFDFF);
     static final Color ERROR = new Color(0xA6141E);
+    private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
     private static final Color FOCUS = new Color(0x5579C7);
     private static final int CORNER = 10;
 
@@ -91,6 +94,9 @@ final class MarketplaceStyle {
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         scroll.getVerticalScrollBar().setUnitIncrement(18);
+        scroll.getVerticalScrollBar().setOpaque(false);
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+        scroll.getVerticalScrollBar().setUI(new ThinScrollBar());
         return scroll;
     }
 
@@ -123,7 +129,7 @@ final class MarketplaceStyle {
         field.setFont(font(14, Font.PLAIN));
         field.setForeground(INK);
         field.setBackground(FIELD);
-        field.setBorder(inputBorder());
+        field.setBorder(field instanceof JComboBox ? BorderFactory.createLineBorder(LINE) : inputBorder());
         Dimension preferred = field.getPreferredSize();
         field.setPreferredSize(new Dimension(preferred.width, Math.max(36, preferred.height)));
     }
@@ -138,6 +144,49 @@ final class MarketplaceStyle {
             g.drawRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
         }
         g.dispose();
+    }
+
+    /** A slim rounded scroll bar with no arrows, so it blends in with the page when it's needed. */
+    private static final class ThinScrollBar extends BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return hiddenButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return hiddenButton();
+        }
+
+        private static JButton hiddenButton() {
+            final JButton button = new JButton();
+            button.setPreferredSize(new Dimension(0, 0));
+            button.setMinimumSize(new Dimension(0, 0));
+            button.setMaximumSize(new Dimension(0, 0));
+            return button;
+        }
+
+        @Override
+        protected void paintTrack(Graphics graphics, JComponent component, Rectangle bounds) {
+            // No track: only the thumb shows.
+        }
+
+        @Override
+        protected void paintThumb(Graphics graphics, JComponent component, Rectangle bounds) {
+            if (bounds.isEmpty() || !scrollbar.isEnabled()) {
+                return;
+            }
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            if (isDragging || isThumbRollover()) {
+                g.setColor(MUTED);
+            }
+            else {
+                g.setColor(SCROLL_THUMB);
+            }
+            g.fillRoundRect(bounds.x + 2, bounds.y + 2, bounds.width - 4, bounds.height - 4, 6, 6);
+            g.dispose();
+        }
     }
 
     private static final class ScrollablePage extends JPanel implements Scrollable {
