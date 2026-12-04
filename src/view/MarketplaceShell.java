@@ -9,13 +9,18 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import static view.MarketplaceStyle.ButtonKind.GREEN;
 import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
+import static view.MarketplaceStyle.ButtonKind.PLAIN;
 import static view.MarketplaceStyle.ButtonKind.PRIMARY;
 import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
@@ -32,7 +37,7 @@ public final class MarketplaceShell extends JPanel {
     private final List<JButton> navigationButtons = new ArrayList<>();
     private final PropertyChangeListener lockListener = event -> refreshNavigationLock();
     private JComponent currentPage;
-    private final JPanel header = new JPanel(new BorderLayout(8, 0));
+    private final JPanel header = new JPanel(new GridBagLayout());
     private final JPanel body = new JPanel(new BorderLayout());
 
     public MarketplaceShell(Consumer<Destination> navigate) {
@@ -54,28 +59,36 @@ public final class MarketplaceShell extends JPanel {
         header.removeAll();
         navigationButtons.clear();
 
-        JButton brand = navigationButton("UofT Marketplace", NAVIGATION, Destination.BROWSE);
+        GridBagConstraints position = new GridBagConstraints();
+        position.gridy = 0;
+        position.anchor = GridBagConstraints.LINE_START;
+        position.insets = new Insets(0, 0, 0, 8);
+
+        JButton brand = navigationButton("UofT Marketplace", PLAIN, Destination.BROWSE);
         brand.setFont(MarketplaceStyle.font(19, Font.BOLD));
-        header.add(brand, BorderLayout.WEST);
+        header.add(brand, position);
 
         JPanel navigation = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, HEADER_BUTTON_GAP, 0));
         addTab(navigation, "Browse", Destination.BROWSE, active == Destination.DETAIL ? Destination.BROWSE : active);
         addTab(navigation, "Saved", Destination.SAVED, active);
         addTab(navigation, "Messages", Destination.MESSAGES, active);
-        header.add(navigation, BorderLayout.CENTER);
+        position.weightx = 1;
+        header.add(navigation, position);
 
         JPanel account = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, HEADER_BUTTON_GAP, 0));
         JButton sell = navigationButton("Sell an item", PRIMARY, Destination.SELL);
         account.add(sell);
         if (username == null) {
             account.add(navigationButton("Sign in", SECONDARY, Destination.SIGN_IN));
-            account.add(navigationButton("Sign up", NAVIGATION, Destination.SIGN_UP));
+            account.add(navigationButton("Sign up", GREEN, Destination.SIGN_UP));
         } else {
             addTab(account, "Drafts", Destination.DRAFTS, active);
             addTab(account, "My profile", Destination.PROFILE, active);
             account.add(navigationButton("Log out", NAVIGATION, Destination.SIGN_OUT));
         }
-        header.add(account, BorderLayout.EAST);
+        position.weightx = 0;
+        position.insets = new Insets(0, 0, 0, 0);
+        header.add(account, position);
 
         if (currentPage != null) {
             currentPage.removePropertyChangeListener(NAVIGATION_LOCKED, lockListener);
@@ -102,7 +115,7 @@ public final class MarketplaceShell extends JPanel {
 
     private JButton navigationButton(String text, MarketplaceStyle.ButtonKind kind, Destination destination) {
         JButton button = MarketplaceStyle.button(text, kind);
-        if (kind == NAVIGATION) {
+        if (kind == NAVIGATION || kind == PLAIN) {
             button.setBorder(BorderFactory.createEmptyBorder(9, 9, 9, 9));
         }
         button.addActionListener(event -> navigate.accept(destination));

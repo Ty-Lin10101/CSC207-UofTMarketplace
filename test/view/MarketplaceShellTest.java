@@ -20,6 +20,7 @@ import static view.MarketplaceShell.Destination.MESSAGES;
 import static view.MarketplaceShell.Destination.SAVED;
 import static view.MarketplaceShell.Destination.SELL;
 import static view.MarketplaceShell.Destination.SIGN_IN;
+import static view.MarketplaceShell.Destination.SIGN_UP;
 
 final class MarketplaceShellTest {
     @Test
@@ -33,7 +34,11 @@ final class MarketplaceShellTest {
             button(shell, "Saved").doClick(0);
             button(shell, "Messages").doClick(0);
             button(shell, "Sign in").doClick(0);
-            assertEquals(List.of(SAVED, MESSAGES, SIGN_IN), chosen);
+            button(shell, "Sign up").doClick(0);
+            JButton brand = button(shell, "UofT Marketplace");
+            assertFalse(brand.isRolloverEnabled());
+            brand.doClick(0);
+            assertEquals(List.of(SAVED, MESSAGES, SIGN_IN, SIGN_UP, BROWSE), chosen);
 
             JPanel saved = new JPanel();
             Container body = browse.getParent();
@@ -71,13 +76,19 @@ final class MarketplaceShellTest {
             shell.showPage(BROWSE, new JPanel(), "seller");
             shell.setSize(804, 620);
             layout(shell);
+            int centerY = centerY(shell, button(shell, "UofT Marketplace"));
             for (String text : List.of("Browse", "Saved", "Messages", "Sell an item", "Drafts", "My profile", "Log out")) {
                 JButton control = button(shell, text);
                 Container row = control.getParent();
                 assertTrue(control.getWidth() > 0 && control.getX() + control.getWidth() <= row.getWidth(), text);
                 assertTrue(control.getHeight() > 0 && control.getY() + control.getHeight() <= row.getHeight(), text);
+                assertTrue(Math.abs(centerY(shell, control) - centerY) <= 1, text + " should be vertically centered");
             }
         });
+    }
+
+    private static int centerY(MarketplaceShell shell, JButton button) {
+        return SwingUtilities.convertPoint(button, 0, button.getHeight() / 2, shell).y;
     }
 
     private static void layout(Container container) {

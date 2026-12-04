@@ -39,6 +39,8 @@ public final class MarketplaceStyle {
     static final Color SURFACE = Color.WHITE;
     static final Color NAVY = new Color(0x10264A);
     static final Color BLUE = new Color(0x224B96);
+    private static final Color GREEN = new Color(0x266440);
+    private static final Color GREEN_HIGHLIGHT = new Color(0x1D5033);
     static final Color INK = new Color(0x152642);
     static final Color MUTED = new Color(0x52617A);
     static final Color LINE = new Color(0xE3E4E8);
@@ -53,7 +55,7 @@ public final class MarketplaceStyle {
     static final int CORNER = 10;
     private static final String FONT_FAMILY = preferredFontFamily();
 
-    public enum ButtonKind { PRIMARY, SECONDARY, NAVIGATION, DANGER }
+    public enum ButtonKind { PRIMARY, SECONDARY, GREEN, NAVIGATION, PLAIN, DANGER }
 
     private MarketplaceStyle() {
     }
@@ -291,15 +293,18 @@ public final class MarketplaceStyle {
             this.kind = kind;
             putClientProperty("html.disable", true);
             setFont(font(13, Font.BOLD));
-            setForeground(kind == ButtonKind.PRIMARY ? SURFACE
+            setForeground(kind == ButtonKind.PRIMARY || kind == ButtonKind.GREEN ? SURFACE
                     : kind == ButtonKind.DANGER ? MarketplaceStyle.ERROR : NAVY);
             setOpaque(false);
             setContentAreaFilled(false);
             setFocusPainted(false);
-            setRolloverEnabled(true);
+            setRolloverEnabled(kind != ButtonKind.PLAIN);
+            setRequestFocusEnabled(kind != ButtonKind.PLAIN);
             setBorder(BorderFactory.createEmptyBorder(9, 12, 9, 12));
             setMargin(new Insets(0, 0, 0, 0));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            if (kind != ButtonKind.PLAIN) {
+                setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            }
         }
 
         @Override
@@ -311,6 +316,12 @@ public final class MarketplaceStyle {
             switch (kind) {
                 case PRIMARY:
                     fill = isEnabled() ? (highlighted ? BLUE : NAVY) : MEDIA;
+                    break;
+                case GREEN:
+                    fill = isEnabled() ? (highlighted ? GREEN_HIGHLIGHT : GREEN) : MEDIA;
+                    break;
+                case PLAIN:
+                    fill = null;
                     break;
                 case SECONDARY:
                     fill = highlighted ? TINT : SURFACE;
