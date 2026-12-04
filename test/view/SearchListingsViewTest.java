@@ -93,7 +93,7 @@ final class SearchListingsViewTest {
     }
 
     @Test
-    void usesTheProfileCampusInTheFirstSearchAndLetsTheUserClearIt() throws Exception {
+    void usesTheProfileCampusInitiallyAndKeepsTheChosenCampusWhenClearing() throws Exception {
         LinkedBlockingQueue<SearchListingFilters> searches = new LinkedBlockingQueue<>();
         searchListingsViewModel model = new searchListingsViewModel();
         searchListingsPresenter presenter = new searchListingsPresenter(model);
@@ -115,13 +115,26 @@ final class SearchListingsViewTest {
         assertNotNull(initial);
         assertEquals("Scarborough", initial.getCampus());
 
+        SwingUtilities.invokeAndWait(() -> campusFilter(view[0]).setSelectedItem("Mississauga"));
+        SearchListingFilters changed = searches.poll(5, TimeUnit.SECONDS);
+        assertNotNull(changed);
+        assertEquals("Mississauga", changed.getCampus());
+
         SwingUtilities.invokeAndWait(() -> {
+            JTextField search = component(view[0], JTextField.class, "Search listings");
+            search.setText("lamp");
             component(view[0], JButton.class, "Clear all").doClick(0);
-            assertEquals("Any campus", campusFilter(view[0]).getSelectedItem());
+            assertEquals("", search.getText());
+            assertEquals("Mississauga", campusFilter(view[0]).getSelectedItem());
         });
         SearchListingFilters cleared = searches.poll(5, TimeUnit.SECONDS);
         assertNotNull(cleared);
-        assertNull(cleared.getCampus());
+        assertEquals("Mississauga", cleared.getCampus());
+
+        SwingUtilities.invokeAndWait(() -> campusFilter(view[0]).setSelectedItem("Any campus"));
+        SearchListingFilters unfiltered = searches.poll(5, TimeUnit.SECONDS);
+        assertNotNull(unfiltered);
+        assertNull(unfiltered.getCampus());
     }
 
     private static JComboBox<?> campusFilter(SearchListingsView view) {

@@ -246,7 +246,7 @@ public final class SearchListingsView extends JPanel {
 
     private void clearFilters() {
         resetting = true;
-        for (JComboBox<String> control : List.of(category, condition, campus, sort)) {
+        for (JComboBox<String> control : List.of(category, condition, sort)) {
             control.setSelectedIndex(0);
         }
         for (JTextField field : List.of(keyword, minimumPrice, maximumPrice)) {
