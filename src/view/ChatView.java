@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
+import java.util.function.IntConsumer;
 
 import static view.MarketplaceStyle.ButtonKind.PRIMARY;
 import static view.MarketplaceStyle.ButtonKind.SECONDARY;
@@ -47,6 +48,7 @@ public final class ChatView extends JPanel {
     private final JLabel status = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.MUTED);
     private final JButton send = MarketplaceStyle.button("Send", PRIMARY);
     private final JButton refresh = MarketplaceStyle.button("Refresh", SECONDARY);
+    private final JButton viewListing = MarketplaceStyle.button("View listing", SECONDARY);
     private final Timer updates = new Timer(3000, event -> poll());
     private Conversation active;
     private List<ChatMessage> displayed = List.of();
@@ -55,7 +57,8 @@ public final class ChatView extends JPanel {
     private boolean sending;
     private boolean updatingInbox;
 
-    public ChatView(ChatController controller, ChatViewModel model, AddReviewController addReview) {
+    public ChatView(ChatController controller, ChatViewModel model, AddReviewController addReview,
+                    IntConsumer openListing) {
         super(new BorderLayout(0, 8));
         this.controller = controller;
         this.model = model;
@@ -95,7 +98,14 @@ public final class ChatView extends JPanel {
         inboxPanel.add(MarketplaceStyle.scroll(inbox), BorderLayout.CENTER);
         inboxPanel.add(refresh, BorderLayout.SOUTH);
 
-        heading.setBorder(BorderFactory.createEmptyBorder(10, 12, 8, 12));
+        JPanel threadHeader = MarketplaceStyle.clear(new BorderLayout(12, 0));
+        threadHeader.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, MarketplaceStyle.LINE),
+                BorderFactory.createEmptyBorder(6, 12, 6, 12)));
+        threadHeader.add(heading, BorderLayout.CENTER);
+        threadHeader.add(viewListing, BorderLayout.EAST);
+        viewListing.addActionListener(event -> openListing.accept(active.getListingId()));
+
         MarketplaceStyle.field(draft);
         draft.setLineWrap(true);
         draft.setWrapStyleWord(true);
@@ -121,7 +131,7 @@ public final class ChatView extends JPanel {
         threadFooter.add(compose, BorderLayout.CENTER);
 
         JPanel thread = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 1);
-        thread.add(heading, BorderLayout.NORTH);
+        thread.add(threadHeader, BorderLayout.NORTH);
         thread.add(history, BorderLayout.CENTER);
         thread.add(threadFooter, BorderLayout.SOUTH);
         JPanel columns = MarketplaceStyle.clear(new BorderLayout(14, 0));
@@ -298,5 +308,8 @@ public final class ChatView extends JPanel {
         refresh.setEnabled(!busy);
         send.setEnabled(active != null && !busy);
         draft.setEditable(active != null && !sending);
+        boolean hasListing = active != null && active.getListingId() > 0;
+        viewListing.setVisible(hasListing);
+        viewListing.setEnabled(hasListing && !sending);
     }
 }

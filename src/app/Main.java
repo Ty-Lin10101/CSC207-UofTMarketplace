@@ -385,7 +385,7 @@ public final class Main {
                     new SupabaseChatDataAccess(supabase, marketplaceSession), new ChatPresenter(model)));
             AddReviewController addReview = new AddReviewController(new AddReviewInteractor(
                     new SupabaseAddReviewDataAccess(supabase, marketplaceSession)));
-            ChatView view = new ChatView(controller, model, addReview);
+            ChatView view = new ChatView(controller, model, addReview, this::details);
             display(Destination.MESSAGES, view);
             view.open(listingId);
         }

@@ -32,14 +32,17 @@ final class SupabaseChatDataAccessTest {
 
         Conversation thread = buyer.openListingConversation(42);
         assertEquals(THREAD_ID, thread.getId());
+        assertEquals(42, thread.getListingId());
         assertEquals(THREAD_ID, buyer.openListingConversation(42).getId());
         assertEquals(1, tables.conversationInserts);
         assertEquals("Desk", thread.getListingTitle());
         assertEquals("seller", thread.getParticipant());
         buyer.sendMessage(THREAD_ID, "Still available?");
 
-        assertEquals("buyer", seller.getInbox().get(0).getParticipant());
-        assertEquals(THREAD_ID, seller.getInbox().get(0).getId());
+        Conversation sellerThread = seller.getInbox().get(0);
+        assertEquals("buyer", sellerThread.getParticipant());
+        assertEquals(THREAD_ID, sellerThread.getId());
+        assertEquals(42, sellerThread.getListingId());
         assertFalse(seller.getRecentMessages(THREAD_ID).get(0).isSentByMe());
         assertTrue(seller.sendMessage(THREAD_ID, "Yes!").isSentByMe());
 
