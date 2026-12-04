@@ -26,6 +26,7 @@ public final class MarketplaceShell extends JPanel {
     }
 
     static final String NAVIGATION_LOCKED = "marketplace.navigationLocked";
+    private static final int HEADER_BUTTON_GAP = 12;
 
     private final Consumer<Destination> navigate;
     private final List<JButton> navigationButtons = new ArrayList<>();
@@ -57,13 +58,13 @@ public final class MarketplaceShell extends JPanel {
         brand.setFont(MarketplaceStyle.font(19, Font.BOLD));
         header.add(brand, BorderLayout.WEST);
 
-        JPanel navigation = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 2, 0));
+        JPanel navigation = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, HEADER_BUTTON_GAP, 0));
         addTab(navigation, "Browse", Destination.BROWSE, active == Destination.DETAIL ? Destination.BROWSE : active);
         addTab(navigation, "Saved", Destination.SAVED, active);
         addTab(navigation, "Messages", Destination.MESSAGES, active);
         header.add(navigation, BorderLayout.CENTER);
 
-        JPanel account = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, 2, 0));
+        JPanel account = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, HEADER_BUTTON_GAP, 0));
         JButton sell = navigationButton("Sell an item", PRIMARY, Destination.SELL);
         account.add(sell);
         if (username == null) {
