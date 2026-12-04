@@ -6,15 +6,22 @@ import interface_adapter.searchListings.searchListingsViewModel;
 import use_case.searchListings.SearchListingFilters;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import javax.swing.JTextField;
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -24,77 +31,149 @@ import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 
-/** Search and filter listings, displaying the results returned by the use case. */
+import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
+import static view.MarketplaceStyle.ButtonKind.PRIMARY;
+import static view.MarketplaceStyle.ButtonKind.SECONDARY;
+
+/** Browse and filter the listings returned by the existing search use case. */
 public final class SearchListingsView extends JPanel {
-    private final JTextField keyword = new JTextField();
+    private static final String ANY_CATEGORY = "Any category";
+    private static final String ANY_CONDITION = "Any condition";
+    private static final String ANY_CAMPUS = "Any campus";
+
+    private final JTextField keyword = new JTextField(26);
     private final JComboBox<String> category = new JComboBox<>(new String[]{
-            "Any category", "Books", "Electronics", "Furniture", "Clothing",
+            ANY_CATEGORY, "Books", "Electronics", "Furniture", "Clothing",
             "Bikes & gear", "Home & kitchen", "Other"});
     private final JComboBox<String> condition = new JComboBox<>(new String[]{
-            "Any condition", "New", "Like new", "Good", "Fair", "Poor"});
+            ANY_CONDITION, "New", "Like new", "Good", "Fair", "Poor"});
     private final JComboBox<String> campus = new JComboBox<>(new String[]{
-            "Any campus", "St. George", "Mississauga", "Scarborough"});
-    private final JTextField minimumPrice = new JTextField();
-    private final JTextField maximumPrice = new JTextField();
-    private final JPanel results = new JPanel();
-    private final JLabel message = new JLabel("Enter search terms or filters.");
+            ANY_CAMPUS, "St. George", "Mississauga", "Scarborough"});
+    private final JTextField minimumPrice = new JTextField(4);
+    private final JTextField maximumPrice = new JTextField(4);
+    private final JComboBox<String> sort = new JComboBox<>(new String[]{
+            "Newest", "Price: low to high", "Price: high to low"});
+    private final ListingCardGrid results = new ListingCardGrid();
+    private final JLabel resultsTitle = MarketplaceStyle.label("Browse listings", 25, Font.BOLD, MarketplaceStyle.INK);
+    private final JLabel message = MarketplaceStyle.label(" ", 13, Font.PLAIN, MarketplaceStyle.MUTED);
     private final Consumer<Integer> onSelectListing;
     private searchListingsController controller;
-    private int sortOrder;
-
+    private List<Listing> displayedListings = List.of();
+    private boolean resetting;
+    private boolean searching;
+    private int requestedRevision;
+    private int activeRevision;
+    private Runnable pendingSearch;
 
     public SearchListingsView() {
         this(null);
     }
 
     public SearchListingsView(Consumer<Integer> onSelectListing) {
-        super(new BorderLayout(8, 8));
+        this(onSelectListing, null, null);
+    }
+
+    public SearchListingsView(Consumer<Integer> onSelectListing, String switchSourceLabel, Runnable switchSource) {
+        super(new BorderLayout());
         this.onSelectListing = onSelectListing;
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        results.setLayout(new javax.swing.BoxLayout(results, javax.swing.BoxLayout.Y_AXIS));
+        setBackground(MarketplaceStyle.PAPER);
 
-        JPanel fields = new JPanel(new GridLayout(0, 2, 6, 4));
-        addField(fields, "Keyword", keyword);
-        addField(fields, "Category", category);
-        addField(fields, "Condition", condition);
-        addField(fields, "Campus", campus);
-        addField(fields, "Minimum price", minimumPrice);
-        addField(fields, "Maximum price", maximumPrice);
+        JPanel page = MarketplaceStyle.page(new BorderLayout(0, 24));
+        page.setBorder(BorderFactory.createEmptyBorder(22, 28, 26, 28));
+        page.add(hero(), BorderLayout.NORTH);
 
-        JButton search = new JButton("Search");
-        JButton newest = new JButton("Newest");
-        JButton lowestPrice = new JButton("Price: low to high");
-        JButton highestPrice = new JButton("Price: high to low");
-        JPanel actions = new JPanel();
-        actions.add(search);
-        actions.add(newest);
-        actions.add(lowestPrice);
-        actions.add(highestPrice);
-        fields.add(new JLabel("Sort results"));
-        fields.add(actions);
-        fields.add(new JLabel("Results"));
-        fields.add(message);
+        JPanel catalog = MarketplaceStyle.clear(new BorderLayout(23, 0));
+        JPanel sidebar = MarketplaceStyle.clear(new BorderLayout());
+        sidebar.add(filters(), BorderLayout.NORTH);
+        catalog.add(sidebar, BorderLayout.WEST);
+        catalog.add(listingResults(switchSourceLabel, switchSource), BorderLayout.CENTER);
+        page.add(catalog, BorderLayout.CENTER);
+        add(MarketplaceStyle.scroll(page), BorderLayout.CENTER);
+    }
 
-        search.addActionListener(event -> search());
+    private JPanel hero() {
+        JPanel banner = MarketplaceStyle.panel(new BorderLayout(), MarketplaceStyle.TINT, MarketplaceStyle.LINE, 26);
+        JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
+        copy.add(MarketplaceStyle.label("ST. GEORGE  ·  MISSISSAUGA  ·  SCARBOROUGH",
+                11, Font.BOLD, MarketplaceStyle.BLUE), BorderLayout.NORTH);
+        JLabel title = MarketplaceStyle.label("Find it on campus.", 45, Font.BOLD, MarketplaceStyle.NAVY);
+        title.setFont(new Font("Georgia", Font.BOLD, 45));
+        copy.add(title, BorderLayout.CENTER);
+        copy.add(MarketplaceStyle.label("Buy and sell secondhand with U of T students.",
+                15, Font.PLAIN, MarketplaceStyle.MUTED), BorderLayout.SOUTH);
+        banner.add(copy, BorderLayout.NORTH);
+
+        MarketplaceStyle.field(keyword);
+        keyword.getAccessibleContext().setAccessibleName("Search listings");
+        JButton searchButton = MarketplaceStyle.button("Search", PRIMARY);
+        searchButton.addActionListener(event -> search());
         keyword.addActionListener(event -> search());
-        category.addActionListener(event -> search());
-        condition.addActionListener(event -> search());
-        campus.addActionListener(event -> search());
-        newest.addActionListener(event -> {
-            sortOrder = 0;
-            search();
-        });
-        lowestPrice.addActionListener(event -> {
-            sortOrder = 1;
-            search();
-        });
-        highestPrice.addActionListener(event -> {
-            sortOrder = 2;
-            search();
-        });
+        JPanel searchBar = MarketplaceStyle.clear(new BorderLayout(6, 0));
+        searchBar.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
+        searchBar.add(keyword, BorderLayout.CENTER);
+        searchBar.add(searchButton, BorderLayout.EAST);
+        JPanel searchRow = MarketplaceStyle.clear(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        searchRow.add(searchBar);
+        banner.add(searchRow, BorderLayout.SOUTH);
+        return banner;
+    }
 
-        add(fields, BorderLayout.NORTH);
-        add(new JScrollPane(results), BorderLayout.CENTER);
+    private JPanel filters() {
+        JPanel filter = MarketplaceStyle.panel(null, MarketplaceStyle.SURFACE, MarketplaceStyle.LINE, 14);
+        filter.setLayout(new BoxLayout(filter, BoxLayout.Y_AXIS));
+
+        JPanel header = MarketplaceStyle.clear(new BorderLayout(4, 0));
+        header.add(MarketplaceStyle.label("Filters", 18, Font.BOLD, MarketplaceStyle.INK), BorderLayout.WEST);
+        JButton clear = MarketplaceStyle.button("Clear all", NAVIGATION);
+        clear.addActionListener(event -> clearFilters());
+        header.add(clear, BorderLayout.EAST);
+        addBlock(filter, header);
+        addBlock(filter, field("Category", category));
+        addBlock(filter, field("Condition", condition));
+        addBlock(filter, field("Campus", campus));
+
+        JPanel prices = MarketplaceStyle.clear(new GridLayout(1, 2, 8, 0));
+        prices.add(field("Minimum price", minimumPrice));
+        prices.add(field("Maximum price", maximumPrice));
+        addBlock(filter, prices);
+
+        for (JComboBox<String> selection : List.of(category, condition, campus)) {
+            selection.addActionListener(event -> search());
+        }
+        minimumPrice.addActionListener(event -> search());
+        maximumPrice.addActionListener(event -> search());
+        return filter;
+    }
+
+    private JPanel listingResults(String switchSourceLabel, Runnable switchSource) {
+        JPanel contents = MarketplaceStyle.clear(new BorderLayout(0, 14));
+        JPanel header = MarketplaceStyle.clear(new BorderLayout(10, 0));
+        JPanel heading = MarketplaceStyle.clear(new BorderLayout(0, 3));
+        heading.add(resultsTitle, BorderLayout.NORTH);
+        heading.add(message, BorderLayout.SOUTH);
+        header.add(heading, BorderLayout.CENTER);
+
+        JPanel controls = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        if (switchSource != null) {
+            JButton source = MarketplaceStyle.button(switchSourceLabel, SECONDARY);
+            source.addActionListener(event -> switchSource.run());
+            controls.add(source);
+        }
+        MarketplaceStyle.field(sort);
+        sort.getAccessibleContext().setAccessibleName("Sort by");
+        sort.addActionListener(event -> {
+            if (!resetting && !searching) {
+                renderCards();
+            }
+        });
+        controls.add(sort);
+        header.add(controls, BorderLayout.EAST);
+        contents.add(header, BorderLayout.NORTH);
+
+        JPanel cards = MarketplaceStyle.clear(new BorderLayout());
+        cards.add(results, BorderLayout.NORTH);
+        contents.add(cards, BorderLayout.CENTER);
+        return contents;
     }
 
     public void connect(searchListingsController controller, searchListingsViewModel viewModel) {
@@ -106,81 +185,121 @@ public final class SearchListingsView extends JPanel {
             if (searchListingsViewModel.RESULTS.equals(event.getPropertyName())) {
                 searchListingsViewModel.SearchResults state =
                         (searchListingsViewModel.SearchResults) event.getNewValue();
-                if (SwingUtilities.isEventDispatchThread()) {
-                    showResults(state.getListings());
-                }
-                else {
-                    SwingUtilities.invokeLater(() -> showResults(state.getListings()));
-                }
+                int revision = activeRevision;
+                SwingUtilities.invokeLater(() -> {
+                    if (revision == requestedRevision) {
+                        displayedListings = state.getListings();
+                        renderCards();
+                        int count = displayedListings.size();
+                        message.setText(count == 0 ? "No listings found." : count + (count == 1 ? " listing" : " listings"));
+                    }
+                });
             }
         });
         search();
     }
 
-    private void showResults(List<Listing> searchResults) {
-        ArrayList<Listing> listings = new ArrayList<>(searchResults);
-        Comparator<Listing> ordering = sortOrder == 1
-                ? Comparator.comparingDouble(Listing::getPrice)
-                : sortOrder == 2
-                ? Comparator.comparingDouble(Listing::getPrice).reversed()
-                : Comparator.comparing(Listing::getTimePosted,
-                Comparator.nullsLast(Comparator.reverseOrder()));
+    private void renderCards() {
+        List<Listing> listings = new ArrayList<>(displayedListings);
+        Comparator<Listing> ordering;
+        switch (sort.getSelectedIndex()) {
+            case 1:
+                ordering = Comparator.comparingDouble(Listing::getPrice);
+                break;
+            case 2:
+                ordering = Comparator.comparingDouble(Listing::getPrice).reversed();
+                break;
+            default:
+                ordering = Comparator.comparing(Listing::getTimePosted,
+                        Comparator.nullsLast(Comparator.reverseOrder()));
+                break;
+        }
         listings.sort(ordering);
-
         results.removeAll();
         for (Listing listing : listings) {
-            JButton result = new JButton(listing.getName() + "  —  "
-                    + NumberFormat.getCurrencyInstance(Locale.CANADA).format(listing.getPrice()));
-            result.setHorizontalAlignment(JButton.LEFT);
-            result.addActionListener(event -> showListing(listing));
-            results.add(result);
+            List<String> metadata = new ArrayList<>();
+            for (String value : new String[]{listing.getCondition(), listing.getCampus()}) {
+                if (value != null && !value.isBlank()) {
+                    metadata.add(value);
+                }
+            }
+            results.add(new ListingCard(listing.getName(), listing.getPrice(), String.join("  ·  ", metadata),
+                    listing.getMainImage(), () -> showListing(listing)));
         }
-        message.setText(listings.isEmpty() ? "No listings found." : listings.size() + " listing(s) found.");
         results.revalidate();
         results.repaint();
     }
 
+    private void clearFilters() {
+        resetting = true;
+        for (JComboBox<String> control : List.of(category, condition, campus, sort)) {
+            control.setSelectedIndex(0);
+        }
+        for (JTextField field : List.of(keyword, minimumPrice, maximumPrice)) {
+            field.setText("");
+        }
+        resetting = false;
+        search();
+    }
+
     private void search() {
-        if (controller == null) {
+        if (controller == null || resetting) {
             return;
         }
+        ++requestedRevision;
+        pendingSearch = null;
         try {
-            Double min = parsePrice(minimumPrice.getText());
-            Double max = parsePrice(maximumPrice.getText());
             SearchListingFilters filters = new SearchListingFilters(
-                    min, max, selectedFilter(category, "Any category"),
-                    selectedFilter(condition, "Any condition"), selectedFilter(campus, "Any campus"));
-            String searchTerm = keyword.getText();
-            message.setText("Searching...");
-            new SwingWorker<Void, Void>() {
-                @Override
-                protected Void doInBackground() {
-                    controller.execute(searchTerm, filters);
-                    return null;
-                }
-
-                @Override
-                protected void done() {
-                    try {
-                        get();
-                    }
-                    catch (InterruptedException exception) {
-                        Thread.currentThread().interrupt();
-                        message.setText("Search was interrupted.");
-                    }
-                    catch (ExecutionException exception) {
-                        Throwable cause = exception.getCause();
-                        message.setText("Could not search listings: " + cause.getMessage());
-                    }
-                }
-            }.execute();
-        }
-        catch (NumberFormatException exception) {
+                    parsePrice(minimumPrice.getText()), parsePrice(maximumPrice.getText()),
+                    selectedFilter(category, ANY_CATEGORY), selectedFilter(condition, ANY_CONDITION),
+                    selectedFilter(campus, ANY_CAMPUS));
+            String searchTerm = keyword.getText().trim();
+            resultsTitle.setText(searchTerm.isEmpty() ? "Browse listings" : "Search results");
+            message.setText("Searching…");
+            pendingSearch = () -> controller.execute(searchTerm, filters);
+            runPendingSearch();
+        } catch (NumberFormatException exception) {
             message.setText("Enter a valid number for each price.");
-        }
-        catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException exception) {
             message.setText(exception.getMessage());
         }
+    }
+
+    private void runPendingSearch() {
+        if (searching || pendingSearch == null) {
+            return;
+        }
+        searching = true;
+        Runnable request = pendingSearch;
+        pendingSearch = null;
+        int revision = requestedRevision;
+        activeRevision = revision;
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                request.run();
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    if (revision == requestedRevision) {
+                        message.setText("Search was interrupted.");
+                    }
+                } catch (ExecutionException exception) {
+                    if (revision == requestedRevision) {
+                        message.setText("Could not search listings: " + exception.getCause().getMessage());
+                    }
+                } finally {
+                    searching = false;
+                    runPendingSearch();
+                }
+            }
+        }.execute();
     }
 
     private void showListing(Listing listing) {
@@ -194,8 +313,7 @@ public final class SearchListingsView extends JPanel {
                 + "\nCategory: " + String.join(", ", listing.getCategories())
                 + "\nCondition: " + valueOrNotProvided(listing.getCondition())
                 + "\nCampus: " + valueOrNotProvided(listing.getCampus());
-        javax.swing.JOptionPane.showMessageDialog(this, details, "Listing details",
-                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        JOptionPane.showMessageDialog(this, details, "Listing details", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private static Double parsePrice(String value) {
@@ -212,8 +330,21 @@ public final class SearchListingsView extends JPanel {
         return value == null || noFilter.equals(value) ? null : value;
     }
 
-    private static void addField(JPanel panel, String label, java.awt.Component input) {
-        panel.add(new JLabel(label));
-        panel.add(input);
+    private static JPanel field(String name, JComponent input) {
+        MarketplaceStyle.field(input);
+        JLabel label = MarketplaceStyle.label(name, 12, Font.BOLD, MarketplaceStyle.INK);
+        label.setLabelFor(input);
+        JPanel row = MarketplaceStyle.clear(new BorderLayout(0, 4));
+        row.add(label, BorderLayout.NORTH);
+        row.add(input, BorderLayout.CENTER);
+        return row;
+    }
+
+    private static void addBlock(JPanel parent, JComponent child) {
+        child.setAlignmentX(Component.LEFT_ALIGNMENT);
+        Dimension preferred = child.getPreferredSize();
+        child.setMaximumSize(new Dimension(Integer.MAX_VALUE, preferred.height));
+        parent.add(child);
+        parent.add(Box.createVerticalStrut(10));
     }
 }

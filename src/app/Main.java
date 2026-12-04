@@ -236,21 +236,14 @@ public final class Main {
         }
 
         private void showListings(boolean localDemo) {
-            SearchListingsView searchView = new SearchListingsView(id -> details(id, localDemo));
+            SearchListingsView searchView = new SearchListingsView(id -> details(id, localDemo),
+                    localDemo ? "Marketplace listings" : "Local demo listings", () -> showListings(!localDemo));
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(
                     new searchListingsInteractor(localDemo ? store : databaseListings, searchPresenter));
             searchView.connect(searchController, searchViewModel);
-            JPanel browse = new JPanel(new BorderLayout());
-            browse.setOpaque(false);
-            JPanel source = new JPanel();
-            source.setOpaque(false);
-            source.add(button(localDemo ? "Marketplace listings" : "Local demo listings",
-                    () -> showListings(!localDemo)));
-            browse.add(source, BorderLayout.NORTH);
-            browse.add(searchView, BorderLayout.CENTER);
-            display(Destination.BROWSE, browse);
+            display(Destination.BROWSE, searchView);
         }
 
         private void login(Runnable afterLogin) {

@@ -6,6 +6,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
 import javax.swing.border.Border;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -15,6 +16,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 
 /** The prototype's shared Swing palette and components. */
@@ -74,6 +76,12 @@ final class MarketplaceStyle {
         return panel;
     }
 
+    static JPanel page(LayoutManager layout) {
+        JPanel page = new ScrollablePage(layout);
+        page.setOpaque(false);
+        return page;
+    }
+
     static JScrollPane scroll(JComponent content) {
         JScrollPane scroll = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -108,6 +116,37 @@ final class MarketplaceStyle {
             g.drawRoundRect(0, 0, width - 1, height - 1, CORNER, CORNER);
         }
         g.dispose();
+    }
+
+    private static final class ScrollablePage extends JPanel implements Scrollable {
+        ScrollablePage(LayoutManager layout) {
+            super(layout);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     private static final class ActionButton extends JButton {
