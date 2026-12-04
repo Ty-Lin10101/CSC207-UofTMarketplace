@@ -238,6 +238,34 @@ public class ProfileView extends JPanel {
         layoutButtons(state);
     }
 
+    private void renderReviews(ProfileState state) {
+        reviewRows.removeAll();
+        if (state.getReviews().isEmpty()) {
+            final JLabel empty = new JLabel("No reviews yet.");
+            empty.setForeground(MUTED);
+            addAll(reviewRows, empty);
+        }
+        for (ReviewSummary review : state.getReviews()) {
+            String score = NumberFormat.getNumberInstance(Locale.CANADA)
+                    .format(review.getStars()) + " / 5";
+            final JLabel stars = new JLabel(score);
+            stars.setForeground(STAR);
+            final JPanel entry = stack(stars);
+            if (!review.getDescription().isEmpty()) {
+                JTextArea comment = new JTextArea(review.getDescription(), 0, 28);
+                comment.setEditable(false);
+                comment.setLineWrap(true);
+                comment.setWrapStyleWord(true);
+                comment.setOpaque(false);
+                comment.setForeground(DESCRIPTION);
+                addAll(entry, comment);
+            }
+            addAll(reviewRows, entry, 8);
+        }
+        reviewRows.revalidate();
+        reviewRows.repaint();
+    }
+
     private void renderListings(ProfileState state) {
         listingRows.removeAll();
         if (state.getListings().isEmpty()) {
