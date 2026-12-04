@@ -148,15 +148,21 @@ final class SearchListingsViewTest {
                 String campus = "Any campus".equals(selection) ? "St. George" : selection;
                 CampusBannerPhoto photo = component(view, CampusBannerPhoto.class, campus + " campus photo");
                 assertNotNull(photo);
-                photo.setSize(220, 160);
-                BufferedImage snapshot = new BufferedImage(220, 160, BufferedImage.TYPE_INT_ARGB);
+                Container banner = photo.getParent();
+                banner.setSize(760, 224);
+                banner.doLayout();
+                assertEquals(0, photo.getY());
+                assertEquals(banner.getHeight(), photo.getHeight());
+                assertEquals(banner.getWidth(), photo.getX() + photo.getWidth());
+                BufferedImage snapshot = new BufferedImage(photo.getWidth(), photo.getHeight(),
+                        BufferedImage.TYPE_INT_ARGB);
                 Graphics2D graphics = snapshot.createGraphics();
                 try {
                     photo.paint(graphics);
                 } finally {
                     graphics.dispose();
                 }
-                assertEquals(0xFF, snapshot.getRGB(110, 80) >>> 24, campus + " photo should render");
+                assertEquals(0xFF, snapshot.getRGB(photo.getWidth() / 2, photo.getHeight() / 2) >>> 24, campus + " photo should render");
             }
         });
     }

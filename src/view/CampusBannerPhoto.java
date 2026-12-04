@@ -15,8 +15,8 @@ final class CampusBannerPhoto extends JLabel {
     private Campus campus = Campus.ST_GEORGE;
 
     CampusBannerPhoto() {
-        setPreferredSize(new Dimension(235, 172));
-        setMinimumSize(new Dimension(155, 172));
+        setPreferredSize(new Dimension(310, 224));
+        setMinimumSize(new Dimension(155, 224));
     }
 
     void showCampus(String selectedCampus) {
@@ -44,7 +44,9 @@ final class CampusBannerPhoto extends JLabel {
         int imageHeight = (int) Math.ceil(scale * photo.getHeight());
 
         Graphics2D g = (Graphics2D) graphics.create();
-        g.clip(MarketplaceStyle.roundedShape(0, 0, width, height));
+        // Keep the banner's rounded right corners while the left joins the navy panel.
+        int corner = MarketplaceStyle.CORNER;
+        g.clip(MarketplaceStyle.roundedShape(-corner, 0, width + corner, height));
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         int y = (int) Math.round((height - imageHeight) * campus.verticalAlignment);
         g.drawImage(photo, (width - imageWidth) / 2, y, imageWidth, imageHeight, null);

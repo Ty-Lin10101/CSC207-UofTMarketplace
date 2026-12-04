@@ -25,7 +25,6 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -108,8 +107,9 @@ public final class SearchListingsView extends JPanel {
     }
 
     private JPanel hero() {
-        JPanel banner = MarketplaceStyle.panel(new GridBagLayout(), MarketplaceStyle.NAVY, null, 26);
+        JPanel banner = MarketplaceStyle.panel(new GridBagLayout(), MarketplaceStyle.NAVY, null, 0);
         JPanel content = MarketplaceStyle.clear(new BorderLayout());
+        content.setBorder(BorderFactory.createEmptyBorder(26, 26, 26, 26));
         JPanel copy = MarketplaceStyle.clear(new BorderLayout(0, 8));
         JLabel title = MarketplaceStyle.label("Find it on campus.", 56, Font.BOLD, MarketplaceStyle.SURFACE);
         Font headline = new Font("Garamond", Font.BOLD, title.getFont().getSize());
@@ -146,12 +146,10 @@ public final class SearchListingsView extends JPanel {
         column.weightx = 1;
         column.weighty = 1;
         column.fill = GridBagConstraints.HORIZONTAL;
-        column.insets = new Insets(0, 0, 0, 24);
         banner.add(content, column);
         column.gridx = 1;
-        column.weightx = 1.25;
+        column.weightx = 2;
         column.fill = GridBagConstraints.BOTH;
-        column.insets = new Insets(0, 0, 0, 0);
         banner.add(photo, column);
         return banner;
     }
