@@ -6,7 +6,7 @@
 
 # BlueJ files
 *.ctxt
-
+out/
 target/
 .idea/compiler.xml
 .idea/encodings.xml
