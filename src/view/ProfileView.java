@@ -4,6 +4,7 @@ import interface_adapter.edit_profile.EditProfileController;
 import interface_adapter.view_profile.ProfileState;
 import interface_adapter.view_profile.ProfileViewModel;
 import interface_adapter.view_profile.ViewProfileController;
+import use_case.view_profile.ViewProfileOutputData.ReviewSummary;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
@@ -39,6 +40,8 @@ import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 /**
  * The profile screen for Use Case 3 (View Profile) and Use Case 4 (Edit Profile), styled to
@@ -86,6 +89,7 @@ public class ProfileView extends JPanel {
     private final JPanel editFields = stack();
     private final JPanel listingSection = stack();
     private final JPanel listingRows = stack();
+    private final JPanel reviewRows = stack();
     private final JPanel buttons = new JPanel(new GridLayout(1, 0, 10, 0));
     private final JButton edit = new JButton("Edit profile");
     private final JButton save = new JButton("Save");
@@ -183,7 +187,8 @@ public class ProfileView extends JPanel {
         details.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 1, 0, LINE),
                 BorderFactory.createEmptyBorder(14, 0, 14, 0)));
-        addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection);
+        addAll(details, editFields, 8, aboutHeading, 6, bio, 14, listingSection,
+                14, subhead("Reviews"), 8, reviewRows);
 
         message.setFont(message.getFont().deriveFont(Font.BOLD, 12f));
         stylePrimaryButton(edit);
@@ -218,6 +223,7 @@ public class ProfileView extends JPanel {
         avatar.show(readPicture(picturePath), state.getDisplayName());
         pictureStatus.setText(pictureText());
         renderListings(state);
+        renderReviews(state);
         setEditing(state.isEditing());
         edit.setEnabled(state.isOwnProfile() && !state.isEditing());
         // Only makes sense on your own profile, so it's hidden when viewing someone else's.
@@ -238,6 +244,34 @@ public class ProfileView extends JPanel {
         }
         listingRows.revalidate();
         listingRows.repaint();
+    }
+
+    private void renderReviews(ProfileState state) {
+        reviewRows.removeAll();
+        if (state.getReviews().isEmpty()) {
+            final JLabel empty = new JLabel("No reviews yet.");
+            empty.setForeground(MUTED);
+            addAll(reviewRows, empty);
+        }
+        for (ReviewSummary review : state.getReviews()) {
+            String score = NumberFormat.getNumberInstance(Locale.CANADA)
+                    .format(review.getStars()) + " / 5";
+            final JLabel stars = new JLabel(score);
+            stars.setForeground(STAR);
+            final JPanel entry = stack(stars);
+            if (!review.getDescription().isEmpty()) {
+                JTextArea comment = new JTextArea(review.getDescription(), 0, 28);
+                comment.setEditable(false);
+                comment.setLineWrap(true);
+                comment.setWrapStyleWord(true);
+                comment.setOpaque(false);
+                comment.setForeground(DESCRIPTION);
+                addAll(entry, comment);
+            }
+            addAll(reviewRows, entry, 8);
+        }
+        reviewRows.revalidate();
+        reviewRows.repaint();
     }
 
     /** One rounded row with the title on the left and the price on the right. */

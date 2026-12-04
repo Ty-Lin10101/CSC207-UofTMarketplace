@@ -358,6 +358,12 @@ Use the shared Supabase `conversations` and `messages` tables with the team's pa
 
 Deleting a listing also removes its conversations and their messages through the database's cascade rules.
 
+### Rate someone from chat
+
+Apply the [conversation reviews migration](supabase/migrations/20261203000000_conversation_reviews.sql) after the shared chat tables have been created. Both participants get a **Rate** panel after four alternating turns, two from each account. Consecutive messages by the same person count as one turn. The panel stays available in that thread until a review is submitted. Each account can review the other account once across all their conversations.
+
+Choose 1–5 stars and enter an optional public comment. The review appears immediately on the recipient's profile and counts toward their average rating. Reviews stay on the profile when the original listing is deleted.
+
 The Supabase delete-listing adapter relies on Row Level Security to authorize deletes only for the listing owner. Configure the `bookmarks.listing_id` foreign key with `ON DELETE CASCADE` so removing a listing also removes other users' bookmark rows.
 
 ---

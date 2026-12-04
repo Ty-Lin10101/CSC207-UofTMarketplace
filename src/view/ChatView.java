@@ -2,6 +2,7 @@ package view;
 
 import interface_adapter.chat.ChatController;
 import interface_adapter.chat.ChatViewModel;
+import interface_adapter.review.ReviewController;
 import use_case.chat.ChatMessage;
 import use_case.chat.Conversation;
 
@@ -39,6 +40,7 @@ public final class ChatView extends JPanel {
 
     private final ChatController controller;
     private final ChatViewModel model;
+    private final ConversationReviewPanel reviewPanel;
     private final DefaultListModel<Conversation> inboxEntries = new DefaultListModel<>();
     private final JList<Conversation> inbox = new JList<>(inboxEntries);
     private final JTextArea history = new JTextArea();
@@ -55,10 +57,11 @@ public final class ChatView extends JPanel {
     private boolean sending;
     private boolean updatingInbox;
 
-    public ChatView(ChatController controller, ChatViewModel model) {
+    public ChatView(ChatController controller, ChatViewModel model, ReviewController reviews) {
         super(new BorderLayout(0, 8));
         this.controller = controller;
         this.model = model;
+        this.reviewPanel = new ConversationReviewPanel(reviews);
         setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
 
         inbox.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -102,10 +105,14 @@ public final class ChatView extends JPanel {
         compose.add(new JScrollPane(draft), BorderLayout.CENTER);
         compose.add(send, BorderLayout.EAST);
 
+        JPanel threadFooter = new JPanel(new BorderLayout());
+        threadFooter.add(reviewPanel, BorderLayout.NORTH);
+        threadFooter.add(compose, BorderLayout.CENTER);
+
         JPanel thread = new JPanel(new BorderLayout(0, 6));
         thread.add(heading, BorderLayout.NORTH);
         thread.add(new JScrollPane(history), BorderLayout.CENTER);
-        thread.add(compose, BorderLayout.SOUTH);
+        thread.add(threadFooter, BorderLayout.SOUTH);
         add(new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, inboxPanel, thread), BorderLayout.CENTER);
         add(status, BorderLayout.SOUTH);
         refresh.addActionListener(event -> refreshInbox());
@@ -133,6 +140,7 @@ public final class ChatView extends JPanel {
     private void poll() {
         if (active != null) {
             refreshMessages();
+            reviewPanel.refresh();
         } else if (pendingListing == 0) {
             refreshInbox();
         }
@@ -170,12 +178,14 @@ public final class ChatView extends JPanel {
             List<ChatMessage> updated = new ArrayList<>(displayed);
             updated.add(model.getSentMessage());
             showHistory(updated);
+            reviewPanel.refresh();
         });
     }
 
     private void selectConversation(Conversation conversation) {
         if (active == null || active.getId() != conversation.getId()) {
             active = conversation;
+            reviewPanel.selectConversation(active.getId(), active.getParticipant());
             heading.setText(active.getListingTitle() + " — " + active.getParticipant());
             draft.setText("");
             showHistory(List.of());
@@ -194,6 +204,7 @@ public final class ChatView extends JPanel {
         }
         if (active != null && selection < 0) {
             active = null;
+            reviewPanel.selectConversation(0, "");
             draft.setText("");
             heading.setText("Select a conversation");
             showHistory(List.of());

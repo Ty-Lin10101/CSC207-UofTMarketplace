@@ -16,6 +16,7 @@ import data_access.searchListing.searchListingsDataAccessObject;
 import data_access.supabase.MarketplaceSession;
 import data_access.supabase.SupabaseBookmarkDataAccess;
 import data_access.supabase.SupabaseChatDataAccess;
+import data_access.supabase.SupabaseReviewDataAccess;
 import database.SupabaseTable;
 import database.SupabaseRestClient;
 import database.SupabaseUserSession;
@@ -44,6 +45,7 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.review.ReviewController;
 import interface_adapter.searchListings.searchListingsController;
 import interface_adapter.searchListings.searchListingsPresenter;
 import interface_adapter.searchListings.searchListingsViewModel;
@@ -66,6 +68,7 @@ import use_case.listing_drafts.ListingDraft;
 import use_case.listing_drafts.ListingDraftInteractor;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
+import use_case.review.ReviewInteractor;
 import use_case.searchListings.searchListingsInteractor;
 import use_case.signup.SignupInteractor;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
@@ -379,7 +382,9 @@ public final class Main {
             ChatViewModel model = new ChatViewModel();
             ChatController controller = new ChatController(new ChatInteractor(
                     new SupabaseChatDataAccess(supabase, marketplaceSession), new ChatPresenter(model)));
-            ChatView view = new ChatView(controller, model);
+            ReviewController reviews = new ReviewController(new ReviewInteractor(
+                    new SupabaseReviewDataAccess(supabase, marketplaceSession)));
+            ChatView view = new ChatView(controller, model, reviews);
             display(backBar(), view);
             view.open(listingId);
         }

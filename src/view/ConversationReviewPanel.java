@@ -1,0 +1,156 @@
+package view;
+
+import Entities.Review;
+import interface_adapter.review.ReviewController;
+import use_case.review.ReviewStatus;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingWorker;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+
+/** Stays with the selected conversation until the signed-in user submits their review. */
+final class ConversationReviewPanel extends JPanel {
+    private final ReviewController controller;
+    private final JLabel prompt = new JLabel();
+    private final JButton rate = new JButton("Rate");
+    private final JPanel form = new JPanel(new BorderLayout(0, 6));
+    private final JComboBox<Integer> stars = new JComboBox<>();
+    private final JTextArea comment = new JTextArea(2, 20);
+    private final JButton submit = new JButton("Submit review");
+    private final JLabel feedback = new JLabel(" ");
+    private long conversationId;
+    private boolean busy;
+    private boolean submitting;
+    private boolean submitted;
+
+    ConversationReviewPanel(ReviewController controller) {
+        super(new BorderLayout(0, 6));
+        this.controller = controller;
+        setBorder(BorderFactory.createEmptyBorder(4, 0, 6, 0));
+        prompt.putClientProperty("html.disable", true);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        actions.add(prompt);
+        actions.add(rate);
+        add(actions, BorderLayout.NORTH);
+
+        for (int value = Review.MIN_STARS; value <= Review.MAX_STARS; value++) {
+            stars.addItem(value);
+        }
+        stars.setSelectedIndex(-1);
+        JLabel starsLabel = new JLabel("Stars");
+        starsLabel.setLabelFor(stars);
+        JPanel rating = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        rating.add(starsLabel);
+        rating.add(stars);
+        rating.add(submit);
+        comment.setLineWrap(true);
+        comment.setWrapStyleWord(true);
+        JLabel commentLabel = new JLabel("Optional public comment");
+        commentLabel.setLabelFor(comment);
+        JPanel description = new JPanel(new BorderLayout(0, 4));
+        description.add(commentLabel, BorderLayout.NORTH);
+        description.add(new JScrollPane(comment), BorderLayout.CENTER);
+        form.add(rating, BorderLayout.NORTH);
+        form.add(description, BorderLayout.CENTER);
+        form.add(feedback, BorderLayout.SOUTH);
+        add(form, BorderLayout.CENTER);
+
+        rate.addActionListener(event -> form.setVisible(!form.isVisible()));
+        submit.addActionListener(event -> submit());
+        form.setVisible(false);
+        setVisible(false);
+    }
+
+    void selectConversation(long id, String participant) {
+        if (conversationId == id) {
+            return;
+        }
+        conversationId = id;
+        submitted = false;
+        setVisible(false);
+        form.setVisible(false);
+        stars.setSelectedIndex(-1);
+        comment.setText("");
+        feedback.setText(" ");
+        prompt.setText("Rate " + participant);
+        refresh();
+    }
+
+    void refresh() {
+        if (conversationId > 0 && !busy && !submitted) {
+            long id = conversationId;
+            fetch(id, () -> controller.getStatus(id), false);
+        }
+    }
+
+    private void submit() {
+        if (busy || conversationId <= 0 || submitted) {
+            return;
+        }
+        long id = conversationId;
+        Integer selected = (Integer) stars.getSelectedItem();
+        String text = comment.getText();
+        feedback.setText("Posting review...");
+        fetch(id, () -> controller.submit(id, selected, text), true);
+    }
+
+    private void fetch(long id, Callable<ReviewStatus> operation, boolean isSubmission) {
+        busy = true;
+        submitting = isSubmission;
+        updateControls();
+        new SwingWorker<ReviewStatus, Void>() {
+            @Override
+            protected ReviewStatus doInBackground() throws Exception {
+                return operation.call();
+            }
+
+            @Override
+            protected void done() {
+                busy = false;
+                submitting = false;
+                updateControls();
+                if (conversationId != id) {
+                    refresh();
+                    return;
+                }
+                try {
+                    ReviewStatus status = get();
+                    if (status == ReviewStatus.SUBMITTED) {
+                        submitted = true;
+                        setVisible(false);
+                    } else if (status == ReviewStatus.AVAILABLE) {
+                        setVisible(true);
+                    } else if (isSubmission) {
+                        feedback.setText("This conversation isn't ready for a review.");
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    if (isSubmission) {
+                        feedback.setText("Review submission was interrupted.");
+                    }
+                } catch (ExecutionException exception) {
+                    if (isSubmission) {
+                        Throwable cause = exception.getCause();
+                        feedback.setText(cause instanceof IllegalArgumentException ? cause.getMessage()
+                                : "Couldn't confirm your review. Try again.");
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    private void updateControls() {
+        submit.setEnabled(!busy);
+        stars.setEnabled(!submitting);
+        comment.setEditable(!submitting);
+    }
+}

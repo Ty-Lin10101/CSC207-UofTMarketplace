@@ -38,6 +38,7 @@ public class ViewProfilePresenter implements ViewProfileOutputBoundary {
             listings.add(String.format(Locale.CANADA, "%s — $%.2f", listing.getTitle(), listing.getPrice()));
         }
         state.setListings(listings);
+        state.setReviews(outputData.getReviews());
         state.setOwnProfile(outputData.isOwnProfile());
         state.setEditing(false);
         viewModel.setState(state);

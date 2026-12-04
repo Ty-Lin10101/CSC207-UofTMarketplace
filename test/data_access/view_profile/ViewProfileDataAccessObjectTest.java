@@ -30,7 +30,7 @@ final class ViewProfileDataAccessObjectTest {
                 + "\"profile_image\":null,\"bio\":\"Books\",\"campus\":\"St. George\"}]";
         tables.listings = "[{\"id\":7,\"name\":\"Lamp\",\"price\":12.5,\"status\":\"Active\"},"
                 + "{\"id\":8,\"name\":\"Desk\",\"price\":40,\"status\":\"Sold\"}]";
-        tables.reviews = "[{\"id\":1,\"star_rating\":5},{\"id\":2,\"star_rating\":4}]";
+        tables.reviews = "[{\"id\":1,\"star_rating\":5,\"description\":\"Easy pickup\"},{\"id\":2,\"star_rating\":4}]";
 
         User user = new ViewProfileDataAccessObject(tables, signedOut).getUser(" Demo ");
 
@@ -45,6 +45,8 @@ final class ViewProfileDataAccessObjectTest {
         assertEquals("eq.uuid-1", tables.queries.get(1).get("seller_id"));
         assertEquals("eq.uuid-1", tables.queries.get(2).get("reviewee_id"));
         assertEquals(4.5f, user.getUserRating());
+        assertEquals("Easy pickup", user.getReviews().get(0).getDescription());
+        assertEquals("", user.getReviews().get(1).getDescription());
         assertNull(tables.tokens.get(0));
     }
 
