@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static view.MarketplaceShell.Destination.BROWSE;
-import static view.MarketplaceShell.Destination.QUICK_CHAT;
+import static view.MarketplaceShell.Destination.MESSAGES;
 import static view.MarketplaceShell.Destination.SAVED;
 import static view.MarketplaceShell.Destination.SELL;
 import static view.MarketplaceShell.Destination.SIGN_IN;
@@ -31,9 +31,9 @@ final class MarketplaceShellTest {
             shell.showPage(BROWSE, browse, null);
             assertTrue(button(shell, "Browse").isSelected());
             button(shell, "Saved").doClick(0);
-            button(shell, "Quick chat").doClick(0);
+            button(shell, "Messages").doClick(0);
             button(shell, "Sign in").doClick(0);
-            assertEquals(List.of(SAVED, QUICK_CHAT, SIGN_IN), chosen);
+            assertEquals(List.of(SAVED, MESSAGES, SIGN_IN), chosen);
 
             JPanel saved = new JPanel();
             Container body = browse.getParent();
@@ -54,7 +54,7 @@ final class MarketplaceShellTest {
 
             form.putClientProperty(MarketplaceShell.NAVIGATION_LOCKED, true);
             assertFalse(button(shell, "Log out").isEnabled());
-            assertFalse(button(shell, "Quick chat").isEnabled());
+            assertFalse(button(shell, "Messages").isEnabled());
             form.putClientProperty(MarketplaceShell.NAVIGATION_LOCKED, false);
             assertTrue(button(shell, "Log out").isEnabled());
 
