@@ -151,9 +151,16 @@ public final class MarketplaceStyle {
     static void field(JComponent field) {
         field.setFont(font(14, Font.PLAIN));
         field.setForeground(INK);
-        field.setBackground(FIELD);
         field.setOpaque(false);
-        field.setBorder(field instanceof JComboBox ? outline(LINE) : inputBorder());
+        if (field instanceof JComboBox) {
+            JComboBox<?> dropdown = (JComboBox<?>) field;
+            dropdown.setUI(new MarketplaceComboBoxUI());
+            dropdown.setBackground(SURFACE);
+            dropdown.setBorder(outline(LINE));
+        } else {
+            field.setBackground(FIELD);
+            field.setBorder(inputBorder());
+        }
         Dimension preferred = field.getPreferredSize();
         field.setPreferredSize(new Dimension(preferred.width, Math.max(36, preferred.height)));
     }

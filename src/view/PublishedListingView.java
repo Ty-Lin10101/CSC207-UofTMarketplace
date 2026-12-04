@@ -48,6 +48,7 @@ public final class PublishedListingView extends JPanel {
         add(title, BorderLayout.NORTH);
 
         photoPreview.setPreferredSize(new Dimension(PREVIEW_WIDTH, PREVIEW_HEIGHT));
+        MarketplaceStyle.field(photoChoice);
         photoChoice.addActionListener(event -> showPhoto());
         JPanel gallery = new JPanel(new BorderLayout(0, 8));
         gallery.add(photoPreview, BorderLayout.CENTER);
