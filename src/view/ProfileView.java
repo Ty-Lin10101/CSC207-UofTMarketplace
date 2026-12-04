@@ -69,7 +69,6 @@ public class ProfileView extends JPanel {
     private static final Color AVATAR_FILL = new Color(0xE7EDF9);
     private static final Color LISTING_FILL = new Color(0xF4F6FA);
     private static final Color LISTING_HOVER = new Color(0xE7EDF9);
-    private static final Color STAR = new Color(0xA26B18);
     private static final Color ERROR_RED = new Color(0xA6141E);
     private static final Color SUCCESS_GREEN = new Color(0x266440);
 
@@ -82,7 +81,7 @@ public class ProfileView extends JPanel {
     private final Avatar avatar = new Avatar();
     private final JLabel title = new JLabel(" ");
     private final JLabel handle = new JLabel(" ");
-    private final JLabel rating = new JLabel(" ");
+    private final JLabel rating = MarketplaceStyle.ratingLabel(" ", MUTED);
     private final JLabel aboutHeading = subhead("About");
     private final JLabel pictureStatus = new JLabel(" ");
     private final JLabel message = new JLabel(" ");
@@ -155,13 +154,8 @@ public class ProfileView extends JPanel {
         title.setFont(MarketplaceStyle.font(30, Font.BOLD));
         handle.setForeground(MUTED);
         handle.setFont(MarketplaceStyle.font(13, Font.PLAIN));
-        rating.setForeground(MUTED);
-        rating.setFont(MarketplaceStyle.font(13, Font.PLAIN));
-        // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
-        final JLabel star = new JLabel("★");
-        star.setForeground(STAR);
         final JPanel header = row(16, avatar, stack(title, Box.createVerticalStrut(2), handle,
-                Box.createVerticalStrut(4), row(6, star, rating)));
+                Box.createVerticalStrut(4), rating));
 
         styleInput(name);
         styleCombo(campus);
@@ -237,8 +231,7 @@ public class ProfileView extends JPanel {
         for (ReviewSummary review : state.getReviews()) {
             String score = NumberFormat.getNumberInstance(Locale.CANADA)
                     .format(review.getStars()) + " / 5";
-            final JLabel stars = new JLabel(score);
-            stars.setForeground(STAR);
+            final JLabel stars = MarketplaceStyle.ratingLabel(score, MarketplaceStyle.RATING_GOLD);
             final JPanel entry = stack(stars);
             if (!review.getDescription().isEmpty()) {
                 JTextArea comment = new JTextArea(review.getDescription(), 0, 28);

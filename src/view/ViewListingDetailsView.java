@@ -65,7 +65,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private final JPanel actions = new JPanel(new BorderLayout());
     private final JLabel avatar = new JLabel("", SwingConstants.CENTER);
     private final JLabel sellerName = new JLabel();
-    private final JLabel sellerRating = new JLabel();
+    private final JLabel sellerRating = MarketplaceStyle.ratingLabel("", MUTED);
     private final JLabel photoPreview = new JLabel("", SwingConstants.CENTER);
     private final JPanel thumbnails = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
     private final JPanel photoFrame = MarketplaceStyle.panel(new BorderLayout(), PHOTO_BACKGROUND, LINE, 0);
@@ -75,7 +75,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private List<String> photos = List.of();
 
     public ViewListingDetailsView(ViewListingDetailsViewModel viewModel,
-                                  ViewListingDetailsController controller, Runnable showHome) {
+                                  ViewListingDetailsController controller, Runnable showHome,
+                                  Runnable showSellerProfile) {
         super(new BorderLayout(0, 18));
         this.viewModel = viewModel;
         this.controller = controller;
@@ -101,7 +102,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         detail.add(widthByWeight(galleryPanel()), cell);
         cell.weightx = 1;
         cell.insets = new Insets(0, 0, 0, 0);
-        detail.add(widthByWeight(infoPanel()), cell);
+        detail.add(widthByWeight(infoPanel(showSellerProfile)), cell);
         // Scroll instead of squeezing: a too-short window makes GridBagLayout drop the column ratio.
         add(MarketplaceStyle.scroll(detail), BorderLayout.CENTER);
     }
@@ -136,7 +137,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         setPhotos(listing.getImageGallery());
     }
 
-    /** Shows buttons from other use cases (seller profile, bookmark) under the description. */
+    /** Shows listing actions, such as bookmarking and messaging, under the description. */
     public void setActions(JComponent buttons) {
         buttons.setOpaque(false);
         for (Component part : buttons.getComponents()) {
@@ -176,7 +177,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         return gallery;
     }
 
-    private JPanel infoPanel() {
+    private JPanel infoPanel(Runnable showSellerProfile) {
         status.setOpaque(true);
         status.setFont(MarketplaceStyle.font(12, Font.BOLD));
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
@@ -222,15 +223,14 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         avatarCircle.add(avatar, BorderLayout.CENTER);
         sellerName.setForeground(BLUE);
         sellerName.setFont(MarketplaceStyle.font(13, Font.BOLD));
-        sellerRating.setForeground(MUTED);
-        sellerRating.setFont(MarketplaceStyle.font(13, Font.PLAIN));
-        // The star gets its own label: mixing it with text in one label makes macOS drop some characters.
-        JLabel star = new JLabel("★");
-        star.setForeground(new Color(0xA26B18));
-        JPanel nameAndRating = stack(sellerName, row(star, sellerRating));
+        JPanel nameAndRating = stack(sellerName, sellerRating);
         JPanel person = row(avatarCircle, nameAndRating);
 
-        JPanel seller = stack(subhead("Listed by"), person);
+        JButton sellerProfile = MarketplaceStyle.button("View profile", MarketplaceStyle.ButtonKind.SECONDARY);
+        sellerProfile.addActionListener(event -> showSellerProfile.run());
+        JPanel seller = MarketplaceStyle.clear(new BorderLayout(0, 8));
+        seller.add(stack(subhead("Listed by"), person), BorderLayout.NORTH);
+        seller.add(sellerProfile, BorderLayout.SOUTH);
         seller.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, LINE),
                 BorderFactory.createEmptyBorder(15, 0, 0, 0)));

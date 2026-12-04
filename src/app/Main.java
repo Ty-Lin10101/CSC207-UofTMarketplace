@@ -319,7 +319,8 @@ public final class Main {
             ViewListingDetailsViewModel model = new ViewListingDetailsViewModel();
             ViewListingDetailsController controller = new ViewListingDetailsController(
                     new ViewListingDetailsInteractor(new ViewListingDetailsPresenter(model), listingDetailsDao));
-            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::showHome);
+            ViewListingDetailsView item = new ViewListingDetailsView(model, controller, this::showHome,
+                    () -> profile(model.getSellerUsername()));
             item.load(id);
             if (model.getErrorMessage() != null) {
                 JPanel error = new JPanel();
@@ -329,8 +330,6 @@ public final class Main {
             }
 
             JPanel actions = new JPanel();
-            actions.add(button("Seller profile", ButtonKind.SECONDARY,
-                    () -> profile(model.getSellerUsername())));
             if (bookmarkData != null) {
                 BookmarkListingViewModel bookmark = new BookmarkListingViewModel();
                 try {

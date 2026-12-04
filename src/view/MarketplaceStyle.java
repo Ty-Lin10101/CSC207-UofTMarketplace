@@ -1,6 +1,7 @@
 package view;
 
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -25,6 +26,7 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Insets;
 import java.awt.LayoutManager;
+import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
@@ -48,12 +50,14 @@ public final class MarketplaceStyle {
     static final Color MEDIA = new Color(0xE9EDF4);
     static final Color FIELD = new Color(0xFBFDFF);
     static final Color ERROR = new Color(0xA6141E);
+    static final Color RATING_GOLD = new Color(0xA26B18);
     private static final Color ERROR_TINT = new Color(0xFFF0F1);
     private static final Color ERROR_LINE = new Color(0xE8C5CA);
     private static final Color SCROLL_THUMB = new Color(0xC5CCD8);
     private static final Color FOCUS = new Color(0x5579C7);
     static final int CORNER = 10;
     private static final String FONT_FAMILY = preferredFontFamily();
+    private static final Icon RATING_STAR = new RatingStarIcon();
 
     public enum ButtonKind { PRIMARY, SECONDARY, GREEN, NAVIGATION, PLAIN, DANGER }
 
@@ -88,6 +92,13 @@ public final class MarketplaceStyle {
         label.setFont(font(size, style));
         label.setForeground(color);
         return label;
+    }
+
+    static JLabel ratingLabel(String text, Color color) {
+        JLabel rating = label(text, 13, Font.PLAIN, color);
+        rating.setIcon(RATING_STAR);
+        rating.setIconTextGap(6);
+        return rating;
     }
 
     public static JButton button(String text, ButtonKind kind) {
@@ -282,6 +293,33 @@ public final class MarketplaceStyle {
         @Override
         public boolean getScrollableTracksViewportHeight() {
             return false;
+        }
+    }
+
+    private static final class RatingStarIcon implements Icon {
+        private static final int SIZE = 12;
+        private static final Shape STAR = new Polygon(
+                new int[]{6, 8, 12, 9, 10, 6, 2, 3, 0, 4},
+                new int[]{0, 4, 4, 7, 12, 9, 12, 7, 4, 4}, 10);
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.translate(x, y);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(RATING_GOLD);
+            g.fill(STAR);
+            g.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return SIZE;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return SIZE;
         }
     }
 
