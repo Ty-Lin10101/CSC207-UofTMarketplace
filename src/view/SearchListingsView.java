@@ -33,7 +33,6 @@ import java.util.function.Consumer;
 
 import static view.MarketplaceStyle.ButtonKind.NAVIGATION;
 import static view.MarketplaceStyle.ButtonKind.PRIMARY;
-import static view.MarketplaceStyle.ButtonKind.SECONDARY;
 
 /** Browse and filter the listings returned by the existing search use case. */
 public final class SearchListingsView extends JPanel {
@@ -70,10 +69,6 @@ public final class SearchListingsView extends JPanel {
     }
 
     public SearchListingsView(Consumer<Integer> onSelectListing) {
-        this(onSelectListing, null, null);
-    }
-
-    public SearchListingsView(Consumer<Integer> onSelectListing, String switchSourceLabel, Runnable switchSource) {
         super(new BorderLayout());
         this.onSelectListing = onSelectListing;
         setBackground(MarketplaceStyle.PAPER);
@@ -86,7 +81,7 @@ public final class SearchListingsView extends JPanel {
         JPanel sidebar = MarketplaceStyle.clear(new BorderLayout());
         sidebar.add(filters(), BorderLayout.NORTH);
         catalog.add(sidebar, BorderLayout.WEST);
-        catalog.add(listingResults(switchSourceLabel, switchSource), BorderLayout.CENTER);
+        catalog.add(listingResults(), BorderLayout.CENTER);
         page.add(catalog, BorderLayout.CENTER);
         add(MarketplaceStyle.scroll(page), BorderLayout.CENTER);
     }
@@ -147,7 +142,7 @@ public final class SearchListingsView extends JPanel {
         return filter;
     }
 
-    private JPanel listingResults(String switchSourceLabel, Runnable switchSource) {
+    private JPanel listingResults() {
         JPanel contents = MarketplaceStyle.clear(new BorderLayout(0, 14));
         JPanel header = MarketplaceStyle.clear(new BorderLayout(10, 0));
         JPanel heading = MarketplaceStyle.clear(new BorderLayout(0, 3));
@@ -156,11 +151,6 @@ public final class SearchListingsView extends JPanel {
         header.add(heading, BorderLayout.CENTER);
 
         JPanel controls = MarketplaceStyle.clear(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        if (switchSource != null) {
-            JButton source = MarketplaceStyle.button(switchSourceLabel, SECONDARY);
-            source.addActionListener(event -> switchSource.run());
-            controls.add(source);
-        }
         MarketplaceStyle.field(sort);
         sort.getAccessibleContext().setAccessibleName("Sort by");
         sort.addActionListener(event -> {
