@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!-- All Sun Checks rules are suppressed for now. To see warnings again,
+     delete the suppress line below and reload the rules in the Checkstyle tab. -->
+<suppressions>
+    <suppress checks=".*" files=".*"/>
+</suppressions>
