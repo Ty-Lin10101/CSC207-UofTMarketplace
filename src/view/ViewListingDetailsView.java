@@ -302,7 +302,7 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static ImageIcon load(String photo) {
         ImageIcon image;
         try {
-            // Supabase rows hold web URLs; demo listings hold local file paths.
+            // Older listings may still have a local photo path.
             image = photo.startsWith("http") ? new ImageIcon(URI.create(photo).toURL()) : new ImageIcon(photo);
         }
         catch (IllegalArgumentException | MalformedURLException exception) {

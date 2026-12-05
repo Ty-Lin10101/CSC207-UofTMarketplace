@@ -272,8 +272,8 @@ Each team member owns one user story and leads its use cases: they write most of
 
 ### User
 One account can both buy and sell.
-- **Fields:** `firstName`, `lastName`, `username` (unique), `email` (UofT only), `password` (hashed), `profileImage`, `bio`, `campus`, `listings: List<Listing>`, `bookmarks: List<Listing>`, `reviews: List<Review>`, `userRating`, `accountCreatedDate`
-- **Methods:** getters/setters, `addListing(Listing)`, `addBookmark(Listing)`, `removeBookmark(Listing)`, `addReview(Review)`, `getUserRating()` (average of review stars)
+- **Fields:** `firstName`, `lastName`, `username` (unique), `email` (UofT only), `password` (hashed), `profileImage`, `bio`, `campus`, `listings: List<Listing>`, `reviews: List<Review>`, `userRating`, `accountCreatedDate`
+- **Methods:** getters/setters, `addListing(Listing)`, `addReview(Review)`, `getUserRating()` (average of review stars)
 
 ### Listing
 - **Fields:** `id` (unique), `name`, `description`, `price`, `condition`, `categories`, `campus`, `status` (Active / Pending / Sold), `seller: User`, `mainImage`, `imageGallery` (max 10), `timePosted`
@@ -326,6 +326,8 @@ Note: Location is shown only at neighbourhood/campus level, never as a street ad
 ### UML Class Diagram
 TODO: add a PlantUML class diagram of the entities and use case layers.
 
+The [original Create Listing UML](docs/architecture/uc5-create-listing.puml) records the earlier local demo design.
+
 ### Sequence Diagrams
 TODO: add one PlantUML sequence diagram per MVP use case.
 
@@ -337,20 +339,20 @@ Run `app.Main` with JDK 11 or newer. From the repository root in PowerShell:
 ```powershell
 $sources = (Get-ChildItem src -Recurse -Filter '*.java' -File).FullName
 javac -d out $sources
-java -cp out app.Main
+java -cp 'out;src/main/resources' app.Main
 ```
 
-### Run the Create Listing demo
+### Try Create Listing
 
 Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. In IntelliJ, use the project root as the working directory and run `app.Main`.
 
-1. Sign in and choose **Create Listing**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
-2. Confirm that the published screen shows a listing ID and that the photo preview loads. Return to the marketplace and open **My profile** to see the published listing.
-3. To try the draft flow, save a draft and choose **Publish Draft** from **My Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
+1. Sign in and choose **Sell an item**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
+2. Confirm that the listing details open and that any attached photos load. Return to the marketplace and open **My profile** to see the published listing.
+3. To try the draft flow, save a draft and choose **Publish Draft** from **Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
 
 UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 
-To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos. The **Local demo listings** toggle shows the separate in-memory sample data.
+To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos.
 
 ### Try marketplace chat
 

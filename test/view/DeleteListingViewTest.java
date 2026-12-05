@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data_access.InMemoryMarketplaceDataAccessObject;
-import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
 import Entities.Listing;
 import Entities.User;
 import interface_adapter.deleteListing.DeleteListingController;
@@ -27,7 +26,7 @@ class DeleteListingViewTest {
                 throw new AssertionError("Cancellation must not navigate away.");
             });
             button(view).doClick(0);
-            assertEquals(fixture.listing, fixture.store.getListingByID(fixture.listing.getId()));
+            assertEquals(fixture.listing, fixture.store.getListing(fixture.listing.getId()));
         });
     }
 
@@ -66,7 +65,7 @@ class DeleteListingViewTest {
         private deleteListingView view(java.util.function.BooleanSupplier confirm, Runnable onDeleted) {
             DeleteListingViewModel model = new DeleteListingViewModel();
             DeleteListingController controller = new DeleteListingController(new DeleteListingInteractor(
-                    new InMemoryDeleteListingDataAccessObject(store),
+                    store,
                     store::getCurrentUsername, new DeleteListingPresenter(model)));
             return new deleteListingView(listing.getId(), controller, model, onDeleted, confirm);
         }

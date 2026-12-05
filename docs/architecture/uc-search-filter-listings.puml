@@ -138,16 +138,10 @@ package "Data Access" as Data #202A39 {
     - listings : SupabaseTable
     + findListingsByKeyword(keyword : String) : ArrayList<Listing>
   }
-
-  class "InMemoryMarketplaceDataAccessObject" as MemoryDAO {
-    - listings : Map<Integer, Listing>
-    + findListingsByKeyword(keyword : String) : ArrayList<Listing>
-  }
 }
 
 package "Composition Root" as Composition #202A39 {
   class "app.Main.Marketplace" as Marketplace {
-    - store : InMemoryMarketplaceDataAccessObject
     - databaseListings : searchListingsDataAccessObject
     - showHome()
   }
@@ -175,16 +169,13 @@ Results o-- "0..*" SearchResult
 OutputData o-- "0..*" Listing
 InputData --> Filters
 SupabaseDAO ..|> DataAccess : implements
-MemoryDAO ..|> DataAccess : implements
 SupabaseDAO --> Listing : depends on
-MemoryDAO o-- "0..*" Listing
 Marketplace --> View : depends on
 Marketplace --> Controller : depends on
 Marketplace --> ViewModel : depends on
 Marketplace --> Presenter : depends on
 Marketplace --> Interactor : depends on
 Marketplace --> SupabaseDAO : depends on
-Marketplace --> MemoryDAO : depends on
 
 caption Only classes participating in the listing search/filter flow are shown. Listing details opened from a result are out of scope.
 @enduml
