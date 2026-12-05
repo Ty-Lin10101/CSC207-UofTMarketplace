@@ -1,7 +1,6 @@
 package app;
 
 import Entities.User;
-import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalListingDraftStore;
 import data_access.deleteListing.DeleteListingDataAccessObject;
 import data_access.LoginDataAccessObject;
@@ -126,7 +125,6 @@ public final class Main {
 
     static final class Marketplace extends JPanel {
         private final MarketplaceShell shell = new MarketplaceShell(this::navigate);
-        private final InMemoryMarketplaceDataAccessObject store;
         private final SupabaseRestClient supabase;
         private final searchListingsDataAccessObject databaseListings;
         private SupabaseBookmarkDataAccess bookmarkData;
@@ -156,9 +154,8 @@ public final class Main {
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
             listingDetailsDao = new SupabaseViewListingDetailsDataAccessObject(
                     supabase, supabaseSession);
-            store = new InMemoryMarketplaceDataAccessObject(null);
             drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
-                    store, new ListingDraftPresenter(draftModel)));
+                    this::currentUsername, new ListingDraftPresenter(draftModel)));
             showHome();
         }
 
@@ -168,8 +165,12 @@ public final class Main {
             return button;
         }
 
+        private String currentUsername() {
+            return marketplaceSession == null ? null : marketplaceSession.getCurrentUsername();
+        }
+
         private void display(Destination destination, JComponent content) {
-            shell.showPage(destination, content, store.getCurrentUsername());
+            shell.showPage(destination, content, currentUsername());
         }
 
         private void goBack() {
@@ -196,7 +197,7 @@ public final class Main {
                     withAccount(this::showDrafts);
                     break;
                 case PROFILE:
-                    withAccount(() -> profile(store.getCurrentUsername()));
+                    withAccount(() -> profile(currentUsername()));
                     break;
                 case SIGN_IN:
                     login(this::showHome);
@@ -213,7 +214,7 @@ public final class Main {
         }
 
         private void withAccount(Runnable action) {
-            if (store.getCurrentUsername() == null) {
+            if (currentUsername() == null) {
                 login(action);
             } else {
                 action.run();
@@ -238,7 +239,7 @@ public final class Main {
                     new LoginInteractor(loginDataAccess, new LoginPresenter(model)));
             LoginView view = new LoginView(model, controller, this::signup);
             model.addPropertyChangeListener(event -> {
-                if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
+                if (model.getState().getErrorMessage() == null && startMarketplaceSession()) {
                     afterLogin.run();
                 }
             });
@@ -251,14 +252,14 @@ public final class Main {
             SignupView view = new SignupView(model,
                     new SignupController(new SignupInteractor(signupDataAccess, presenter)));
             model.addPropertyChangeListener(event -> {
-                if (model.getState().getErrorMessage() == null && syncAuthenticatedUserToStore()) {
+                if (model.getState().getErrorMessage() == null && startMarketplaceSession()) {
                     showHome();
                 }
             });
             display(Destination.SIGN_UP, view);
         }
 
-        private boolean syncAuthenticatedUserToStore() {
+        private boolean startMarketplaceSession() {
             User user = supabaseSession.getCurrentUser();
             if (user == null) {
                 JOptionPane.showMessageDialog(this, "Supabase did not return an authenticated user.",
@@ -268,8 +269,6 @@ public final class Main {
             marketplaceSession = new MarketplaceSession(supabaseSession.userId().orElse(null),
                     user.getUsername(), supabaseSession.getAccessToken());
             bookmarkData = new SupabaseBookmarkDataAccess(supabase, marketplaceSession);
-            store.save(user);
-            store.setCurrentUsername(user.getUsername());
             return true;
         }
 
@@ -281,7 +280,6 @@ public final class Main {
 
                     bookmarkData = null;
                     marketplaceSession = null;
-                    store.setCurrentUsername(null);
                     showHome();
                 } else {
                     JOptionPane.showMessageDialog(this, error, "Logout error", JOptionPane.ERROR_MESSAGE);
@@ -289,14 +287,14 @@ public final class Main {
             });
             LogoutController controller = new LogoutController(new LogoutInteractor(
                     new LogoutDataAccessObject(supabaseSession), new LogoutPresenter(model)));
-            controller.execute(store.getCurrentUsername());
+            controller.execute(currentUsername());
         }
 
         private void showDrafts() {
             drafts.list();
             ListingDraftsView view = new ListingDraftsView(draftModel, this::createListing,
                     id -> drafts.publish(id, listingWrites, listingPhotos), this::goBack);
-            shell.showPage(Destination.DRAFTS, view, store.getCurrentUsername(), () -> {
+            shell.showPage(Destination.DRAFTS, view, currentUsername(), () -> {
                 drafts.list();
                 view.refresh();
             });
@@ -310,7 +308,7 @@ public final class Main {
                     this::goBack,
                     result -> {
                         if (draft != null) {
-                            drafts.published(store.getCurrentUsername(), draft.getId());
+                            drafts.published(currentUsername(), draft.getId());
                         }
                         details(result.getListingId());
                     });
@@ -361,7 +359,7 @@ public final class Main {
                         () -> login(() -> details(id))));
             }
             boolean ownListing = marketplaceSession != null && model.getSellerUsername() != null
-                    && model.getSellerUsername().equals(store.getCurrentUsername());
+                    && model.getSellerUsername().equals(currentUsername());
             if (!ownListing) {
                 if (marketplaceSession == null) {
                     actions.add(button("Log in to message seller", ButtonKind.PRIMARY,
@@ -386,7 +384,7 @@ public final class Main {
             ViewBookmarksController controller = new ViewBookmarksController(new ViewBookmarksInteractor(
                     bookmarkData, new ViewBookmarksPresenter(model)));
             ViewBookmarksView view = new ViewBookmarksView(controller, model, this::details, this::goBack);
-            shell.showPage(Destination.SAVED, view, store.getCurrentUsername(), controller::execute);
+            shell.showPage(Destination.SAVED, view, currentUsername(), controller::execute);
             controller.execute();
         }
 
@@ -417,7 +415,7 @@ public final class Main {
             ProfileView view = new ProfileView(model, viewController, editController,
                     this::details, this::goBack);
             viewController.execute(username);
-            boolean ownProfile = username != null && username.equals(store.getCurrentUsername());
+            boolean ownProfile = username != null && username.equals(currentUsername());
             display(ownProfile ? Destination.PROFILE : Destination.DETAIL, view);
         }
     }
