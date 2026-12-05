@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data_access.InMemoryMarketplaceDataAccessObject;
-import data_access.deleteListing.InMemoryDeleteListingDataAccessObject;
 import Entities.Listing;
 import Entities.User;
 import interface_adapter.deleteListing.DeleteListingController;
@@ -28,14 +27,14 @@ class DeleteListingInteractorTest {
 
         DeleteListingViewModel model = new DeleteListingViewModel();
         DeleteListingController controller = new DeleteListingController(new DeleteListingInteractor(
-                new InMemoryDeleteListingDataAccessObject(store), store,
+                store, store,
                 new DeleteListingPresenter(model)));
         controller.execute(listing.getId());
 
         assertTrue(model.isDeleted());
         assertEquals(listing.getId(), model.getDeletedListingId());
         assertTrue(store.findListingsByKeyword("desk").isEmpty());
-        assertNull(store.getListingByID(listing.getId()));
+        assertNull(store.getListing(listing.getId()));
     }
 
     @Test
@@ -50,13 +49,13 @@ class DeleteListingInteractorTest {
 
         DeleteListingViewModel model = new DeleteListingViewModel();
         DeleteListingInteractor interactor = new DeleteListingInteractor(
-                new InMemoryDeleteListingDataAccessObject(store), store,
+                store, store,
                 new DeleteListingPresenter(model));
         interactor.execute(new DeleteListingInputData(listing.getId()));
 
         assertFalse(model.isDeleted());
         assertEquals("This listing is unavailable or you do not own it.", model.getErrorMessage());
-        assertEquals(listing, store.getListingByID(listing.getId()));
+        assertEquals(listing, store.getListing(listing.getId()));
     }
 
     @Test
@@ -69,13 +68,13 @@ class DeleteListingInteractorTest {
 
         DeleteListingViewModel model = new DeleteListingViewModel();
         DeleteListingInteractor interactor = new DeleteListingInteractor(
-                new InMemoryDeleteListingDataAccessObject(store), store,
+                store, store,
                 new DeleteListingPresenter(model));
         interactor.execute(new DeleteListingInputData(listing.getId()));
 
         assertFalse(model.isDeleted());
         assertEquals("Sign in to delete your listing.", model.getErrorMessage());
-        assertEquals(listing, store.getListingByID(listing.getId()));
+        assertEquals(listing, store.getListing(listing.getId()));
     }
 
     private static User user(String username) {

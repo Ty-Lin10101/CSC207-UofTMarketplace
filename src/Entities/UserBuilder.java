@@ -10,7 +10,6 @@ public class UserBuilder {
     private String email;
     private String password;
     private List<Listing> listings = new ArrayList<>();
-    private List<Listing> bookmarks = new ArrayList<>();
     private List<Review> reviews = new ArrayList<>();
     private LocalDateTime accountCreatedDate = LocalDateTime.now();
 
@@ -64,11 +63,6 @@ public class UserBuilder {
         return this;
     }
 
-    public UserBuilder bookmarks(List<Listing> bookmarks) {
-        this.bookmarks = bookmarks == null ? new ArrayList<>() : new ArrayList<>(bookmarks);
-        return this;
-    }
-
     public UserBuilder reviews(List<Review> reviews) {
         this.reviews = reviews == null ? new ArrayList<>() : new ArrayList<>(reviews);
         return this;
@@ -86,7 +80,6 @@ public class UserBuilder {
         user.setEmail(email);
         user.setPassword(password);
         user.setListings(listings);
-        user.setBookmarks(bookmarks);
         user.setReviews(reviews);
         user.setAccountCreatedDate(accountCreatedDate);
         return user;

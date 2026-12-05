@@ -95,7 +95,7 @@ package "Composition Root" as Composition #202A39 {
   class "app.Main.Marketplace" as Marketplace {
     - supabase : SupabaseRestClient
     - marketplaceSession : MarketplaceSession
-    - details(id : int, localDemo : boolean)
+    - details(id : int)
   }
 }
 

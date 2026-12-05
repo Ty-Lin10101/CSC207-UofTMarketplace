@@ -17,7 +17,7 @@ import use_case.listing_drafts.ListingDraftInteractor;
 import use_case.listing_drafts.ListingDraftStore;
 import use_case.view_bookmarks.ViewBookmarksInteractor;
 
-/** Create this after database login, and discard it at logout. */
+/** Wires the bookmark and draft controllers for the offline integration checks. */
 public final class SavedListingFeatures {
     public final BookmarkListingViewModel bookmarkState = new BookmarkListingViewModel();
     public final ViewBookmarksViewModel bookmarksState = new ViewBookmarksViewModel();

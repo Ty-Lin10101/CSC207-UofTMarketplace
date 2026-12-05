@@ -11,7 +11,6 @@ public class User {
     private String email;
     private String password;
     private List<Listing> listings;
-    private List<Listing> bookmarks;
     private List<Review> reviews;
     private float userRating;
     private LocalDateTime accountCreatedDate;
@@ -19,7 +18,6 @@ public class User {
     public User() {
         this.profile = new UserProfile();
         this.listings = new ArrayList<>();
-        this.bookmarks = new ArrayList<>();
         this.reviews = new ArrayList<>();
         this.userRating = 0.0f;
         this.accountCreatedDate = LocalDateTime.now();
@@ -118,14 +116,6 @@ public class User {
         this.listings = listings != null ? new ArrayList<>(listings) : new ArrayList<>();
     }
 
-    public List<Listing> getBookmarks() {
-        return bookmarks;
-    }
-
-    public void setBookmarks(List<Listing> bookmarks) {
-        this.bookmarks = bookmarks != null ? new ArrayList<>(bookmarks) : new ArrayList<>();
-    }
-
     public List<Review> getReviews() {
         return Collections.unmodifiableList(new ArrayList<>(reviews));
     }
@@ -164,16 +154,6 @@ public class User {
         if (listing != null) {
             listings.remove(listing);
         }
-    }
-
-    public void addBookmark(Listing listing) {
-        if (listing != null && !bookmarks.contains(listing)) {
-            bookmarks.add(listing);
-        }
-    }
-
-    public boolean removeBookmark(Listing listing) {
-        return listing != null && bookmarks.remove(listing);
     }
 
     public void addReview(Review review) {
