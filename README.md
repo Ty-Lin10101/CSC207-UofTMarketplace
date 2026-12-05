@@ -382,10 +382,10 @@ The Supabase delete-listing adapter relies on Row Level Security to authorize de
 
 **Milestone 1 checklist (due Fri Nov 13)**
 - [x] Repo created and shared with all team members
-- [ ] Team name picked
-- [ ] MVP use cases finalized and each one assigned a lead
-- [ ] Core entities implemented in Java
-- [ ] Started each MVP use case (interactor + UI)
-- [ ] At least one API called successfully
+- [x] Team name picked
+- [x] MVP use cases finalized and each one assigned a lead
+- [x] Core entities implemented in Java
+- [x] Started each MVP use case (interactor + UI)
+- [x] At least one API called successfully
 
 **Workflow:** every PR should update this README if it changes a use case, entity, or API.
