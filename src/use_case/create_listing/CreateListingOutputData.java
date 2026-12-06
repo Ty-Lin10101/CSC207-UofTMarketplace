@@ -13,7 +13,6 @@ public final class CreateListingOutputData {
     private final String category;
     private final String condition;
     private final String campus;
-    private final String status;
     private final List<String> photos;
     private final String sellerName;
 
@@ -25,7 +24,6 @@ public final class CreateListingOutputData {
         this.category = listing.getCategories().get(0);
         this.condition = listing.getCondition();
         this.campus = listing.getCampus();
-        this.status = listing.getStatus().name();
         this.photos = List.copyOf(listing.getImageGallery());
 
         User seller = listing.getSeller();
@@ -61,10 +59,6 @@ public final class CreateListingOutputData {
 
     public String getCampus() {
         return campus;
-    }
-
-    public String getStatus() {
-        return status;
     }
 
     public List<String> getPhotos() {

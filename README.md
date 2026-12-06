@@ -55,7 +55,6 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 
 **As a seller,**
 - I want to edit my existing listing details (price, description, photos), so that I can correct mistakes or update information without recreating the listing.
-- I want to change the status of my listing to Active, Pending, or Sold, so that buyers don’t waste time asking about items that are no longer available or currently on hold.
 - I want to permanently delete my listing, so that it is completely removed from the marketplace if I decide not to sell.
 - I want to message potential buyers through an in-app chat interface, so that we can negotiate terms and coordinate a meetup without exchanging personal phone numbers or emails.
 - I want to receive push and in-app notifications when someone messages me or marks interest in my item, so that I can respond quickly and secure a sale.
@@ -114,7 +113,7 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Main Success Scenario:**
   1. User chooses the profile to view.
   2. System retrieves the profile.
-  3. System presents the display name, profile picture, bio, campus, rating, and active listings.
+  3. System presents the display name, profile picture, bio, campus, rating, and listings.
 - **Extensions:**
   - **2a.** The account no longer exists → system shows "This user is no longer available" → use case ends.
 - **Success Outcome:** The user sees the chosen profile.
@@ -146,14 +145,14 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
   1. System provides an empty listing form.
   2. User provides a title, description, price, category, condition, and up to 10 photos.
   3. System validates the information and uploads the photos.
-  4. System saves the listing with status Active and uses the seller's profile campus.
+  4. System saves the listing using the seller's profile campus.
   5. System presents the new listing page.
 - **Extensions:**
   - **2a.** User cancels → no listing is created → use case ends.
   - **3a.** A required field is missing or the price is invalid → system shows which field is wrong → back to step 2.
   - **3b.** More than 10 photos → system shows "Maximum 10 photos" → back to step 2.
   - **3c.** Photo upload fails → system keeps the form filled in and asks the user to retry → back to step 2.
-- **Success Outcome:** A new Active listing exists and is visible to other users.
+- **Success Outcome:** A new listing exists and is visible to other users.
 
 ### User Story 4 — Search and filter
 
@@ -164,10 +163,10 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 - **Trigger:** The user types a keyword in the search bar and submits.
 - **Main Success Scenario:**
   1. User provides a keyword.
-  2. System finds Active listings whose title or description match the keyword.
+  2. System finds listings whose title or description match the keyword.
   3. System presents the matching listings.
 - **Extensions:**
-  - **1a.** Keyword is empty → system presents all Active listings.
+  - **1a.** Keyword is empty → system presents all listings.
   - **2a.** No listings match → system shows "No listings found" → use case ends.
 - **Success Outcome:** The user sees the listings that match the keyword.
 
@@ -249,7 +248,7 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 ### Future Use Cases (if time allows)
 - **User:** log out, reset forgotten password, change password, delete account, verify account, report listing, report profile, rate a user, view conversation
 - **Buyer:** start a conversation
-- **Seller:** edit listing, change listing status
+- **Seller:** edit listing
 
 ---
 
@@ -276,8 +275,8 @@ One account can both buy and sell.
 - **Methods:** getters/setters, `addListing(Listing)`, `addReview(Review)`, `getUserRating()` (average of review stars)
 
 ### Listing
-- **Fields:** `id` (unique), `name`, `description`, `price`, `condition`, `categories`, `campus`, `status` (Active / Pending / Sold), `seller: User`, `mainImage`, `imageGallery` (max 10), `timePosted`
-- **Methods:** getters/setters, `setStatus(Status)`, `addImage(image)` (rejects more than 10)
+- **Fields:** `id` (unique), `name`, `description`, `price`, `condition`, `categories`, `campus`, `seller: User`, `mainImage`, `imageGallery` (max 10), `timePosted`
+- **Methods:** getters/setters, `addImage(image)` (rejects more than 10)
 
 ### Review
 The reviewer reviews the reviewee.
@@ -350,7 +349,7 @@ Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and
 2. Confirm that the listing details open and that any attached photos load. Return to the marketplace and open **My profile** to see the published listing.
 3. To try the draft flow, save a draft and choose **Publish Draft** from **Drafts**. Draft fields sync to the seller’s Supabase account. Photo selections stay on the original device until publication. Both publish actions use the same Supabase adapters.
 
-UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
+UC5 uses the team's `SupabaseTableOperations` to insert a listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 
 To verify the buyer flow, go back to the marketplace, search for the new listing by title, and open it to check the photos.
 

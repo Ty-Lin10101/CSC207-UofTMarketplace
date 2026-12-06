@@ -37,14 +37,14 @@ final class SearchListingsDataAccessObjectTest {
                     + "{\"id\":10,\"name\":\"Physics Textbook\","
                     + "\"description\":\"Lightly used edition\",\"price\":25.5,"
                     + "\"condition\":\"Good\",\"categories\":[\"Books\"],"
-                    + "\"campus\":\"St. George\",\"status\":\"active\","
+                    + "\"campus\":\"St. George\","
                     + "\"main_image\":\"cover.jpg\","
                     + "\"image_gallery\":[\"cover.jpg\",\"inside.jpg\"],"
                     + "\"time_posted\":\"2026-01-02T03:04:05Z\"},"
                     + "{\"id\":11,\"title\":\"Calculus Notes\","
                     + "\"description\":\"Lecture notes\",\"price\":5,"
                     + "\"condition\":\"Fair\",\"category\":\"Books\","
-                    + "\"campus\":\"Scarborough\",\"status\":\"pending\"}"
+                    + "\"campus\":\"Scarborough\"}"
                     + "]");
         });
         server.start();
@@ -59,7 +59,6 @@ final class SearchListingsDataAccessObjectTest {
             assertEquals(10, listing.getId());
             assertEquals("Physics Textbook", listing.getName());
             assertEquals(25.5, listing.getPrice());
-            assertEquals(Listing.Status.Active, listing.getStatus());
             assertEquals(List.of("Books"), listing.getCategories());
             assertEquals(List.of("cover.jpg", "inside.jpg"), listing.getImageGallery());
             assertEquals("cover.jpg", listing.getMainImage());

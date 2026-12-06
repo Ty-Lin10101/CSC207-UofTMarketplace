@@ -105,7 +105,7 @@ public class ProfileView extends JPanel {
      * @param viewModel the profile view model
      * @param viewController opens profiles
      * @param editController edits the signed-in user's profile
-     * @param openListing opens a listing's page when one of the active listings is clicked
+     * @param openListing opens a listing's page when one of the listings is clicked
      */
     public ProfileView(ProfileViewModel viewModel, ViewProfileController viewController,
                        EditProfileController editController, IntConsumer openListing) {
@@ -181,7 +181,7 @@ public class ProfileView extends JPanel {
                 nameAndCampus, 12,
                 labeled("Profile picture", pictureRow), 4);
 
-        addAll(listingSection, subhead("Active listings"), 8, listingRows);
+        addAll(listingSection, subhead("Listings"), 8, listingRows);
 
         final JPanel details = stack();
         details.setBorder(BorderFactory.createCompoundBorder(
@@ -262,7 +262,7 @@ public class ProfileView extends JPanel {
     private void renderListings(ProfileState state) {
         listingRows.removeAll();
         if (state.getListings().isEmpty()) {
-            final JLabel none = new JLabel("No active listings.");
+            final JLabel none = new JLabel("No listings.");
             none.setForeground(MUTED);
             none.setFont(MarketplaceStyle.font(13, Font.PLAIN));
             addAll(listingRows, none);

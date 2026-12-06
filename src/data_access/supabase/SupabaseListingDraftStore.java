@@ -154,7 +154,6 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
             String response;
             if (existingId == 0) {
                 values.put("seller_id", account.getProfileId());
-                values.put("status", "Draft");
                 values.put("time_posted", Instant.now().toString());
                 response = drafts.insert(values, account.getAccessToken());
             } else {

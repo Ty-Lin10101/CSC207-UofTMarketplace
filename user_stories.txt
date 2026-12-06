@@ -10,7 +10,6 @@ User stories to implement:
 - As a seller,
     - I want to create a new listing by adding a title, description, price, category, condition, and up to 10 photos, so that potential buyers have all the information they need to evaluate the item.
     - I want to edit my existing listing details (price, description, photos), so that I can correct mistakes or update information without recreating the listing.
-    - I want to change the status of my listing to Active, Pending, or Sold, so that buyers don’t waste time asking about items that are no longer available or currently on hold.
     - I want to permanently delete my listing, so that it is completely removed from the marketplace if I decide not to sell.
     - I want to message potential buyers through an in-app chat interface, so that we can negotiate terms and coordinate a meetup without exchanging personal phone numbers or emails.
     - I want to receive push and in-app notifications when someone messages me or marks interest in my item, so that I can respond quickly and secure a sale.

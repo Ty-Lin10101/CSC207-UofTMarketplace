@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The public part of a profile: display name, picture, bio, campus, rating and active
+ * The public part of a profile: display name, picture, bio, campus, rating and
  * listings. It never contains the email, password or bookmarks.
  *
  * @author Tony Lin
@@ -18,18 +18,18 @@ public class ViewProfileOutputData {
     private final String campus;
     private final double rating;
     private final boolean ownProfile;
-    private final List<ListingSummary> activeListings;
+    private final List<ListingSummary> listings;
     private final List<ReviewSummary> reviews;
 
     public ViewProfileOutputData(String username, String displayName, String profileImage, String bio,
                                  String campus, double rating, boolean ownProfile,
-                                 List<ListingSummary> activeListings) {
-        this(username, displayName, profileImage, bio, campus, rating, ownProfile, activeListings, List.of());
+                                 List<ListingSummary> listings) {
+        this(username, displayName, profileImage, bio, campus, rating, ownProfile, listings, List.of());
     }
 
     public ViewProfileOutputData(String username, String displayName, String profileImage, String bio,
                                  String campus, double rating, boolean ownProfile,
-                                 List<ListingSummary> activeListings, List<ReviewSummary> reviews) {
+                                 List<ListingSummary> listings, List<ReviewSummary> reviews) {
         this.username = username;
         this.displayName = displayName;
         this.profileImage = profileImage;
@@ -37,7 +37,7 @@ public class ViewProfileOutputData {
         this.campus = campus;
         this.rating = rating;
         this.ownProfile = ownProfile;
-        this.activeListings = Collections.unmodifiableList(new ArrayList<>(activeListings));
+        this.listings = Collections.unmodifiableList(new ArrayList<>(listings));
         this.reviews = List.copyOf(reviews);
     }
 
@@ -74,8 +74,8 @@ public class ViewProfileOutputData {
         return ownProfile;
     }
 
-    public List<ListingSummary> getActiveListings() {
-        return activeListings;
+    public List<ListingSummary> getListings() {
+        return listings;
     }
 
     public List<ReviewSummary> getReviews() {
@@ -100,7 +100,7 @@ public class ViewProfileOutputData {
         }
     }
 
-    /** One active listing shown on a profile. */
+    /** One listing shown on a profile. */
     public static class ListingSummary {
         private final int id;
         private final String title;

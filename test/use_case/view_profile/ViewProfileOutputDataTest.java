@@ -27,7 +27,7 @@ final class ViewProfileOutputDataTest {
         assertEquals("St. George", data.getCampus());
         assertEquals(4.5, data.getRating(), 0.001);
         assertTrue(data.isOwnProfile());
-        ViewProfileOutputData.ListingSummary listing = data.getActiveListings().get(0);
+        ViewProfileOutputData.ListingSummary listing = data.getListings().get(0);
         assertEquals(7, listing.getId());
         assertEquals("Lamp", listing.getTitle());
         assertEquals(12.5, listing.getPrice(), 0.001);
@@ -40,7 +40,7 @@ final class ViewProfileOutputDataTest {
         ViewProfileOutputData data = new ViewProfileOutputData("a", "A", "", "", "", 0, false, listings);
 
         listings.clear();
-        assertEquals(1, data.getActiveListings().size());
-        assertThrows(UnsupportedOperationException.class, () -> data.getActiveListings().clear());
+        assertEquals(1, data.getListings().size());
+        assertThrows(UnsupportedOperationException.class, () -> data.getListings().clear());
     }
 }

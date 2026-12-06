@@ -1,6 +1,5 @@
 package data_access.view_profile;
 
-import Entities.Listing;
 import Entities.User;
 import database.SupabaseTableOperations;
 import database.SupabaseUserSession;
@@ -28,8 +27,8 @@ final class ViewProfileDataAccessObjectTest {
         FakeTables tables = new FakeTables();
         tables.profiles = "[{\"id\":\"uuid-1\",\"username\":\"demo\",\"first_name\":\"Demo\",\"last_name\":\"Seller\","
                 + "\"profile_image\":null,\"bio\":\"Books\",\"campus\":\"St. George\"}]";
-        tables.listings = "[{\"id\":7,\"name\":\"Lamp\",\"price\":12.5,\"status\":\"Active\"},"
-                + "{\"id\":8,\"name\":\"Desk\",\"price\":40,\"status\":\"Sold\"}]";
+        tables.listings = "[{\"id\":7,\"name\":\"Lamp\",\"price\":12.5},"
+                + "{\"id\":8,\"name\":\"Desk\",\"price\":40}]";
         tables.reviews = "[{\"id\":1,\"star_rating\":5,\"description\":\"Easy pickup\"},{\"id\":2,\"star_rating\":4}]";
 
         User user = new ViewProfileDataAccessObject(tables, signedOut).getUser(" Demo ");
@@ -39,10 +38,11 @@ final class ViewProfileDataAccessObjectTest {
         assertEquals("", user.getProfileImage());
         assertEquals("St. George", user.getCampus());
         assertEquals(2, user.getListings().size());
-        assertEquals(Listing.Status.Sold, user.getListings().get(1).getStatus());
+        assertEquals("Desk", user.getListings().get(1).getName());
         assertEquals(12.5, user.getListings().get(0).getPrice());
         assertEquals("eq.demo", tables.queries.get(0).get("username"));
         assertEquals("eq.uuid-1", tables.queries.get(1).get("seller_id"));
+        assertEquals("id,name,price", tables.queries.get(1).get("select"));
         assertEquals("eq.uuid-1", tables.queries.get(2).get("reviewee_id"));
         assertEquals(4.5f, user.getUserRating());
         assertEquals("Easy pickup", user.getReviews().get(0).getDescription());

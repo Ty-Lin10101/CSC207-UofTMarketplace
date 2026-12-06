@@ -18,18 +18,16 @@ public class searchListingsInteractor implements searchListingInputBoundary {
     @Override
     public searchListingOutputData execute(searchListingInputData inputData) {
         String keyword = inputData.getUserInput() == null ? "" : inputData.getUserInput().trim();
-        ArrayList<Listing> activeListings = new ArrayList<>();
+        ArrayList<Listing> results = new ArrayList<>();
 
         ArrayList<Listing> matchingListings = listingDataAccess.findListingsByKeyword(keyword);
         for (Listing listing : matchingListings) {
-            if (listing.getStatus() == Listing.Status.Active
-                    && matchesFilters(listing, inputData.getFilters())
-                    && !activeListings.contains(listing)) {
-                activeListings.add(listing);
+            if (matchesFilters(listing, inputData.getFilters()) && !results.contains(listing)) {
+                results.add(listing);
             }
         }
 
-        searchListingOutputData outputData = new searchListingOutputData(keyword, activeListings);
+        searchListingOutputData outputData = new searchListingOutputData(keyword, results);
         searchPresenter.prepareSuccessView(outputData);
         return outputData;
     }

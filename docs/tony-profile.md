@@ -32,8 +32,8 @@ one screen (the same way `SignupPresenter` updates the `LoginViewModel`).
 
 ## Behaviour
 
-- **UC3:** shows the display name, picture, bio, campus, rating and only **active**
-  listings, never the email, password or bookmarks. If the account doesn't exist, it
+- **UC3:** shows the display name, picture, bio, campus, rating and published listings.
+  Email, password and bookmarks stay private. If the account doesn't exist, the system
   shows "This user is no longer available" (2a).
 - **UC4:** "Edit" fills the form with the current information. Save validates and updates
   only the name, picture, bio and campus, then shows the updated profile. Cancel writes
@@ -53,7 +53,7 @@ Both use cases read and write Supabase only; neither uses the in-memory store.
 
 - **View Profile** reads `profiles` by `username`, then the seller's rows from `listings`
   where `seller_id` is their `profiles.id`, and their `reviews` where `reviewee_id` is
-  their id. Only `Active` listings are shown; the rating is the average `star_rating`.
+  their id. The rating is the average `star_rating`.
   Profiles are public, so this works signed in or out.
 - **Edit Profile** updates `first_name`, `last_name`, `profile_image`, `bio` and `campus`
   in `profiles`, with the user's access token and filtered on their own `id` and

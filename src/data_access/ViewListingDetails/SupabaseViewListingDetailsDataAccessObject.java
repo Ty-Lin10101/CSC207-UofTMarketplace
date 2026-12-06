@@ -17,7 +17,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /** Reads one listing, its seller, images and seller reviews from Supabase. */
@@ -66,7 +65,6 @@ public final class SupabaseViewListingDetailsDataAccessObject
                     .condition(string(row.get("condition")))
                     .categories(strings(row.get("categories")))
                     .campus(string(row.get("campus")))
-                    .status(status(row.get("status")))
                     .seller(seller)
                     .timePosted(timePosted(row.get("time_posted")))
                     .build();
@@ -179,24 +177,6 @@ public final class SupabaseViewListingDetailsDataAccessObject
             values.add(value.toString());
         }
         return values;
-    }
-
-    private static Listing.Status status(Object value) {
-        if (value == null) {
-            return Listing.Status.Active;
-        }
-        try {
-            String normalized = value.toString().trim().toLowerCase(Locale.ROOT);
-            for (Listing.Status status : Listing.Status.values()) {
-                if (status.name().toLowerCase(Locale.ROOT).equals(normalized)) {
-                    return status;
-                }
-            }
-            throw new IllegalArgumentException("Unknown listing status.");
-        }
-        catch (IllegalArgumentException exception) {
-            throw new IllegalStateException("Supabase returned an invalid listing status.", exception);
-        }
     }
 
     private static LocalDateTime timePosted(Object value) {

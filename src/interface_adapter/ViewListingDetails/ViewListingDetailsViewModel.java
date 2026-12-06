@@ -13,7 +13,6 @@ public class ViewListingDetailsViewModel {
     private String condition = "";
     private List<String> categories = new ArrayList<>();
     private String campus = "";
-    private String statusText = "";
     private String sellerName = "";
     private String sellerUsername = "";
     private String sellerRatingText = "";
@@ -47,10 +46,6 @@ public class ViewListingDetailsViewModel {
 
     public void setCampus(String campus) {
         this.campus = campus;
-    }
-
-    public void setStatusText(String statusText) {
-        this.statusText = statusText;
     }
 
     public String getSellerUsername() {
@@ -120,10 +115,6 @@ public class ViewListingDetailsViewModel {
         return campus;
     }
 
-    public String getStatusText() {
-        return statusText;
-    }
-
     public String getSellerName() {
         return sellerName;
     }
@@ -156,7 +147,6 @@ public class ViewListingDetailsViewModel {
         condition = "";
         categories = new ArrayList<>();
         campus = "";
-        statusText = "";
         sellerName = "";
         sellerUsername = "";
         sellerRatingText = "";

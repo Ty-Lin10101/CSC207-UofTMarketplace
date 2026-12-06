@@ -22,7 +22,6 @@ public class ViewListingDetailsPresenter
         viewModel.setCondition(data.getCondition());
         viewModel.setCategories(data.getCategories());
         viewModel.setCampus(data.getCampus());
-        viewModel.setStatusText(data.getStatus().name());
         viewModel.setSellerName(data.getSellerName());
         viewModel.setSellerUsername(data.getSellerUsername());
         viewModel.setSellerRatingText(Float.isNaN(data.getSellerRating()) ? "Unavailable"

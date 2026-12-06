@@ -58,7 +58,6 @@ final class SupabaseListingDraftStoreTest {
 
         Map<String, Object> row = server.records.get(1);
         assertEquals(SELLER_ID, row.get("seller_id"));
-        assertEquals("Draft", row.get("status"));
         assertEquals("St. George", row.get("campus"));
         assertEquals(List.of("Furniture"), row.get("categories"));
         assertEquals("NaN", row.get("price"));
@@ -162,7 +161,6 @@ final class SupabaseListingDraftStoreTest {
 
         UUID id = controller.save(null, form("Desk", "99999999.99", List.of()));
         assertEquals(new UUID(0, 1), id);
-        assertEquals("Draft", server.records.get(1).get("status"));
         assertNull(controller.save(id, form("Desk edit", "100000000", List.of())));
         assertTrue(model.getMessage().contains("$99,999,999.99 or less"));
         assertEquals("Desk", server.records.get(1).get("name"));
@@ -202,9 +200,9 @@ final class SupabaseListingDraftStoreTest {
 
             code.set("23514");
             message.set("new row for relation \"listing_drafts\" violates check constraint "
-                    + "\"listing_drafts_status_check\"");
+                    + "\"listing_drafts_price_check\"");
             assertNull(controller.save(null, form("Desk", "67", List.of())));
-            assertTrue(model.getMessage().contains("listing_drafts_status_check"));
+            assertTrue(model.getMessage().contains("listing_drafts_price_check"));
             assertFalse(model.getMessage().contains("Raw database error details"));
 
             code.set("42501");
@@ -253,7 +251,7 @@ final class SupabaseListingDraftStoreTest {
         public String insert(String table, Map<String, ?> values, String token) {
             assertEquals("listing_drafts", table);
             assertEquals(owner(token), values.get("seller_id"));
-            assertEquals("Draft", values.get("status"));
+            assertFalse(values.containsKey("status"));
             Map<String, Object> row = new HashMap<>(values);
             int id = nextId++;
             row.put("id", id);

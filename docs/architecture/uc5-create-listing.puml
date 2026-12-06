@@ -62,7 +62,6 @@ package "Application Business Rules" as UseCases #30242B {
 
   class "CreateListingOutputData" as Result {
     - listingId : int
-    - status : String
     - photos : List<String>
     + getTitle() : String
     + getPrice() : double
@@ -90,7 +89,6 @@ package "Application Business Rules" as UseCases #30242B {
 package "Enterprise Business Rules" as Domain #2C2B22 {
   class Listing {
     - id : int
-    - status : Status
     - seller : User
     + getImageGallery() : List<String>
   }

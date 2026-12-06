@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,7 +89,7 @@ class SupabaseCreateListingTest {
         Map<?, ?> values = (Map<?, ?>) Json.parse(publication.body);
         assertEquals("Desk", values.get("name"));
         assertEquals(List.of("Furniture"), values.get("categories"));
-        assertEquals("Active", values.get("status"));
+        assertFalse(values.containsKey("status"));
         assertEquals(SELLER_ID, values.get("seller_id"));
         assertEquals("Mississauga", values.get("campus"));
         assertEquals("Mississauga", result.listing.getCampus());
