@@ -6,7 +6,7 @@
     <copyLibs>true</copyLibs>
     <option name="thirdPartyClasspath" />
     <option name="activeLocationIds">
-      <option value="bundled-sun-checks" />
+      <option value="6dd272be-86a8-4f85-82a2-09eec3218f46" />
     </option>
     <option name="locations">
       <list>
@@ -30,6 +30,7 @@
             </map>
           </option>
         </ConfigurationLocation>
+        <ConfigurationLocation id="6dd272be-86a8-4f85-82a2-09eec3218f46" type="LOCAL_FILE" scope="All" description="uc8 checks">$PROJECT_DIR$/checkstyle-uc8.xml</ConfigurationLocation>
       </list>
     </option>
   </component>

@@ -1,0 +1,6 @@
+Checkstyle 14.4.0 — UC8 after fixes
+Command: '/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home/bin/java' -cp '/Users/owen/Library/Application Support/JetBrains/IntelliJIdea2026.2/plugins/checkstyle-idea/checkstyle/lib/*:/Users/owen/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar' com.puppycrawl.tools.checkstyle.Main -c checkstyle-uc8.xml src/use_case/ViewListingDetails src/interface_adapter/ViewListingDetails src/data_access/ViewListingDetails src/view/ViewListingDetailsView.java
+Exit code: 0
+
+Starting audit...
+Audit done.
