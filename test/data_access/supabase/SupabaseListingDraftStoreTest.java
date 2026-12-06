@@ -58,7 +58,7 @@ final class SupabaseListingDraftStoreTest {
 
         Map<String, Object> row = server.records.get(1);
         assertEquals(SELLER_ID, row.get("seller_id"));
-        assertEquals("Draft", row.get("status"));
+        assertEquals("Active", row.get("status"));
         assertEquals("St. George", row.get("campus"));
         assertEquals(List.of("Furniture"), row.get("categories"));
         assertEquals("NaN", row.get("price"));
@@ -153,6 +153,23 @@ final class SupabaseListingDraftStoreTest {
     }
 
     @Test
+    void acceptsTheHighestDraftPriceAndKeepsTheSavedRowWhenAnEditExceedsIt() {
+        DraftTable server = new DraftTable();
+        SupabaseListingDraftStore store = store(server, SELLER, new LocalListingDraftStore(directory));
+        ListingDraftViewModel model = new ListingDraftViewModel();
+        ListingDraftController controller = new ListingDraftController(
+                new ListingDraftInteractor(store, SELLER, new ListingDraftPresenter(model)));
+
+        UUID id = controller.save(null, form("Desk", "99999999.99", List.of()));
+        assertEquals(new UUID(0, 1), id);
+        assertEquals("Active", server.records.get(1).get("status"));
+        assertNull(controller.save(id, form("Desk edit", "100000000", List.of())));
+        assertTrue(model.getMessage().contains("$99,999,999.99 or less"));
+        assertEquals("Desk", server.records.get(1).get("name"));
+        assertEquals(new BigDecimal("99999999.99"), server.records.get(1).get("price"));
+    }
+
+    @Test
     void explainsSupabaseSaveErrorsWithoutExposingTheResponseBody() throws IOException {
         AtomicInteger status = new AtomicInteger(400);
         AtomicReference<String> code = new AtomicReference<>("22003");
@@ -177,7 +194,7 @@ final class SupabaseListingDraftStoreTest {
             ListingDraftController controller = new ListingDraftController(
                     new ListingDraftInteractor(store, SELLER, new ListingDraftPresenter(model)));
 
-            assertNull(controller.save(null, form("Desk", "123123123123", List.of())));
+            assertNull(controller.save(null, form("Desk", "25.50", List.of())));
             assertTrue(model.getMessage().contains("price is too large"));
             assertTrue(model.getMessage().contains("Your edits are still here"));
 
@@ -227,6 +244,7 @@ final class SupabaseListingDraftStoreTest {
         public String insert(String table, Map<String, ?> values, String token) {
             assertEquals("listing_drafts", table);
             assertEquals(owner(token), values.get("seller_id"));
+            assertTrue(List.of("Active", "Pending", "Sold").contains(values.get("status")));
             Map<String, Object> row = new HashMap<>(values);
             int id = nextId++;
             row.put("id", id);

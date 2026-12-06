@@ -27,6 +27,7 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
     private static final Logger LOGGER = Logger.getLogger(SupabaseListingDraftStore.class.getName());
     private static final String COLUMNS = "id,seller_id,name,description,price,condition,categories";
     private static final int PAGE_SIZE = 100;
+    private static final BigDecimal MAX_DRAFT_PRICE = new BigDecimal("99999999.99");
     private static final String SAVE_UNCONFIRMED = "Couldn’t confirm the save. Check Drafts before retrying.";
 
     private final SupabaseTable drafts;
@@ -80,6 +81,9 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
         MarketplaceSession account = requireAccount(seller);
         CreateListingInputData form = draft.getForm();
         BigDecimal price = numericPrice(form.getPrice());
+        if (price != null && price.compareTo(MAX_DRAFT_PRICE) > 0) {
+            throw new SaveFailure("Enter a draft price of $99,999,999.99 or less, or leave it blank.", null);
+        }
         String category = text(form.getCategory());
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("name", text(form.getTitle()));
@@ -146,7 +150,8 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
             String response;
             if (existingId == 0) {
                 values.put("seller_id", account.getProfileId());
-                values.put("status", "Draft");
+                // Match the table default. A row in listing_drafts is private until it is published.
+                values.put("status", "Active");
                 values.put("time_posted", Instant.now().toString());
                 response = drafts.insert(values, account.getAccessToken());
             } else {
