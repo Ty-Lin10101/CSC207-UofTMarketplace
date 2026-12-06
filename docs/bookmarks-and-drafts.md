@@ -14,6 +14,6 @@ The existing table has a required price with a maximum of $99,999,999.99 and no 
 
 Publishing uses the regular Create Listing use case and its photo gateway. Successful publication removes the saved draft. A draft stays available if validation or publication fails.
 
-The shared draft table needs [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security). Grant draft reads, inserts, updates, and deletes to authenticated owners only, using `seller_id = auth.uid()` in the applicable policy conditions. The database generates the draft ID. New draft rows use the table's default status value of `Active` and PostgreSQL numeric `NaN` for a blank or unfinished price. Publishing creates a separate row in `public.listings`.
+The shared draft table needs [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security). Grant draft reads, inserts, updates, and deletes to authenticated owners only, using `seller_id = auth.uid()` in the applicable policy conditions. The database generates the draft ID. New draft rows use the required `Draft` status and PostgreSQL numeric `NaN` for a blank or unfinished price. Publishing creates a separate row in `public.listings`.
 
 Run `app.SavedListingFeaturesTest` for an offline check of the controllers, bookmark DAO and local draft storage.

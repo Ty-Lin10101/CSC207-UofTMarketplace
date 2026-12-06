@@ -150,8 +150,7 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
             String response;
             if (existingId == 0) {
                 values.put("seller_id", account.getProfileId());
-                // Match the table default. A row in listing_drafts is private until it is published.
-                values.put("status", "Active");
+                values.put("status", "Draft");
                 values.put("time_posted", Instant.now().toString());
                 response = drafts.insert(values, account.getAccessToken());
             } else {
