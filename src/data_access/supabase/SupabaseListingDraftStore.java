@@ -21,6 +21,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Stores listing fields on Supabase and keeps draft attachments on the seller's device. */
 public final class SupabaseListingDraftStore implements ListingDraftStore {
@@ -28,6 +30,8 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
     private static final String COLUMNS = "id,seller_id,name,description,price,condition,categories";
     private static final int PAGE_SIZE = 100;
     private static final BigDecimal MAX_DRAFT_PRICE = new BigDecimal("99999999.99");
+    private static final Pattern CHECK_CONSTRAINT = Pattern.compile(
+            "violates check constraint \"([a-zA-Z_][a-zA-Z0-9_]{0,62})\"");
     private static final String SAVE_UNCONFIRMED = "Couldn’t confirm the save. Check Drafts before retrying.";
 
     private final SupabaseTable drafts;
@@ -178,9 +182,15 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
     }
 
     private static String saveErrorMessage(SupabaseRestClient.RequestException exception) {
-        String code = errorCode(exception.getResponseBody());
+        Map<?, ?> error = errorFields(exception.getResponseBody());
+        String code = text(error.get("code"));
         if ("22003".equals(code)) {
             return "That price is too large to save. Enter a smaller price or leave it blank for now.";
+        }
+        if ("23514".equals(code)) {
+            Matcher constraint = CHECK_CONSTRAINT.matcher(text(error.get("message")));
+            String rule = constraint.find() ? constraint.group(1) : "23514";
+            return "The database rejected a draft field (" + rule + ").";
         }
         int status = exception.getStatusCode();
         if ("42501".equals(code) || status == 403) {
@@ -192,22 +202,20 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
         if (status >= 500 || status == 408) {
             return SAVE_UNCONFIRMED;
         }
-        return "Supabase rejected the draft (" + (code.isEmpty() ? "HTTP " + status : code) + ").";
+        String reference = code.matches("(?:[A-Z0-9]{5}|PGRST[0-9]{3})") ? code : "HTTP " + status;
+        return "Supabase rejected the draft (" + reference + ").";
     }
 
-    private static String errorCode(String response) {
+    private static Map<?, ?> errorFields(String response) {
         try {
-            Object data = Json.parse(response);
+            Object data = response == null ? null : Json.parse(response);
             if (data instanceof Map<?, ?>) {
-                String code = text(((Map<?, ?>) data).get("code"));
-                if (code.matches("(?:[A-Z0-9]{5}|PGRST[0-9]{3})")) {
-                    return code;
-                }
+                return (Map<?, ?>) data;
             }
         } catch (IllegalArgumentException ignored) {
             // The HTTP status is sufficient if the server did not send a structured error.
         }
-        return "";
+        return Map.of();
     }
 
     private void rememberLocalFields(MarketplaceSession account, UUID key, CreateListingInputData form,

@@ -173,9 +173,11 @@ final class SupabaseListingDraftStoreTest {
     void explainsSupabaseSaveErrorsWithoutExposingTheResponseBody() throws IOException {
         AtomicInteger status = new AtomicInteger(400);
         AtomicReference<String> code = new AtomicReference<>("22003");
+        AtomicReference<String> message = new AtomicReference<>("");
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/rest/v1/listing_drafts", exchange -> {
-            byte[] response = Json.write(Map.of("code", code.get(), "message", "Raw database error details"))
+            byte[] response = Json.write(Map.of("code", code.get(), "message", message.get(),
+                            "details", "Raw database error details"))
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(status.get(), response.length);
@@ -197,6 +199,13 @@ final class SupabaseListingDraftStoreTest {
             assertNull(controller.save(null, form("Desk", "25.50", List.of())));
             assertTrue(model.getMessage().contains("price is too large"));
             assertTrue(model.getMessage().contains("Your edits are still here"));
+
+            code.set("23514");
+            message.set("new row for relation \"listing_drafts\" violates check constraint "
+                    + "\"listing_drafts_status_check\"");
+            assertNull(controller.save(null, form("Desk", "67", List.of())));
+            assertTrue(model.getMessage().contains("listing_drafts_status_check"));
+            assertFalse(model.getMessage().contains("Raw database error details"));
 
             code.set("42501");
             status.set(403);
