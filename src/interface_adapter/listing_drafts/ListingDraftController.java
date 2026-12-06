@@ -20,13 +20,8 @@ public final class ListingDraftController {
     }
 
     public UUID save(UUID id, CreateListingInputData form) {
-        if (id == null) {
-            id = UUID.randomUUID();
-        }
-        if (drafts.save(new ListingDraft(id, form))) {
-            return id;
-        }
-        return null;
+        UUID draftId = id == null ? UUID.randomUUID() : id;
+        return drafts.save(new ListingDraft(draftId, form));
     }
 
     public void publish(UUID id, CreateListingDataAccessInterface listings, ImageUploadGateway images) {

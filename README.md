@@ -296,7 +296,7 @@ Text-only chat uses `conversations` and `messages`. Reporting remains outside th
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, and bookmarks use Supabase.
+**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, bookmarks, and draft fields use Supabase.
 
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
@@ -348,7 +348,7 @@ Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and
 
 1. Sign in and choose **Sell an item**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
 2. Confirm that the listing details open and that any attached photos load. Return to the marketplace and open **My profile** to see the published listing.
-3. To try the draft flow, save a draft and choose **Publish Draft** from **Drafts**. Draft files stay on the seller's computer. Both publish actions use the same Supabase adapters.
+3. To try the draft flow, save a draft and choose **Publish Draft** from **Drafts**. Draft fields sync to the seller’s Supabase account. Photo selections stay on the original device until publication. Both publish actions use the same Supabase adapters.
 
 UC5 uses the team's `SupabaseTableOperations` to insert an `Active` listing and its photo URLs into `public.listings` and `public.listing_images`. It uses the team's public `listing_images` Storage bucket for photo files. Check that the existing policies let signed-in sellers insert and read back their own rows and upload photos to their own folder. On a failed photo insert, UC5 tries to delete the new listing and then its uploaded files. That cleanup uses the owner's delete permissions and the `listing_images.listing_id` foreign key with `ON DELETE CASCADE`.
 

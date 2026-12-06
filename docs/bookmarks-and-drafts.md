@@ -8,6 +8,12 @@ After sign-in, `app.Main` wires bookmarks to Supabase using the current profile 
 
 ## Listing drafts
 
-Sign in, choose **Sell an item**, and click **Save Draft**. Open **Drafts** to edit or publish a saved draft. The app saves drafts per username under `.uoft-marketplace/demo-drafts` in your home folder. Publishing uses the same Supabase listing and photo adapters as UC5. The app removes a draft after successful publication and keeps it if validation or saving fails.
+Sign in, choose **Sell an item**, and click **Save Draft**. Open **Drafts** to edit or publish it. The app stores the listing fields in `public.listing_drafts` using the signed-in user’s Supabase access token. Saving an edit updates the same row.
+
+The existing table has a required numeric price and no draft photo column. An unfinished amount appears as an empty price on other devices. The app keeps its exact text and selected photo paths on the device that saved them. Older local drafts are still readable and sync when you save an edit.
+
+Publishing uses the regular Create Listing use case and its photo gateway. Successful publication removes the saved draft. A draft stays available if validation or publication fails.
+
+The shared draft table needs [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security). Grant draft reads, inserts, updates, and deletes to authenticated owners only, using `seller_id = auth.uid()` in the applicable policy conditions. The database generates the draft ID. The application uses the `Draft` status and PostgreSQL numeric `NaN` for a blank or unfinished price.
 
 Run `app.SavedListingFeaturesTest` for an offline check of the controllers, bookmark DAO and local draft storage.

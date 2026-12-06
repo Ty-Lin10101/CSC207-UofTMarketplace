@@ -52,10 +52,14 @@ public final class ListingDraftsView extends JPanel {
         message.setAlignmentX(Component.LEFT_ALIGNMENT);
         message.setForeground(MarketplaceStyle.NAVY);
         message.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
-        refresh();
+        rows.add(message);
     }
 
-    public void refresh() {
+    public void load(Runnable loadDrafts) {
+        runDraftTask(loadDrafts, "Loading drafts...", "Couldn’t open your drafts. Please try again.");
+    }
+
+    private void refresh() {
         rows.removeAll();
         draftButtons.clear();
         for (ListingDraft draft : model.getDrafts()) {
@@ -114,13 +118,18 @@ public final class ListingDraftsView extends JPanel {
     }
 
     private void publish(UUID id) {
+        runDraftTask(() -> publishDraft.accept(id), "Publishing...",
+                "Couldn’t confirm publication. Check your listings before retrying.");
+    }
+
+    private void runDraftTask(Runnable action, String pendingMessage, String failureMessage) {
         enableActions(false);
-        message.setText("Publishing...");
+        message.setText(pendingMessage);
         message.setVisible(true);
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
-                publishDraft.accept(id);
+                action.run();
                 return null;
             }
 
@@ -131,11 +140,12 @@ public final class ListingDraftsView extends JPanel {
                     refresh();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    message.setText("Publishing was interrupted. Check your listings before retrying.");
+                    message.setText(failureMessage);
                 } catch (ExecutionException exception) {
-                    message.setText("Couldn't confirm publication. Check your listings before retrying.");
+                    message.setText(failureMessage);
+                } finally {
+                    enableActions(true);
                 }
-                enableActions(true);
             }
         }.execute();
     }

@@ -39,6 +39,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -124,9 +126,10 @@ public final class CreateListingView extends JPanel {
         }));
     }
 
-    public void enableDraftSaving(ListingDraft draft, Consumer<CreateListingInputData> save) {
+    public void enableDraftSaving(ListingDraft draft, Predicate<CreateListingInputData> save,
+                                  Runnable onSaved, Supplier<String> saveError) {
         actions.add(saveDraft, 0);
-        saveDraft.addActionListener(event -> save.accept(readForm()));
+        saveDraft.addActionListener(event -> saveDraft(save, onSaved, saveError));
         if (draft != null) {
             CreateListingInputData form = draft.getForm();
             title.setText(form.getTitle());
@@ -142,8 +145,38 @@ public final class CreateListingView extends JPanel {
         }
     }
 
-    public void showDraftError(String message) {
-        error.setText(message);
+    private void saveDraft(Predicate<CreateListingInputData> save, Runnable onSaved, Supplier<String> saveError) {
+        CreateListingInputData form = readForm();
+        error.setText("Saving draft...");
+        setSubmitting(true);
+        new SwingWorker<Boolean, Void>() {
+            @Override
+            protected Boolean doInBackground() {
+                return save.test(form);
+            }
+
+            @Override
+            protected void done() {
+                boolean saved = false;
+                try {
+                    saved = get();
+                    if (!saved) {
+                        error.setText(saveError.get());
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    error.setText("Draft saving was interrupted.");
+                } catch (ExecutionException exception) {
+                    LOGGER.log(Level.WARNING, "Unable to finish saving a draft.", exception.getCause());
+                    error.setText("Couldn’t confirm the save. Check Drafts before retrying.");
+                } finally {
+                    setSubmitting(false);
+                }
+                if (saved) {
+                    onSaved.run();
+                }
+            }
+        }.execute();
     }
 
     private JPanel buildPhotoPicker() {
