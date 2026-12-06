@@ -2,9 +2,11 @@ package data_access.supabase;
 
 import Entities.User;
 import Entities.UserBuilder;
+import com.sun.net.httpserver.HttpServer;
 import data_access.InMemoryMarketplaceDataAccessObject;
 import data_access.LocalImageUploadGateway;
 import data_access.LocalListingDraftStore;
+import database.SupabaseRestClient;
 import database.SupabaseTableOperations;
 import interface_adapter.listing_drafts.ListingDraftController;
 import interface_adapter.listing_drafts.ListingDraftPresenter;
@@ -17,6 +19,8 @@ import use_case.listing_drafts.ListingDraftInteractor;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,11 +28,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -146,7 +152,51 @@ final class SupabaseListingDraftStoreTest {
         assertTrue(store.list("seller").isEmpty());
     }
 
-    private static SupabaseListingDraftStore store(DraftTable tables, MarketplaceSession session,
+    @Test
+    void explainsSupabaseSaveErrorsWithoutExposingTheResponseBody() throws IOException {
+        AtomicInteger status = new AtomicInteger(400);
+        AtomicReference<String> code = new AtomicReference<>("22003");
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/rest/v1/listing_drafts", exchange -> {
+            byte[] response = Json.write(Map.of("code", code.get(), "message", "Raw database error details"))
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status.get(), response.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(response);
+            } finally {
+                exchange.close();
+            }
+        });
+        server.start();
+        try {
+            SupabaseRestClient rest = new SupabaseRestClient("http://127.0.0.1:" + server.getAddress().getPort(),
+                    "test-key");
+            SupabaseListingDraftStore store = store(rest, SELLER, new LocalListingDraftStore(directory));
+            ListingDraftViewModel model = new ListingDraftViewModel();
+            ListingDraftController controller = new ListingDraftController(
+                    new ListingDraftInteractor(store, SELLER, new ListingDraftPresenter(model)));
+
+            assertNull(controller.save(null, form("Desk", "123123123123", List.of())));
+            assertTrue(model.getMessage().contains("price is too large"));
+            assertTrue(model.getMessage().contains("Your edits are still here"));
+
+            code.set("42501");
+            status.set(403);
+            assertNull(controller.save(null, form("Desk", "25.50", List.of())));
+            assertTrue(model.getMessage().contains("denied permission"));
+            assertFalse(model.getMessage().contains("Raw database error details"));
+
+            code.set("PGRST000");
+            status.set(503);
+            assertNull(controller.save(null, form("Desk", "25.50", List.of())));
+            assertTrue(model.getMessage().contains("Check Drafts before retrying"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    private static SupabaseListingDraftStore store(SupabaseTableOperations tables, MarketplaceSession session,
                                                     LocalListingDraftStore local) {
         return new SupabaseListingDraftStore(tables, () -> session, () -> "St. George", local);
     }

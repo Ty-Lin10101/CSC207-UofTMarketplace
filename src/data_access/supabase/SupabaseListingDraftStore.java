@@ -1,5 +1,6 @@
 package data_access.supabase;
 
+import database.SupabaseRestClient;
 import database.SupabaseTable;
 import database.SupabaseTableOperations;
 import use_case.create_listing.CreateListingInputData;
@@ -26,6 +27,7 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
     private static final Logger LOGGER = Logger.getLogger(SupabaseListingDraftStore.class.getName());
     private static final String COLUMNS = "id,seller_id,name,description,price,condition,categories";
     private static final int PAGE_SIZE = 100;
+    private static final String SAVE_UNCONFIRMED = "Couldn’t confirm the save. Check Drafts before retrying.";
 
     private final SupabaseTable drafts;
     private final Supplier<MarketplaceSession> session;
@@ -88,23 +90,7 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
         values.put("campus", campus.get());
 
         int existingId = remoteId(draft.getId());
-        String response;
-        if (existingId == 0) {
-            values.put("seller_id", account.getProfileId());
-            values.put("status", "Draft");
-            values.put("time_posted", Instant.now().toString());
-            response = drafts.insert(values, account.getAccessToken());
-        } else {
-            response = drafts.update(values, filters(account, existingId), account.getAccessToken());
-        }
-        List<Map<?, ?>> saved = rows(response);
-        if (saved.size() != 1) {
-            throw new IOException("Supabase did not return one saved draft.");
-        }
-        int id = ownedId(saved.get(0), account);
-        if (existingId != 0 && id != existingId) {
-            throw new IOException("Supabase returned the wrong draft ID.");
-        }
+        int id = saveRow(account, existingId, values);
 
         UUID key = remoteKey(id);
         try {
@@ -152,6 +138,72 @@ public final class SupabaseListingDraftStore implements ListingDraftStore {
             throw new IOException("Sign in with the draft owner's account.");
         }
         return account;
+    }
+
+    private int saveRow(MarketplaceSession account, int existingId, Map<String, Object> values)
+            throws IOException {
+        try {
+            String response;
+            if (existingId == 0) {
+                values.put("seller_id", account.getProfileId());
+                values.put("status", "Draft");
+                values.put("time_posted", Instant.now().toString());
+                response = drafts.insert(values, account.getAccessToken());
+            } else {
+                response = drafts.update(values, filters(account, existingId), account.getAccessToken());
+            }
+            List<Map<?, ?>> saved = rows(response);
+            if (existingId != 0 && saved.isEmpty()) {
+                throw new SaveFailure("The draft is unavailable or your account cannot edit it.", null);
+            }
+            if (saved.size() != 1) {
+                throw new IOException("Supabase did not return one saved draft.");
+            }
+            int id = ownedId(saved.get(0), account);
+            if (existingId != 0 && id != existingId) {
+                throw new IOException("Supabase returned the wrong draft ID.");
+            }
+            return id;
+        } catch (SupabaseRestClient.RequestException exception) {
+            throw new SaveFailure(saveErrorMessage(exception), exception);
+        } catch (SaveFailure exception) {
+            throw exception;
+        } catch (IOException exception) {
+            throw new SaveFailure(SAVE_UNCONFIRMED, exception);
+        }
+    }
+
+    private static String saveErrorMessage(SupabaseRestClient.RequestException exception) {
+        String code = errorCode(exception.getResponseBody());
+        if ("22003".equals(code)) {
+            return "That price is too large to save. Enter a smaller price or leave it blank for now.";
+        }
+        int status = exception.getStatusCode();
+        if ("42501".equals(code) || status == 403) {
+            return "Supabase denied permission to save drafts for this account.";
+        }
+        if (status == 401) {
+            return "Your sign-in could not be verified. Log in again before saving.";
+        }
+        if (status >= 500 || status == 408) {
+            return SAVE_UNCONFIRMED;
+        }
+        return "Supabase rejected the draft (" + (code.isEmpty() ? "HTTP " + status : code) + ").";
+    }
+
+    private static String errorCode(String response) {
+        try {
+            Object data = Json.parse(response);
+            if (data instanceof Map<?, ?>) {
+                String code = text(((Map<?, ?>) data).get("code"));
+                if (code.matches("(?:[A-Z0-9]{5}|PGRST[0-9]{3})")) {
+                    return code;
+                }
+            }
+        } catch (IllegalArgumentException ignored) {
+            // The HTTP status is sufficient if the server did not send a structured error.
+        }
+        return "";
     }
 
     private void rememberLocalFields(MarketplaceSession account, UUID key, CreateListingInputData form,

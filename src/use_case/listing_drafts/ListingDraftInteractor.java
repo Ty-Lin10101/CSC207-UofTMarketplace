@@ -65,6 +65,10 @@ public final class ListingDraftInteractor implements ListingDraftInputBoundary {
             presenter.prepareSavedDraftView();
             return savedId;
         }
+        catch (ListingDraftStore.SaveFailure exception) {
+            presenter.prepareFailView(exception.getMessage() + " Your edits are still here.");
+            return null;
+        }
         catch (IOException exception) {
             presenter.prepareFailView("Couldn't save your draft. Your edits are still here.");
             return null;
