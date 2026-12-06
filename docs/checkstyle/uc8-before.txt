@@ -1,0 +1,10 @@
+Checkstyle 14.4.0 — UC8 before fixes
+Command: '/Applications/IntelliJ IDEA.app/Contents/jbr/Contents/Home/bin/java' -cp '/Users/owen/Library/Application Support/JetBrains/IntelliJIdea2026.2/plugins/checkstyle-idea/checkstyle/lib/*:/Users/owen/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar' com.puppycrawl.tools.checkstyle.Main -c checkstyle-uc8.xml src/use_case/ViewListingDetails src/interface_adapter/ViewListingDetails src/data_access/ViewListingDetails src/view/ViewListingDetailsView.java
+Exit code: 3
+
+Starting audit...
+[ERROR] /Users/owen/CSC207-UofTMarketplace/src/use_case/ViewListingDetails/ViewListingDetailsDataAccessInterface.java:6:32: Name 'ListingId' must match pattern '^[a-z][a-zA-Z0-9]*$'. [ParameterName]
+[ERROR] /Users/owen/CSC207-UofTMarketplace/src/use_case/ViewListingDetails/ViewListingDetailsInputData.java:4:23: Name 'ListingID' must match pattern '^[a-z][a-zA-Z0-9]*$'. [MemberName]
+[ERROR] /Users/owen/CSC207-UofTMarketplace/src/use_case/ViewListingDetails/ViewListingDetailsInputBoundary.java:5:46: Name 'InputData' must match pattern '^[a-z][a-zA-Z0-9]*$'. [ParameterName]
+Audit done.
+Checkstyle ends with 3 errors.

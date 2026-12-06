@@ -2,5 +2,5 @@ package use_case.ViewListingDetails;
 
 public interface ViewListingDetailsInputBoundary {
 
-    void execute(ViewListingDetailsInputData InputData);
+    void execute(ViewListingDetailsInputData inputData);
 }

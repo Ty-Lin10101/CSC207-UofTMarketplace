@@ -1,14 +1,14 @@
 package use_case.ViewListingDetails;
 
 public class ViewListingDetailsInputData {
-    private final int ListingID;
+    private final int listingId;
 
 
     public ViewListingDetailsInputData(int listingID) {
-        ListingID = listingID;
+        listingId = listingID;
     }
 
     public int getListingID() {
-        return ListingID;
+        return listingId;
     }
 }
