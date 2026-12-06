@@ -1,6 +1,6 @@
 # UofT Marketplace
 
-CSC207 Fall 2026 Group Project
+CSC207 Fall 2026 Group Project · TUT2220 Group 15
 
 ## Team Information
 
@@ -47,17 +47,22 @@ As a buyer, I want to view a dedicated item page showing high-resolution photos,
 ### User Story 6 — Bookmarks
 As a buyer, I want to bookmark/save listings to a favorites folder, so that I can easily refer back to them later without losing track.
 
+### User Story 7 — Listing management
+As a seller, I want to save a listing as a draft and permanently delete my own listing, so that I can finish a listing later and remove it if I decide not to sell.
+
+### User Story 8 — Chat and reviews
+As a buyer or seller, I want to message the other person from a listing and rate them after we've talked, so that we can arrange a meetup without sharing personal contact details and the community can judge who is reliable.
+
 ### Future User Stories (if time allows)
 **As a user,**
 - I want new accounts to go through verification (such as email or phone number confirmation), so that the marketplace is protected from automated bots and malicious spam accounts.
 - I want to report suspicious listings or user profiles, so that moderators can investigate and remove malicious actors from the platform.
-- I want to send and receive messages within the marketplace so that I can ask questions, negotiate prices, and arrange meetups without sharing my personal contact information.
+- I want to receive notifications when someone messages me, so that I don't miss a reply.
 
 **As a seller,**
 - I want to edit my existing listing details (price, description, photos), so that I can correct mistakes or update information without recreating the listing.
 - I want to permanently delete my listing, so that it is completely removed from the marketplace if I decide not to sell.
 - I want to message potential buyers through an in-app chat interface, so that we can negotiate terms and coordinate a meetup without exchanging personal phone numbers or emails.
-- I want to receive push and in-app notifications when someone messages me or marks interest in my item, so that I can respond quickly and secure a sale.
 - I want to rate and review a buyer after a transaction is completed, so that I can inform the rest of the community about my experience with them.
 
 **As a buyer,**
@@ -231,7 +236,7 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
 
 ### User Story 7 — Listing management
 
-#### Use Case 12: Delete Own Listing
+#### Use Case 11: Delete Own Listing
 - **Name:** Delete Own Listing
 - **Primary Actor:** User (seller)
 - **Precondition:** The user is logged in and owns the listing.
@@ -245,10 +250,53 @@ As a buyer, I want to bookmark/save listings to a favorites folder, so that I ca
   - **3a.** The listing is missing or the requester is not its owner → system reports the failure and keeps the seller on the listing.
 - **Success Outcome:** The listing no longer appears in search, seller listings, or bookmarks.
 
-### Future Use Cases (if time allows)
-- **User:** log out, reset forgotten password, change password, delete account, verify account, report listing, report profile, rate a user, view conversation
-- **Buyer:** start a conversation
-- **Seller:** edit listing
+#### Use Case 12: Save and Publish a Listing Draft
+- **Name:** Save and Publish a Listing Draft
+- **Primary Actor:** User (seller)
+- **Precondition:** The user is logged in and filling in the listing form.
+- **Trigger:** The seller chooses **Save Draft**.
+- **Main Success Scenario:**
+  1. System saves the form as a draft on the seller's computer.
+  2. Seller later opens **Drafts** and chooses a draft.
+  3. Seller edits it if needed and chooses **Publish Draft**.
+  4. System publishes it the same way as Create Listing (UC5) and removes the draft.
+- **Extensions:**
+  - **4a.** The draft is invalid or saving fails → system shows the error and keeps the draft.
+- **Success Outcome:** The draft becomes an Active listing.
+
+### User Story 8 — Chat and reviews
+
+#### Use Case 13: Message a Seller
+- **Name:** Message a Seller
+- **Primary Actor:** User (buyer)
+- **Precondition:** The user is logged in and viewing another user's listing.
+- **Trigger:** The buyer chooses **Message seller**.
+- **Main Success Scenario:**
+  1. System opens the conversation for this listing, creating it if needed.
+  2. Buyer sends a message.
+  3. Seller opens **Messages** and replies.
+  4. System shows the latest messages to both participants and checks for new ones while the thread is open.
+- **Extensions:**
+  - **1a.** The buyer owns the listing → there is no Message seller button.
+  - **2a.** The message is empty or longer than 2000 characters → system shows "Enter a message between 1 and 2000 characters." → back to step 2.
+  - **2b.** Sending fails → system asks the user to refresh before sending again.
+- **Success Outcome:** Only the buyer and seller can read the conversation.
+
+#### Use Case 14: Rate a User
+- **Name:** Rate a User
+- **Primary Actor:** User
+- **Precondition:** The two users have taken at least four alternating turns in a conversation.
+- **Trigger:** The user opens the **Rate** panel in the conversation.
+- **Main Success Scenario:**
+  1. User chooses 1–5 stars and optionally writes a comment.
+  2. System saves the review.
+  3. System shows the review on the other user's profile and updates their average rating.
+- **Extensions:**
+  - **2a.** The user already reviewed this person → system rejects the review.
+- **Success Outcome:** The review counts toward the other user's rating.
+
+### Also implemented
+- **Log Out:** the user logs out and returns to the login screen.
 
 ---
 
@@ -265,14 +313,20 @@ Each team member owns one user story and leads its use cases: they write most of
 | Owen | 5 — Item page | UC8 View listing details |
 | Millie | 6 — Bookmarks | UC9 Bookmark a listing, UC10 View bookmarked listings |
 
+Beyond the MVP, the team also built UC11 Delete own listing (Tyler), UC12 Listing drafts (Millie), UC13 Message a seller and UC14 Rate a user (Houssam), and Log out (Jeffrey).
+
 ---
 
 ## Entities
 
 ### User
 One account can both buy and sell.
-- **Fields:** `firstName`, `lastName`, `username` (unique), `email` (UofT only), `password` (hashed), `profileImage`, `bio`, `campus`, `listings: List<Listing>`, `reviews: List<Review>`, `userRating`, `accountCreatedDate`
+- **Fields:** `profile: UserProfile`, `username` (unique), `email` (UofT only), `password`, `listings: List<Listing>`, `reviews: List<Review>`, `userRating`, `accountCreatedDate`
 - **Methods:** getters/setters, `addListing(Listing)`, `addReview(Review)`, `getUserRating()` (average of review stars)
+
+### UserProfile
+The public part of a user, shown on their profile.
+- **Fields:** `firstName`, `lastName`, `profileImage`, `bio`, `campus`
 
 ### Listing
 - **Fields:** `id` (unique), `name`, `description`, `price`, `condition`, `categories`, `campus`, `seller: User`, `mainImage`, `imageGallery` (max 10), `timePosted`
@@ -283,7 +337,7 @@ The reviewer reviews the reviewee.
 - **Fields:** `id` (unique), `reviewer: User`, `reviewee: User`, `listingId`, `starRating` (1–5), `description`, `isItemBought`, `timeReviewed`
 - **Methods:** getters
 
-Text-only chat uses `conversations` and `messages`. Reporting remains outside the MVP.
+Chat is stored in the `conversations` and `messages` tables. Reporting is not implemented.
 
 ---
 
@@ -295,7 +349,7 @@ Text-only chat uses `conversations` and `messages`. Reporting remains outside th
 
 **How it is used in the program:** `database.SupabaseRestClient` uses Java 11's `HttpClient` for Supabase PostgREST, and `database.SupabaseUserSession` uses Supabase Auth for email/password sign-up, login, and logout.
 
-**Status:** The running app uses Supabase Auth for credentials and `public.profiles` for profile data. Viewing and editing profiles (UC3, UC4), creating listings (UC5), marketplace search, listing details, bookmarks, and draft fields use Supabase.
+**Status:** Used by every feature. Supabase Auth handles sign-up, login and logout. The app reads and writes the `profiles`, `listings`, `listing_images`, `bookmarks`, `conversations`, `messages` and `reviews` tables, and stores listing photos in the `listing_images` Storage bucket.
 
 
 For DAO implementations, `database.SupabaseTable` binds `database.SupabaseTableOperations` to one table and provides `select`, `insert`, `update`, and `delete` methods. `SupabaseRestClient` implements that interface; DAOs can instead supply another implementation or a test double. These methods return raw JSON, so DAOs remain responsible for mapping it to application entities.
@@ -308,32 +362,24 @@ String rows = listings.select(
         null);
 ```
 
-### **API Name:** Imgur
-
-**Documentation:** [https://apidocs.imgur.com/](https://apidocs.imgur.com/)
-
-**How it is used in the program:** Image hosting for listing photos (alternative to Supabase storage for images).
-
-**Status:** Not called yet
-
-Note: Location is shown only at neighbourhood/campus level, never as a street address.
+Location is shown only at campus level, never as a street address.
 
 ---
 
 ## Design Diagrams
 
-### UML Class Diagram
-TODO: add a PlantUML class diagram of the entities and use case layers.
+PlantUML diagrams are in [`docs/architecture`](docs/architecture):
+- [Create Listing (UC5)](docs/architecture/uc5-create-listing.puml)
+- [Search and Filter Listings (UC6, UC7)](docs/architecture/uc-search-filter-listings.puml)
+- [Delete Listing (UC11)](docs/architecture/uc-delete-listing.puml)
 
-The [original Create Listing UML](docs/architecture/uc5-create-listing.puml) records the earlier local demo design.
-
-### Sequence Diagrams
-TODO: add one PlantUML sequence diagram per MVP use case.
+More notes: [Profiles (UC3, UC4)](docs/tony-profile.md) and [Bookmarks and drafts (UC9, UC10, UC12)](docs/bookmarks-and-drafts.md).
 
 ---
 
 ## How to Run
-Run `app.Main` with JDK 11 or newer. From the repository root in PowerShell:
+1. Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. Never commit `.env`.
+2. Run `app.Main` with JDK 11 or newer, using the project root as the working directory. In IntelliJ or VS Code, just run `app.Main`. From the repository root in PowerShell:
 
 ```powershell
 $sources = (Get-ChildItem src -Recurse -Filter '*.java' -File).FullName
@@ -341,9 +387,16 @@ javac -d out $sources
 java -cp 'out;src/main/resources' app.Main
 ```
 
-### Try Create Listing
+### Run the tests
+The tests use JUnit 5, one test class per class. Run them with Maven:
 
-Copy `.env.example` to `.env` in the project root and fill in `SUPABASE_URL` and `SUPABASE_KEY` with the team's project URL and publishable key. In IntelliJ, use the project root as the working directory and run `app.Main`.
+```powershell
+mvn test
+```
+
+To check the database connection, run `database.SupabaseConnectionCheck`.
+
+### Try Create Listing
 
 1. Sign in and choose **Sell an item**. Fill in the form, optionally attach JPG or PNG photos, and click **Publish**. The listing uses the campus from **My profile**.
 2. Confirm that the listing details open and that any attached photos load. Return to the marketplace and open **My profile** to see the published listing.
