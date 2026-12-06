@@ -65,7 +65,6 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
                 .condition(string(row.get("condition")))
                 .categories(strings(first(row, "categories", "category")))
                 .campus(string(row.get("campus")))
-                .status(status(row.get("status")))
                 .imageGallery(strings(first(row, "image_gallery", "imageGallery")))
                 .timePosted(timePosted(first(row, "time_posted", "created_at", "timePosted")))
                 .build();
@@ -130,24 +129,6 @@ public final class searchListingsDataAccessObject implements searchListingDataAc
             values.add(value.toString());
         }
         return values;
-    }
-
-    private static Listing.Status status(Object value) {
-        if (value == null) {
-            return Listing.Status.Active;
-        }
-        try {
-            String normalized = value.toString().trim().toLowerCase(Locale.ROOT);
-            for (Listing.Status status : Listing.Status.values()) {
-                if (status.name().toLowerCase(Locale.ROOT).equals(normalized)) {
-                    return status;
-                }
-            }
-            throw new IllegalArgumentException("Unknown listing status.");
-        }
-        catch (IllegalArgumentException exception) {
-            throw new IllegalStateException("Supabase returned an invalid listing status.", exception);
-        }
     }
 
     private static LocalDateTime timePosted(Object value) {

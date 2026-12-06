@@ -12,7 +12,6 @@ public class ListingBuilder {
     private String condition;
     private List<String> categories = new ArrayList<>();
     private String campus;
-    private Listing.Status status = Listing.Status.Active;
     private User seller;
     private ListingImages images = new ListingImages();
     private LocalDateTime timePosted = LocalDateTime.now();
@@ -52,11 +51,6 @@ public class ListingBuilder {
         return this;
     }
 
-    public ListingBuilder status(Listing.Status status) {
-        this.status = status;
-        return this;
-    }
-
     public ListingBuilder seller(User seller) {
         this.seller = seller;
         return this;
@@ -91,7 +85,6 @@ public class ListingBuilder {
         listing.setCondition(condition);
         listing.setCategories(categories);
         listing.setCampus(campus);
-        listing.setStatus(status);
         listing.setSeller(seller);
         listing.setImages(images);
         listing.setTimePosted(timePosted);

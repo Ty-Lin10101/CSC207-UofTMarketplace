@@ -103,8 +103,7 @@ main{padding:26px 0 0;min-height:calc(100vh - 155px)}
 .no-photo{width:100%;height:100%;min-height:100px;display:grid;place-items:center;color:#70819c;background:#e9edf4}
 .no-photo svg{width:37px;height:37px}
 .detail h1{font-size:clamp(28px,3vw,43px);overflow-wrap:anywhere}
-.status-line{display:flex;gap:8px;align-items:center;margin-bottom:11px;font-size:12px;color:var(--muted)}
-.pill{display:inline-block;padding:3px 8px;border-radius:5px;background:#e9f5eb;color:#266440;font-size:12px;font-weight:700}
+.detail-category{margin-bottom:11px;font-size:12px;color:var(--muted)}
 .detail-price{font-size:31px;font-weight:750;color:var(--navy);margin-top:7px}
 .facts{margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-block:1px solid var(--line)}
 .facts dt{color:var(--muted);font-size:12px}
@@ -238,7 +237,7 @@ const listings = [
   {id:"coffee", title:"Compact Capsule Coffee Maker", price:35, category:5, condition:"Good", campus:2, seller:"sam", description:"Compact white coffee maker that fits on a dorm counter. Cleaned and tested, with the removable drip tray included."}
 ].map((listing, index) => ({
   ...listing, category:categories[listing.category], campus:campuses[listing.campus],
-  photos:[], status:"Active", posted:Date.UTC(2026, 9, 15 - index)
+  photos:[], posted:Date.UTC(2026, 9, 15 - index)
 }));
 
 const storageKey = "uoft-marketplace-prototype-1";
@@ -414,7 +413,7 @@ function refreshResults() {
   const low = filter.min === "" ? 0 : Number(filter.min);
   const high = filter.max === "" ? Infinity : Number(filter.max);
   const error = low < 0 || high < 0 ? "Enter a price of $0 or more." : low > high ? "Minimum price must be at most the maximum." : "";
-  const result = allListings().filter(listing => listing.status === "Active" &&
+  const result = allListings().filter(listing =>
     `${listing.title} ${listing.description}`.toLowerCase().includes(query) &&
     (!filter.category || listing.category === filter.category) &&
     (!filter.condition || listing.condition === filter.condition) &&
@@ -447,7 +446,7 @@ function detailScreen() {
   return `${backLink()}<article class="detail">
     <section aria-label="Listing photos"><div class="gallery-main" id="gallery-main">${image(listing.photos[index], `${listing.title}, photo ${index + 1}`)}</div>${thumbnails}</section>
     <section class="panel">
-      <div class="status-line"><span class="pill">${esc(listing.status)}</span>${esc(listing.category)}</div>
+      <div class="detail-category">${esc(listing.category)}</div>
       <h1>${esc(listing.title)}</h1><p class="detail-price">${currency.format(listing.price)}</p>
       <dl class="facts"><div><dt>Condition</dt><dd>${esc(listing.condition)}</dd></div><div><dt>Campus</dt><dd>${icon("pin")} ${esc(listing.campus)}</dd></div></dl>
       <h2 class="subhead">Description</h2><p class="description">${esc(listing.description)}</p>
@@ -587,7 +586,7 @@ function profileScreen() {
   const person = profile(current.id);
   if (!person) return backLink() + empty("This user is no longer available", "Return to the marketplace.", "browse", "Browse listings");
   const isMine = me()?.id === person.id;
-  const items = allListings().filter(item => item.seller === person.id && item.status === "Active");
+  const items = allListings().filter(item => item.seller === person.id);
   return `${backLink()}<section class="panel profile-head">
     <div class="person">${avatar(person,true)}<div>
       <h1>${esc(person.name)}</h1>
@@ -596,8 +595,8 @@ function profileScreen() {
     </div></div>
     ${isMine ? '<div class="profile-tools"><button class="btn" data-action="edit">Edit profile</button><button class="btn text" data-action="logout">Sign out</button></div>' : ""}
   </section>
-  <section><div class="results-head"><h2>Active listings</h2></div><div class="cards">
-    ${items.length ? items.map(card).join("") : empty("No active listings", isMine ? "Post an item to start selling." : "Check back for new listings.", isMine ? "sell" : "", "Sell an item")}
+  <section><div class="results-head"><h2>Listings</h2></div><div class="cards">
+    ${items.length ? items.map(card).join("") : empty("No listings", isMine ? "Post an item to start selling." : "Check back for new listings.", isMine ? "sell" : "", "Sell an item")}
   </div></section>`;
 }
 function field(label, name, options = {}) {
@@ -906,7 +905,7 @@ document.addEventListener("submit", async event => {
       const listing = {
         id:crypto.randomUUID(), title, description, price:Number(values.get("price")),
         category:values.get("category"), condition:values.get("condition"), campus:values.get("campus"),
-        photos:[...photoDraft], seller:me().id, posted:Date.now(), status:"Active"
+        photos:[...photoDraft], seller:me().id, posted:Date.now()
       };
       commit({...db,listings:[listing,...db.listings]});
       show({page:"detail",id:listing.id,from:{page:"browse"}});

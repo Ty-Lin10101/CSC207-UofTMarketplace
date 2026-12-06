@@ -317,10 +317,16 @@ public final class SupabaseRestClient implements SupabaseTableOperations {
 
     public static final class RequestException extends IOException {
         private final int statusCode;
+        private final String responseBody;
 
         private RequestException(int statusCode, String response) {
             super("Supabase returned HTTP " + statusCode + ": " + response);
             this.statusCode = statusCode;
+            this.responseBody = response;
+        }
+
+        public String getResponseBody() {
+            return responseBody;
         }
 
         public int getStatusCode() {

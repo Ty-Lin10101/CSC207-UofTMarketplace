@@ -20,7 +20,7 @@ public final class ListingDraftInteractor implements ListingDraftInputBoundary {
     private final CurrentUserDataAccessInterface session;
     private final ListingDraftOutputBoundary presenter;
 
-    // If local cleanup fails, a second click should retry cleanup only.
+    // If draft cleanup fails, a second click should retry cleanup only.
     private final Map<UUID, String> publishedPendingRemoval = new HashMap<>();
 
     public ListingDraftInteractor(ListingDraftStore store, CurrentUserDataAccessInterface session,
@@ -55,19 +55,23 @@ public final class ListingDraftInteractor implements ListingDraftInputBoundary {
     }
 
     @Override
-    public boolean save(ListingDraft draft) {
+    public UUID save(ListingDraft draft) {
         String seller = getCurrentUsername();
         if (seller == null) {
-            return false;
+            return null;
         }
         try {
-            store.save(seller, draft);
+            UUID savedId = store.save(seller, draft);
             presenter.prepareSavedDraftView();
-            return true;
+            return savedId;
+        }
+        catch (ListingDraftStore.SaveFailure exception) {
+            presenter.prepareFailView(exception.getMessage() + " Your edits are still here.");
+            return null;
         }
         catch (IOException exception) {
             presenter.prepareFailView("Couldn't save your draft. Your edits are still here.");
-            return false;
+            return null;
         }
     }
 
@@ -119,7 +123,7 @@ public final class ListingDraftInteractor implements ListingDraftInputBoundary {
         try {
             store.remove(seller, draft.getId());
         } catch (IOException exception) {
-            presenter.preparePublishResult(saved, "Listing published. Its local draft still needs to be removed.");
+            presenter.preparePublishResult(saved, "Listing published. Its saved draft still needs to be removed.");
             return;
         }
         publishedPendingRemoval.remove(draft.getId());

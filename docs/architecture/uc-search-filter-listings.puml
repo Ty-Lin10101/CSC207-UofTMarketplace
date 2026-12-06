@@ -128,7 +128,6 @@ package "Entities" as Domain #2C2B22 {
     - condition : String
     - categories : List<String>
     - campus : String
-    - status : Status
     - timePosted : LocalDateTime
   }
 }

@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Use Case 3, View Profile: retrieves an existing account's public profile and presents
- * its display name, picture, bio, campus, rating and active listings.
+ * its display name, picture, bio, campus, rating and listings.
  *
  * @author Tony Lin
  */
@@ -65,7 +65,7 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
         }
         presenter.prepareSuccessView(new ViewProfileOutputData(user.getUsername(), displayName(user),
                 text(user.getProfileImage()), text(user.getBio()), text(user.getCampus()),
-                user.getUserRating(), own, activeListings(user), reviews));
+                user.getUserRating(), own, listingSummaries(user), reviews));
     }
 
     /**
@@ -78,13 +78,11 @@ public class ViewProfileInteractor implements ViewProfileInputBoundary {
         return (text(user.getFirstName()) + " " + text(user.getLastName())).trim();
     }
 
-    private static List<ViewProfileOutputData.ListingSummary> activeListings(User user) {
+    private static List<ViewProfileOutputData.ListingSummary> listingSummaries(User user) {
         final List<ViewProfileOutputData.ListingSummary> result = new ArrayList<>();
         for (Listing listing : user.getListings()) {
-            if (listing.getStatus() == Listing.Status.Active) {
-                result.add(new ViewProfileOutputData.ListingSummary(listing.getId(), listing.getName(),
-                        listing.getPrice()));
-            }
+            result.add(new ViewProfileOutputData.ListingSummary(listing.getId(), listing.getName(),
+                    listing.getPrice()));
         }
         return result;
     }

@@ -55,7 +55,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     private static final Color PHOTO_BACKGROUND = new Color(0xE9EDF4);
     private static final Color DESCRIPTION = new Color(0x3D4B64);
 
-    private final JLabel status = new JLabel();
     private final JLabel category = new JLabel();
     private final JTextArea title = new JTextArea();
     private final JLabel price = new JLabel();
@@ -120,7 +119,6 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     }
 
     private void showListing(ViewListingDetailsViewModel listing) {
-        setStatus(listing.getStatusText());
         category.setText(String.join(", ", listing.getCategories()));
         title.setText(listing.getTitle());
         price.setText(listing.getPriceText());
@@ -178,12 +176,8 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
     }
 
     private JPanel infoPanel(Runnable showSellerProfile) {
-        status.setOpaque(true);
-        status.setFont(MarketplaceStyle.font(12, Font.BOLD));
-        status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         category.setForeground(MUTED);
         category.setFont(MarketplaceStyle.font(12, Font.PLAIN));
-        JPanel statusLine = row(status, category);
 
         wrapping(title);
         title.setForeground(INK);
@@ -238,29 +232,13 @@ public final class ViewListingDetailsView extends JPanel implements PropertyChan
         JPanel card = MarketplaceStyle.panel(null, Color.WHITE, LINE, 0);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        addAll(card, statusLine, 11, title, 7, price, 16, facts, 16, subhead("Description"), 7,
+        addAll(card, category, 11, title, 7, price, 16, facts, 16, subhead("Description"), 7,
                 description, 16, actions, 20, seller);
 
         JPanel column = new JPanel(new BorderLayout());
         column.setOpaque(false);
         column.add(card, BorderLayout.NORTH);
         return column;
-    }
-
-    private void setStatus(String text) {
-        status.setText(text);
-        if ("Active".equals(text)) {
-            status.setBackground(new Color(0xE9F5EB));
-            status.setForeground(new Color(0x266440));
-        }
-        else if ("Pending".equals(text)) {
-            status.setBackground(new Color(0xFDF3E1));
-            status.setForeground(new Color(0x8A5A00));
-        }
-        else {
-            status.setBackground(new Color(0xEEF0F3));
-            status.setForeground(MUTED);
-        }
     }
 
     private void setPhotos(List<String> gallery) {

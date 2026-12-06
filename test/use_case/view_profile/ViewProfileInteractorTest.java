@@ -32,9 +32,9 @@ final class ViewProfileInteractorTest {
         User tony = new User("Tony", "Lin", "tony", "tony@utoronto.ca", null, "", "", "St. George");
         User other = new User("Other", "Student", "other", "other@utoronto.ca", null, "photo.png", "Books",
                 "Scarborough");
-        addListing(other, 1, "Book", 20, Listing.Status.Active);
-        addListing(other, 2, "Notebook", 5, Listing.Status.Sold);
-        addListing(other, 3, "Lamp", 8, Listing.Status.Pending);
+        addListing(other, 1, "Book", 20);
+        addListing(other, 2, "Notebook", 5);
+        addListing(other, 3, "Lamp", 8);
         other.setReviews(List.of(review(other, 5), review(other, 4)));
         profiles.users.put("tony", tony);
         profiles.users.put("other", other);
@@ -57,14 +57,16 @@ final class ViewProfileInteractorTest {
     }
 
     @Test
-    void showsOnlyActiveListings() {
+    void showsTheSellersListings() {
         interactor.execute(new ViewProfileInputData("other"));
 
-        List<ViewProfileOutputData.ListingSummary> listings = presenter.output.getActiveListings();
-        assertEquals(1, listings.size());
+        List<ViewProfileOutputData.ListingSummary> listings = presenter.output.getListings();
+        assertEquals(3, listings.size());
         assertEquals("Book", listings.get(0).getTitle());
         assertEquals(20, listings.get(0).getPrice(), 0.001);
         assertEquals(1, listings.get(0).getId());
+        assertEquals("Notebook", listings.get(1).getTitle());
+        assertEquals("Lamp", listings.get(2).getTitle());
     }
 
     @Test
@@ -127,13 +129,12 @@ final class ViewProfileInteractorTest {
                 new User("Ada", "Lovelace", "ada", "ada@utoronto.ca", null, "", "", "")));
     }
 
-    private static void addListing(User seller, int id, String name, double price, Listing.Status status) {
+    private static void addListing(User seller, int id, String name, double price) {
         Listing listing = new Listing();
         listing.setId(id);
         listing.setName(name);
         listing.setPrice(price);
         listing.setSeller(seller);
-        listing.setStatus(status);
         seller.addListing(listing);
     }
 

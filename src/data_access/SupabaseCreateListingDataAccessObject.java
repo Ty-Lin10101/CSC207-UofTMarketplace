@@ -73,7 +73,6 @@ public final class SupabaseCreateListingDataAccessObject implements CreateListin
                     "categories", listing.getCategories(),
                     "condition", listing.getCondition(),
                     "campus", listing.getCampus(),
-                    "status", Listing.Status.Active.name(),
                     "seller_id", sellerId,
                     "time_posted", Instant.now().toString()), token);
             return readListingId(response);

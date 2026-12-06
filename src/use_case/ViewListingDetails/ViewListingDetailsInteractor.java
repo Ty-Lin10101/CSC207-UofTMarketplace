@@ -36,7 +36,6 @@ public class ViewListingDetailsInteractor implements ViewListingDetailsInputBoun
                     listing.getCondition(),
                     listing.getCategories(),
                     listing.getCampus(),
-                    listing.getStatus(),
                     listing.getSeller() == null ? "Unavailable" : listing.getSeller().getFirstName() + " " + listing.getSeller().getLastName(),
                     listing.getSeller() == null ? "" : listing.getSeller().getUsername(),
                     listing.getSeller() == null ? Float.NaN : listing.getSeller().getUserRating(),

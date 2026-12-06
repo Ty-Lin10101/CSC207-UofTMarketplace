@@ -64,7 +64,7 @@ public final class LocalListingDraftStore implements ListingDraftStore {
     }
 
     @Override
-    public void save(String seller, ListingDraft draft) throws IOException {
+    public UUID save(String seller, ListingDraft draft) throws IOException {
         CreateListingInputData form = draft.getForm();
         Properties fields = new Properties();
         fields.setProperty("title", form.getTitle());
@@ -87,6 +87,7 @@ public final class LocalListingDraftStore implements ListingDraftStore {
         finally {
             Files.deleteIfExists(temporary);
         }
+        return draft.getId();
     }
 
     @Override

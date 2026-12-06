@@ -113,7 +113,7 @@ public class ProfileState {
         this.message = message;
     }
 
-    /** One active listing on the profile, with the id needed to open it. */
+    /** One listing on the profile, with the id needed to open it. */
     public static final class ListingRow {
         private final int id;
         private final String title;

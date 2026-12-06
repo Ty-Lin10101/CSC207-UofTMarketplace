@@ -55,7 +55,6 @@ public final class CreateListingInteractor implements CreateListingInputBoundary
                 .categories(List.of(inputData.getCategory().strip()))
                 .condition(inputData.getCondition().strip())
                 .campus(campus.strip())
-                .status(Listing.Status.Active)
                 .seller(seller)
                 .imageGallery(uploadedImages)
                 .build();

@@ -53,7 +53,6 @@ final class ProfileViewTest {
         lamp.setName("Desk lamp");
         lamp.setPrice(12.5);
         lamp.setSeller(tony);
-        lamp.setStatus(Listing.Status.Active);
         tony.addListing(lamp);
         store.users.put("tony", tony);
         store.users.put("other", new User("Other", "Student", "other", "other@utoronto.ca", null, "", "",

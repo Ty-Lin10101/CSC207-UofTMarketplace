@@ -56,7 +56,7 @@ public class ViewProfileDataAccessObject implements ViewProfileDataAccessInterfa
                 text(row.get("username")), null, null, text(row.get("profile_image")), text(row.get("bio")),
                 text(row.get("campus")));
         final String profileId = text(row.get("id"));
-        for (Object listingRow : rows(listings.select(Map.of("select", "id,name,price,status",
+        for (Object listingRow : rows(listings.select(Map.of("select", "id,name,price",
                 SELLER_COLUMN, "eq." + profileId, "order", "id.asc"), session.getAccessToken()))) {
             user.addListing(toListing((Map<?, ?>) listingRow, user));
         }
@@ -85,19 +85,8 @@ public class ViewProfileDataAccessObject implements ViewProfileDataAccessInterfa
                 .id(((Number) row.get("id")).intValue())
                 .name(text(row.get("name")))
                 .price(((Number) row.get("price")).doubleValue())
-                .status(status(row.get("status")))
                 .seller(seller)
                 .build();
-    }
-
-    private static Listing.Status status(Object value) {
-        Listing.Status result = Listing.Status.Active;
-        for (Listing.Status status : Listing.Status.values()) {
-            if (status.name().equalsIgnoreCase(text(value))) {
-                result = status;
-            }
-        }
-        return result;
     }
 
     private static List<?> rows(String json) throws IOException {

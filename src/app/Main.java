@@ -14,6 +14,7 @@ import data_access.searchListing.searchListingsDataAccessObject;
 import data_access.supabase.MarketplaceSession;
 import data_access.supabase.SupabaseBookmarkDataAccess;
 import data_access.supabase.SupabaseChatDataAccess;
+import data_access.supabase.SupabaseListingDraftStore;
 import data_access.supabase.SupabaseAddReviewDataAccess;
 import database.SupabaseTable;
 import database.SupabaseRestClient;
@@ -154,7 +155,9 @@ public final class Main {
             signupDataAccess = new SignupDataAccessObject(supabase, supabaseSession);
             listingDetailsDao = new SupabaseViewListingDetailsDataAccessObject(
                     supabase, supabaseSession);
-            drafts = new ListingDraftController(new ListingDraftInteractor(new LocalListingDraftStore(draftDirectory),
+            SupabaseListingDraftStore draftStore = new SupabaseListingDraftStore(supabase,
+                    () -> marketplaceSession, this::currentCampus, new LocalListingDraftStore(draftDirectory));
+            drafts = new ListingDraftController(new ListingDraftInteractor(draftStore,
                     this::currentUsername, new ListingDraftPresenter(draftModel)));
             showHome();
         }
@@ -221,10 +224,13 @@ public final class Main {
             }
         }
 
-        private void showHome() {
+        private String currentCampus() {
             User user = supabaseSession.getCurrentUser();
-            String campus = user == null ? null : user.getCampus();
-            SearchListingsView searchView = new SearchListingsView(this::details, campus);
+            return user == null ? null : user.getCampus();
+        }
+
+        private void showHome() {
+            SearchListingsView searchView = new SearchListingsView(this::details, currentCampus());
             searchListingsViewModel searchViewModel = new searchListingsViewModel();
             searchListingsPresenter searchPresenter = new searchListingsPresenter(searchViewModel);
             searchListingsController searchController = new searchListingsController(
@@ -291,13 +297,11 @@ public final class Main {
         }
 
         private void showDrafts() {
-            drafts.list();
             ListingDraftsView view = new ListingDraftsView(draftModel, this::createListing,
                     id -> drafts.publish(id, listingWrites, listingPhotos), this::goBack);
-            shell.showPage(Destination.DRAFTS, view, currentUsername(), () -> {
-                drafts.list();
-                view.refresh();
-            });
+            Runnable reload = () -> view.load(drafts::list);
+            shell.showPage(Destination.DRAFTS, view, currentUsername(), reload);
+            reload.run();
         }
 
         private void createListing(ListingDraft draft) {
@@ -312,18 +316,10 @@ public final class Main {
                         }
                         details(result.getListingId());
                     });
-            view.enableDraftSaving(draft, form -> {
-                UUID id = draft == null ? null : draft.getId();
-                if (drafts.save(id, form) != null) {
-                    if (draft == null) {
-                        showDrafts();
-                    } else {
-                        goBack();
-                    }
-                } else {
-                    view.showDraftError(draftModel.getMessage());
-                }
-            });
+            UUID draftId = draft == null ? null : draft.getId();
+            Runnable afterSave = draft == null ? this::showDrafts : this::goBack;
+            view.enableDraftSaving(draft, form -> drafts.save(draftId, form) != null,
+                    afterSave, draftModel::getMessage);
             display(Destination.SELL, view);
         }
 

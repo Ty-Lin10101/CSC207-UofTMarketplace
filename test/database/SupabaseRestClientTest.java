@@ -66,10 +66,10 @@ final class SupabaseRestClientTest {
             assertEquals("sb_publishable_test", apiKey.get());
             assertEquals("Bearer user-token", authorization.get());
 
-            client.select("listings", Map.of("select", "id,title", "status", "eq.Active"), null);
+            client.select("listings", Map.of("select", "id,title", "campus", "eq.Scarborough"), null);
             assertEquals("GET", requestMethod.get());
             assertTrue(rawQuery.get().contains("select=id%2Ctitle"));
-            assertTrue(rawQuery.get().contains("status=eq.Active"));
+            assertTrue(rawQuery.get().contains("campus=eq.Scarborough"));
             assertNull(authorization.get());
 
             SupabaseTable listings = new SupabaseTable(client, "listings");

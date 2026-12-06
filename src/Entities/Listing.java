@@ -5,12 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Listing {
-    public enum Status {
-        Active,
-        Pending,
-        Sold
-    }
-
     private int id;
     private String name;
     private String description;
@@ -18,7 +12,6 @@ public class Listing {
     private String condition;
     private List<String> categories;
     private String campus;
-    private Status status;
     private User seller;
     private ListingImages images;
     private LocalDateTime timePosted;
@@ -26,7 +19,6 @@ public class Listing {
     public Listing() {
         this.categories = new ArrayList<>();
         this.images = new ListingImages();
-        this.status = Status.Active;
         this.timePosted = LocalDateTime.now();
     }
 
@@ -97,14 +89,6 @@ public class Listing {
 
     public void setCampus(String campus) {
         this.campus = campus;
-    }
-
-    public Status getStatus() {
-        return status;
-    }
-
-    public void setStatus(Status status) {
-        this.status = status;
     }
 
     public User getSeller() {

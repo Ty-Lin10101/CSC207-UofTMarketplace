@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SupabaseViewListingDetailsDataAccessObjectTest {
     private static class Tables implements SupabaseTableOperations {
-        String listing = "[{\"id\":7,\"name\":\"Book\",\"price\":12.5,\"seller_id\":\"seller-1\",\"status\":\"active\"}]";
+        String listing = "[{\"id\":7,\"name\":\"Book\",\"price\":12.5,\"seller_id\":\"seller-1\"}]";
         boolean fail;
         int calls;
         public String select(String table, Map<String, String> query, String token) throws IOException {

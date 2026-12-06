@@ -34,7 +34,7 @@ public class ViewProfilePresenter implements ViewProfileOutputBoundary {
             state.setRating(String.format(Locale.CANADA, "Rating: %.1f / 5", outputData.getRating()));
         }
         final List<ProfileState.ListingRow> listings = new ArrayList<>();
-        for (ViewProfileOutputData.ListingSummary listing : outputData.getActiveListings()) {
+        for (ViewProfileOutputData.ListingSummary listing : outputData.getListings()) {
             listings.add(new ProfileState.ListingRow(listing.getId(), listing.getTitle(),
                     String.format(Locale.CANADA, "$%.2f", listing.getPrice())));
         }
