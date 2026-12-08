@@ -33,7 +33,7 @@ public final class MarketplaceShell extends JPanel {
     }
 
     static final String NAVIGATION_LOCKED = "marketplace.navigationLocked";
-    private static final int HEADER_BUTTON_GAP = 12;
+    private static final int HEADER_BUTTON_GAP = 4;
     private static final int HISTORY_LIMIT = 32;
 
     private final Consumer<Destination> navigate;
